@@ -505,6 +505,16 @@
         max-width: 26rem;
         height: auto;
       }
+      .center-visual {
+        margin: 1rem 0;
+        text-align: center;
+      }
+      .center-visual img {
+        width: 100%;
+        max-width: 22rem;
+        height: auto;
+        display: inline-block;
+      }
       @media (min-width: 40rem) {
         .split-wrap {
           grid-template-columns: 1fr 1fr;
@@ -729,6 +739,9 @@
           max-width: 11rem;
           margin: 0 auto;
         }
+        .center-visual img {
+          max-width: 14rem;
+        }
         .anchor-nav {
           flex-wrap: nowrap;
           overflow-x: auto;
@@ -849,6 +862,21 @@
           </section>
         </div>
 
+        <div class="card centered" id="giftee-card">
+          <section id="giftee-section">
+            <h2>My giftee</h2>
+            <p id="giftee-text">Loading…</p>
+            <p id="giftee-blind-note" class="banner-info" hidden>
+              Even organisers cannot see other people’s assignments — only your own giftee is
+              revealed to you.
+            </p>
+          </section>
+        </div>
+
+        <figure class="center-visual" aria-hidden="true">
+          <img src="/ui-visuals/friends.png" alt="" />
+        </figure>
+
         <div class="card" id="draw-card">
           <section id="draw-section" hidden>
             <h2>Publish &amp; draw</h2>
@@ -862,129 +890,110 @@
           </section>
         </div>
 
-        <div class="card centered" id="giftee-card">
-          <section id="giftee-section">
-            <h2>My giftee</h2>
-            <p id="giftee-text">Loading…</p>
-            <p id="giftee-blind-note" class="banner-info" hidden>
-              Even organisers cannot see other people’s assignments — only your own giftee is
-              revealed to you.
-            </p>
+        <figure class="center-visual" aria-hidden="true">
+          <img src="/ui-visuals/party.png" alt="" loading="lazy" />
+        </figure>
+
+        <div class="card" id="profile-card">
+          <section id="profile-section">
+            <h2>My shipping profile</h2>
+            <div id="profile-view" hidden>
+              <dl id="profile-values" class="facts-grid"></dl>
+              <p>
+                <button type="button" id="profile-edit-btn" class="btn-secondary">
+                  Edit profile
+                </button>
+              </p>
+            </div>
+            <form id="profile-form" class="two-col" novalidate>
+              <label class="addr-field"
+                >Street
+                <input
+                  name="addressLine1"
+                  maxlength="300"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="addr-suggest"
+                  aria-autocomplete="list"
+                  placeholder="10 Rue de la Paix"
+                />
+                <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                <p class="field-error" id="err-addressLine1" hidden></p>
+                <span class="hint" id="addr-hint"
+                  >Start typing your street and city — pick a suggestion for each.</span
+                >
+              </label>
+              <label class="addr-field"
+                >City
+                <input
+                  name="city"
+                  maxlength="150"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="city-suggest"
+                  aria-autocomplete="list"
+                  placeholder="Paris"
+                />
+                <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                <p class="field-error" id="err-city" hidden></p>
+              </label>
+              <label
+                >Postal code
+                <input
+                  name="postalCode"
+                  maxlength="30"
+                  autocomplete="postal-code"
+                  inputmode="text"
+                  placeholder="75001"
+                />
+                <p class="field-error" id="err-postalCode" hidden></p>
+              </label>
+              <label
+                >Country
+                <select name="country" autocomplete="country-name">
+                  <option value="">Choose…</option>
+                  <option value="France">France</option>
+                  <option value="Ireland">Ireland</option>
+                  <option value="Belgium">Belgium</option>
+                  <option value="Germany">Germany</option>
+                  <option value="Spain">Spain</option>
+                  <option value="Italy">Italy</option>
+                  <option value="Netherlands">Netherlands</option>
+                  <option value="United Kingdom">United Kingdom</option>
+                  <option value="United States">United States</option>
+                  <option value="Other">Other</option>
+                </select>
+                <p class="field-error" id="err-country" hidden></p>
+              </label>
+              <label>Notes <input name="notes" maxlength="2000" /></label>
+              <span class="form-actions">
+                <button type="submit" class="btn-primary">Save profile</button>
+                <button type="button" id="profile-cancel-btn" class="btn-secondary" hidden>
+                  Cancel
+                </button>
+              </span>
+            </form>
+            <p id="profile-status" role="status" hidden></p>
+            <p id="profile-error" role="alert" hidden></p>
           </section>
         </div>
 
-        <div class="split-wrap">
-          <div class="card" id="profile-card">
-            <section id="profile-section">
-              <h2>My shipping profile</h2>
-              <div id="profile-view" hidden>
-                <dl id="profile-values" class="facts-grid"></dl>
-                <p>
-                  <button type="button" id="profile-edit-btn" class="btn-secondary">
-                    Edit profile
-                  </button>
-                </p>
-              </div>
-              <form id="profile-form" class="two-col" novalidate>
-                <label class="addr-field"
-                  >Street
-                  <input
-                    name="addressLine1"
-                    maxlength="300"
-                    autocomplete="off"
-                    role="combobox"
-                    aria-expanded="false"
-                    aria-controls="addr-suggest"
-                    aria-autocomplete="list"
-                    placeholder="10 Rue de la Paix"
-                  />
-                  <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
-                  <p class="field-error" id="err-addressLine1" hidden></p>
-                  <span class="hint" id="addr-hint"
-                    >Start typing your street and city — pick a suggestion for each.</span
-                  >
-                </label>
-                <label class="addr-field"
-                  >City
-                  <input
-                    name="city"
-                    maxlength="150"
-                    autocomplete="off"
-                    role="combobox"
-                    aria-expanded="false"
-                    aria-controls="city-suggest"
-                    aria-autocomplete="list"
-                    placeholder="Paris"
-                  />
-                  <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
-                  <p class="field-error" id="err-city" hidden></p>
-                </label>
-                <label
-                  >Postal code
-                  <input
-                    name="postalCode"
-                    maxlength="30"
-                    autocomplete="postal-code"
-                    inputmode="text"
-                    placeholder="75001"
-                  />
-                  <p class="field-error" id="err-postalCode" hidden></p>
-                </label>
-                <label
-                  >Country
-                  <select name="country" autocomplete="country-name">
-                    <option value="">Choose…</option>
-                    <option value="France">France</option>
-                    <option value="Ireland">Ireland</option>
-                    <option value="Belgium">Belgium</option>
-                    <option value="Germany">Germany</option>
-                    <option value="Spain">Spain</option>
-                    <option value="Italy">Italy</option>
-                    <option value="Netherlands">Netherlands</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States">United States</option>
-                    <option value="Other">Other</option>
-                  </select>
-                  <p class="field-error" id="err-country" hidden></p>
-                </label>
-                <label>Notes <input name="notes" maxlength="2000" /></label>
-                <span class="form-actions">
-                  <button type="submit" class="btn-primary">Save profile</button>
-                  <button type="button" id="profile-cancel-btn" class="btn-secondary" hidden>
-                    Cancel
-                  </button>
-                </span>
-              </form>
-              <p id="profile-status" role="status" hidden></p>
-              <p id="profile-error" role="alert" hidden></p>
-            </section>
-          </div>
-          <figure class="split-visual" aria-hidden="true">
-            <img src="/ui-visuals/friends.png" alt="" />
-          </figure>
-        </div>
-
-        <div class="split-wrap">
-          <figure class="split-visual" aria-hidden="true">
-            <img src="/ui-visuals/party.png" alt="" loading="lazy" />
-          </figure>
-          <div class="card" id="wishlist-card">
-            <section id="wishlist-section">
-              <div class="card-head">
-                <h2>My wishlist</h2>
-                <p class="hint">
-                  Your own gift ideas. Visible to all participants in the directory.
-                </p>
-              </div>
-              <ol id="wishlist-list"></ol>
-              <div class="wish-add-wrap">
-                <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">
-                  Add item
-                </button>
-              </div>
-              <p id="wishlist-error" role="alert" hidden></p>
-            </section>
-          </div>
+        <div class="card" id="wishlist-card">
+          <section id="wishlist-section">
+            <div class="card-head">
+              <h2>My wishlist</h2>
+              <p class="hint">Your own gift ideas. Visible to all participants in the directory.</p>
+            </div>
+            <ol id="wishlist-list"></ol>
+            <div class="wish-add-wrap">
+              <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">
+                Add item
+              </button>
+            </div>
+            <p id="wishlist-error" role="alert" hidden></p>
+          </section>
         </div>
 
         <div class="section-divider" aria-hidden="true">
