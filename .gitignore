@@ -21,3 +21,4 @@ mapstr-*.json
 # prod serves public/ + dist/). Kept out of git to avoid bloat.
 .stitch/
 /ui-visuals/
+*.private-key.pem

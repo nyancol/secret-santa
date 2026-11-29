@@ -23,6 +23,11 @@ export interface AppConfig {
   otelEnvironment: string;
   otelServiceVersion: string;
   otelEnabled: boolean;
+  feedbackGithubAppId: string;
+  feedbackGithubPrivateKey: string;
+  feedbackGithubInstallationId: string;
+  feedbackGithubRepo: string;
+  feedbackEnabled: boolean;
 }
 
 function trimmed(value: string | undefined): string {
@@ -123,6 +128,38 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`Invalid config: PORT must be a valid port number (got "${env.PORT}").`);
   }
 
+  // Feedback → GitHub issues (GitHub App, mint-per-request). All three
+  // credentials are optional as a group; when any is set, all are required.
+  // Missing group = endpoint replies 503 feedback_not_configured.
+  const feedbackGithubAppId = (env.FEEDBACK_GITHUB_APP_ID ?? "").trim();
+  const feedbackGithubPrivateKey = (env.FEEDBACK_GITHUB_PRIVATE_KEY ?? "")
+    .replace(/\\n/g, "\n")
+    .trim();
+  const feedbackGithubInstallationId = (env.FEEDBACK_GITHUB_INSTALLATION_ID ?? "").trim();
+  const feedbackGithubRepo = (env.FEEDBACK_GITHUB_REPO ?? "nyancol/secret-santa").trim();
+  const feedbackCreds = [
+    feedbackGithubAppId,
+    feedbackGithubPrivateKey,
+    feedbackGithubInstallationId,
+  ];
+  const feedbackSome = feedbackCreds.some((v) => v !== "");
+  if (feedbackSome && feedbackCreds.some((v) => v === "")) {
+    throw new Error(
+      "Invalid config: FEEDBACK_GITHUB_APP_ID, FEEDBACK_GITHUB_PRIVATE_KEY and FEEDBACK_GITHUB_INSTALLATION_ID must all be set together.",
+    );
+  }
+  if (!/^[^/\s]+\/[^/\s]+$/.test(feedbackGithubRepo)) {
+    throw new Error(
+      `Invalid config: FEEDBACK_GITHUB_REPO must be "owner/repo" (got "${feedbackGithubRepo}").`,
+    );
+  }
+  if (feedbackSome && !/^\d+$/.test(feedbackGithubAppId)) {
+    throw new Error("Invalid config: FEEDBACK_GITHUB_APP_ID must be numeric.");
+  }
+  if (feedbackSome && !/^\d+$/.test(feedbackGithubInstallationId)) {
+    throw new Error("Invalid config: FEEDBACK_GITHUB_INSTALLATION_ID must be numeric.");
+  }
+
   return {
     port,
     host: env.HOST ?? "0.0.0.0",
@@ -147,5 +184,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     otelEnvironment: otel.environment,
     otelServiceVersion: otel.serviceVersion,
     otelEnabled: otel.enabled,
+    feedbackGithubAppId,
+    feedbackGithubPrivateKey,
+    feedbackGithubInstallationId,
+    feedbackGithubRepo,
+    feedbackEnabled: feedbackSome,
   };
 }

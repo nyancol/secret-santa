@@ -102,4 +102,6 @@ export const rateLimitPresets = {
   auth: { rateLimit: { max: 30, timeWindow: "1 minute" } },
   /** Google proxy: per-key billing abuse protection. */
   google: { rateLimit: { max: 120, timeWindow: "1 minute" } },
+  /** Feedback: per-user issue creation (keyed by userId in route). */
+  feedback: { rateLimit: { max: 5, timeWindow: "1 minute" } },
 } as const;
