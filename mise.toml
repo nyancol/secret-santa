@@ -7,6 +7,7 @@ betterleaks = "1.10.1"
 "npm:@fission-ai/openspec" = "2.1.1"
 "npm:firecrawl-cli" = "1.30.0"
 "npm:@google/stitch" = "latest"
+"npm:@alibaba-group/open-code-review" = "1.14.4"
 
 # ── Git hooks ───────────────────────────────────────────────────────────────
 # Versioned hooks live in .githooks/ (betterleaks pre-commit). Run once per clone:
