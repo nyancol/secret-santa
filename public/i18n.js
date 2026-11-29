@@ -238,7 +238,7 @@ const SantaI18n = (() => {
       "create.descriptionPh": "Détails facultatifs",
       "create.budgetAmount": "Montant du budget (en euros)",
       "create.submit": "Créer l’événement",
-      "footer.baseline": "Secret Santa — entre amis, en privé",
+      "footer.baseline": "fait avec amour par les Patates pour les Patates",
       "footer.count.one": "Secret Santa — {n} événement",
       "footer.count.other": "Secret Santa — {n} événements",
       "footer.languageLabel": "Langue :",
