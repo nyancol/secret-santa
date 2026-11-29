@@ -1,9 +1,33 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Project context (concise, project-wide facts only).
 context: |
-  Secret Santa hello-world API: Fastify + TypeScript + SQLite-free minimal service.
-  OTEL telemetry via homelab LGTM (endpoint-gated). Preprod single-slot flow
-  via compose + Caddy + telemetry networks. Keep changes small, spec-gated
-  (.agents/SPEC_GATED_WORKFLOW.md).
+  Secret Santa: Fastify 5 + TypeScript + SQLite (better-sqlite3/drizzle, DATABASE_PATH, migrations) + static UI in public/ (no bundler).
+  Auth via OIDC + session cookie; /api/v1/* requires session. OTEL to homelab LGTM, endpoint-gated (dark when OTEL_EXPORTER_OTLP_ENDPOINT unset/invalid).
+  Deploy via compose.yaml + compose.preprod.yaml on caddy_public + telemetry networks; preprod host 5176->container 3000 single slot; prod container 3000 Caddy-routed; APP_ORIGIN is the per-deployment host var.
+
+# Artifact-specific guidance.
+rules:
+  proposal:
+    - Keep changes small and additive; prefer versioned /api/v1/* additions over breaking changes.
+  specs:
+    - "New endpoints go under /api/v1/*; GET / serves the UI, GET /api/health is unauthenticated with {status, db, service, version, uptime}."
+    - "/api/v1/* requires session cookie (401 {error: unauthorized}); errors share {error, details?}, validation is 422, 5xx collapse to internal_error; /api/* misses are 404 not_found."
+    - "APP_ORIGIN is the single per-deployment host var; OIDC callback derives from it unless OIDC_REDIRECT_URI is explicit."
+  design:
+    - "Runtime Node 26, Fastify 5, pino; SQLite via openDb/runMigrations, close on onClose."
+    - "OTEL @opentelemetry/sdk-node + OTLP/HTTP, drop /api/health spans, low-cardinality metric views; dark when endpoint invalid."
+    - "Graceful shutdown on SIGTERM/SIGINT: drain via app.close() + OTEL flush within SHUTDOWN_TIMEOUT_MS (default 9s) inside 20s stop_grace_period."
+  tasks:
+    - "Verify with mise run check (typecheck + lint + format:check + vitest; coverage 85/70/80/80 lines/branches/functions/statements)."
+    - "Never commit .env* (betterleaks pre-commit + CI); mirror ci.yml verify job."
+
+# Apply / archive workflow guidance.
+operations:
+  apply:
+    guidance:
+      - "Run mise run check; keep diffs minimal and scoped to tasks.md."
+      - "Preprod is a single slot (host 5176): verify read-only via preprod-verify; never claim/evict, never merge or push tags (human owns merge/deploys)."
+  archive:
+    guidance:
+      - "Archive only after human merge; ensure deltas are synced to openspec/specs/ before moving the change to changes/archive/YYYY-MM-DD-<name>/."
