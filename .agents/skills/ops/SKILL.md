@@ -13,7 +13,7 @@ All ops work runs inside the spec-gated workflow (`.agents/SPEC_GATED_WORKFLOW.m
 1 OpenSpec change = 1 worktree = 1 branch, `main` stays clean. Two named
 agents: **Secret-Santa Planner** (Role A, `/spec` — creates the spec, docs only)
 and **Secret-Santa Builder** (Role B, `/implement` — implements the spec change
-against the locked spec). Orca hard stops apply to every ops-* agent: never
+against the locked spec, or the issue scope on the trivial fast-path). Orca hard stops apply to every ops-* agent: never
 merge, never claim preprod (the `preview` label evicts the single slot —
 human decides), never push `v*` tags. Exception: `ops-incident` rollback
 (`git revert` + push to `main`) and `ops-data` zerobyte restore run ONLY on

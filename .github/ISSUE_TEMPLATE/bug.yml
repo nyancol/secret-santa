@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a bug. Discuss reproduction here — the maintainer triggers the Santa Operator only after scope is ready.
+title: "[bug] "
+labels: [bug, needs-discussion]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: What happens today that is wrong? Include error messages, logs, screenshots if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen instead? Observable behavior, not implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Minimal steps to reproduce (commands, endpoints, inputs, environment).
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Explicitly out of scope
+      description: What should this fix NOT touch? (Prevents scope creep.)
+  - type: input
+    id: slug
+    attributes:
+      label: Suggested slug
+      description: Short kebab-case name, e.g. fix-login-crash. Used for branch fix/<issue>-<slug> and openspec/changes/<slug>/.

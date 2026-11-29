@@ -10,7 +10,7 @@ Closes #
 - [ ] No `src/` / `web/` changes in this phase
 - [ ] Reviewers approved scope; `spec-ready` label applied
 
-Trigger implementation with a PR comment: `@agent implement` (spec is now frozen).
+Trigger implementation with a maintainer PR comment: `@santa-operator implement` (spec is now frozen).
 
 ## Phase 2 — Implementation (Ready for Review)
 

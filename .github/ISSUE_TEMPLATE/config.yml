@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussion happens in the issue
+    url: https://github.com/nyancol/secret-santa/issues
+    about: Please open a Feature idea or Bug report issue first — scope is discussed there before the Santa Operator is triggered.
