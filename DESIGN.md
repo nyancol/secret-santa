@@ -1,6 +1,6 @@
 # Secret Santa UI — Design System (Stitch Evergreen Refresh)
 
-Source: Stitch designs extracted to `.stitch/santa/*.html` (24 files).
+Source: Stitch designs were extracted to `.stitch/santa/*.html` (local-only drafts, removed from git; screen map + tokens below are the preserved record).
 The active theme is **Deep Evergreen & Warm Paper** (Stitch design system
 `Secret Santa — Design System`, manifest tokens updated 2026-11-29).
 Constraint: **no CDN** — no Tailwind CDN, no Google Fonts CDN. CSP in
