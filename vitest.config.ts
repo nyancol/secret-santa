@@ -7,11 +7,21 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "text-summary", "lcov"],
+      exclude: [
+        "**/*.d.ts",
+        "**/node_modules/**",
+        "**/dist/**",
+        "coverage/**",
+        "tests/**",
+        // Drizzle table declarations: builder callbacks only run on query
+        // build. DDL itself is covered by the migration constraint test.
+        "src/db/schema.ts",
+      ],
       thresholds: {
-        lines: 60,
-        branches: 45,
-        functions: 50,
-        statements: 55,
+        lines: 85,
+        branches: 70,
+        functions: 80,
+        statements: 80,
       },
     },
   },

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { rateLimitPresets } from "../security.js";
 import { normalizeCountry } from "./validation.js";
+import { addressCache } from "./cache.js";
 
 export interface AddressSuggestion {
   label: string;
@@ -11,51 +12,33 @@ export interface AddressSuggestion {
   source: "ban" | "photon";
 }
 
-interface CacheEntry {
-  expires: number;
-  data: AddressSuggestion[];
-}
+export { clearAddressCache } from "./cache.js";
 
-const cache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 60_000;
-
-function cacheGet(key: string): AddressSuggestion[] | null {
-  const hit = cache.get(key);
-  if (!hit) return null;
-  if (Date.now() > hit.expires) {
-    cache.delete(key);
-    return null;
-  }
-  return hit.data;
-}
-
-function cacheSet(key: string, data: AddressSuggestion[]): void {
-  if (cache.size > 200) cache.clear();
-  cache.set(key, { expires: Date.now() + CACHE_TTL_MS, data });
-}
-
-export function clearAddressCache(): void {
-  cache.clear();
-}
-
-async function fetchJson(url: string, timeoutMs = 4000): Promise<any | null> {
+async function fetchJson(url: string, timeoutMs = 4000): Promise<unknown> {
+  let res: Response;
   try {
-    const res = await fetch(url, {
+    res = await fetch(url, {
       signal: AbortSignal.timeout(timeoutMs),
       headers: { Accept: "application/json" },
     });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+  } catch (err) {
+    throw new Error(`upstream fetch failed for ${new URL(url).host}`, { cause: err });
+  }
+  if (!res.ok) throw new Error(`upstream ${new URL(url).host} responded ${res.status}`);
+  try {
+    return (await res.json()) as unknown;
+  } catch (err) {
+    throw new Error(`upstream ${new URL(url).host} returned invalid JSON`, { cause: err });
   }
 }
 
-function mapBan(doc: any, limit: number): AddressSuggestion[] {
-  const feats = Array.isArray(doc?.features) ? doc.features.slice(0, limit) : [];
+function mapBan(doc: unknown, limit: number): AddressSuggestion[] {
+  const features = (doc as { features?: unknown } | null | undefined)?.features;
+  const feats = Array.isArray(features) ? features.slice(0, limit) : [];
   return feats
-    .map((f: any) => {
-      const p = f?.properties ?? {};
+    .map((f: unknown) => {
+      const p =
+        (f as { properties?: Record<string, unknown> } | null | undefined)?.properties ?? {};
       // BAN `type` is housenumber/street/locality/municipality. Only address
       // types carry a street; a municipality match (e.g. picking "Lyon" in the
       // city box) must not masquerade as a street.
@@ -81,7 +64,7 @@ function mapBan(doc: any, limit: number): AddressSuggestion[] {
     .filter(Boolean) as AddressSuggestion[];
 }
 
-function photonStreet(p: any): string | null {
+function photonStreet(p: Record<string, unknown>): string | null {
   // Only a real street address counts as a street: a city/place match (e.g.
   // picking "Dublin" in the city box) must not fill the street with the name.
   const num = typeof p.housenumber === "string" ? p.housenumber : "";
@@ -89,27 +72,29 @@ function photonStreet(p: any): string | null {
   return `${num} ${street}`.trim() || null;
 }
 
-function photonCity(p: any): string | null {
+function photonCity(p: Record<string, unknown>): string | null {
   for (const k of ["city", "town", "village", "municipality", "county"]) {
-    if (typeof p[k] === "string" && p[k].trim()) return p[k];
+    if (typeof p[k] === "string" && (p[k] as string).trim()) return p[k] as string;
   }
   return null;
 }
 
 function mapPhoton(
-  doc: any,
+  doc: unknown,
   limit: number,
   onlyIe: boolean,
   cityFilter: string,
 ): AddressSuggestion[] {
-  const feats = Array.isArray(doc?.features) ? doc.features : [];
-  const filtered =
-    onlyIe && feats.some((f: any) => f?.properties?.countrycode === "IE")
-      ? feats.filter((f: any) => f?.properties?.countrycode === "IE")
-      : feats;
+  const features = (doc as { features?: unknown } | null | undefined)?.features;
+  const feats: unknown[] = Array.isArray(features) ? features : [];
+  const isIe = (f: unknown): boolean =>
+    (f as { properties?: Record<string, unknown> } | null | undefined)?.properties?.countrycode ===
+    "IE";
+  const filtered = onlyIe && feats.some(isIe) ? feats.filter(isIe) : feats;
   const mapped = filtered
-    .map((f: any) => {
-      const p = f?.properties ?? {};
+    .map((f: unknown) => {
+      const p =
+        (f as { properties?: Record<string, unknown> } | null | undefined)?.properties ?? {};
       const street = photonStreet(p);
       const city = photonCity(p);
       const postalCode = typeof p.postcode === "string" ? p.postcode : null;
@@ -135,8 +120,9 @@ function mapPhoton(
 export function registerAddressRoutes(app: FastifyInstance): void {
   // Same-origin proxy to BAN (FR) + Photon (IE/other): no API key, keeps the
   // UI on `connect-src 'self'` semantics and lets us rate-limit + cache.
-  app.get("/api/v1/addresses/suggest", { config: rateLimitPresets.google }, async (req, reply) => {
-    const q = req.query as any;
+  app.get("/api/v1/addresses/suggest", { config: rateLimitPresets.google }, async (req, _reply) => {
+    const q = req.query as
+      { q?: string; country?: string; city?: string; limit?: unknown } | undefined;
     const query = typeof q?.q === "string" ? q.q.trim() : "";
     const countryRaw = typeof q?.country === "string" ? q.country : "";
     const cityRaw = typeof q?.city === "string" ? q.city.trim() : "";
@@ -146,27 +132,30 @@ export function registerAddressRoutes(app: FastifyInstance): void {
 
     const code = normalizeCountry(countryRaw);
     const key = `${code}|${cityRaw.toLowerCase()}|${query.toLowerCase()}|${limit}`;
-    const hit = cacheGet(key);
+    const hit = addressCache.get(key);
     if (hit) return { suggestions: hit };
 
     // A filled city scopes street suggestions to that city; an empty city
-    // searches the whole country.
+    // searches the whole country. Upstream failures degrade to [] (logged).
     const scopedQuery = cityRaw ? `${query} ${cityRaw}` : query;
     let suggestions: AddressSuggestion[] = [];
-    if (code === "FR") {
-      const url =
-        `https://api-adresse.data.gouv.fr/search/?` +
-        `q=${encodeURIComponent(scopedQuery)}&limit=${limit}&autocomplete=1`;
-      const doc = await fetchJson(url);
-      if (doc) suggestions = mapBan(doc, limit);
-    } else {
-      const url =
-        `https://photon.komoot.io/api/?q=${encodeURIComponent(scopedQuery)}` +
-        `&limit=${limit}&lang=en`;
-      const doc = await fetchJson(url);
-      if (doc) suggestions = mapPhoton(doc, limit, code === "IE", cityRaw);
+    try {
+      if (code === "FR") {
+        const url =
+          `https://api-adresse.data.gouv.fr/search/?` +
+          `q=${encodeURIComponent(scopedQuery)}&limit=${limit}&autocomplete=1`;
+        suggestions = mapBan(await fetchJson(url), limit);
+      } else {
+        const url =
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(scopedQuery)}` +
+          `&limit=${limit}&lang=en`;
+        suggestions = mapPhoton(await fetchJson(url), limit, code === "IE", cityRaw);
+      }
+    } catch (err) {
+      req.log.warn({ err }, "address suggest upstream failed, returning []");
+      suggestions = [];
     }
-    cacheSet(key, suggestions);
+    addressCache.set(key, suggestions);
     return { suggestions };
   });
 }

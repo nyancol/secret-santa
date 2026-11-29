@@ -1,6 +1,6 @@
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AppConfig } from "./config.js";
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -16,19 +16,15 @@ function originOf(value: string | undefined): string | null {
 }
 
 /** True when the request's Origin/Referer matches the deployed origin or Host. */
-export function isSameOrigin(req: any, appOrigin: string): boolean {
+export function isSameOrigin(req: FastifyRequest, appOrigin: string): boolean {
   const origin = req.headers?.origin as string | undefined;
   const referer = req.headers?.referer as string | undefined;
   if (!origin && !referer) return true; // non-browser (curl, tests, server-to-server)
   const expected = new Set<string>([appOrigin.replace(/\/+$/, "")]);
-  try {
-    const host = (req.headers?.host ?? req.host ?? "") as string;
-    if (host) {
-      expected.add(`https://${host}`);
-      expected.add(`http://${host}`);
-    }
-  } catch {
-    /* ignore */
+  const host = (req.headers?.host ?? req.host ?? "") as string;
+  if (host) {
+    expected.add(`https://${host}`);
+    expected.add(`http://${host}`);
   }
   const o = originOf(origin);
   if (o) return expected.has(o);
@@ -80,9 +76,9 @@ export async function registerSecurity(app: FastifyInstance, config: AppConfig):
 
   await app.register(rateLimit, {
     global: true,
-    max: isTest ? 10000 : Number(process.env.RATE_LIMIT_GLOBAL_MAX ?? 600),
+    max: isTest ? 10000 : config.rateLimitGlobalMax,
     timeWindow: "1 minute",
-    keyGenerator: (req: any) => (req.ip ?? req.headers["x-forwarded-for"] ?? "anon") as string,
+    keyGenerator: (req) => (req.ip ?? req.headers["x-forwarded-for"] ?? "anon") as string,
     errorResponseBuilder: () => ({ error: "rate_limited" }),
   });
 

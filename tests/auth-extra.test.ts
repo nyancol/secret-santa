@@ -237,6 +237,58 @@ describe("db migrations", () => {
       sqlite.close();
     }
   });
+
+  it("enforces PK/FK/CHECK constraints from migrations", () => {
+    const { sqlite } = openDb(":memory:");
+    try {
+      runMigrations(sqlite);
+      const now = Date.now();
+      const addUser = (id: string, sub: string): void => {
+        sqlite
+          .prepare(
+            `INSERT INTO users (id, sub, display_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+          )
+          .run(id, sub, id, now, now);
+      };
+      addUser("u1", "sub-1");
+      addUser("u2", "sub-2");
+      sqlite
+        .prepare(
+          `INSERT INTO events (id, name, description, signup_deadline, draw_date, gift_date, budget_amount, budget_currency, organiser_id, status, created_at, updated_at)
+           VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, 'draft', ?, ?)`,
+        )
+        .run("e1", "Party", 25, "EUR", "u1", now, now);
+      const addParticipant = (eventId: string, userId: string): void => {
+        sqlite
+          .prepare(
+            `INSERT INTO event_participants (event_id, user_id, created_at) VALUES (?, ?, ?)`,
+          )
+          .run(eventId, userId, now);
+      };
+      addParticipant("e1", "u1");
+      addParticipant("e1", "u2");
+      // Composite PK: duplicate participant rejected.
+      expect(() => addParticipant("e1", "u1")).toThrow();
+      // CHECK: self-exclusion rejected.
+      expect(() =>
+        sqlite
+          .prepare(
+            `INSERT INTO event_exclusions (event_id, giver_id, recipient_id, created_at) VALUES (?, ?, ?, ?)`,
+          )
+          .run("e1", "u1", "u1", now),
+      ).toThrow();
+      // Composite FK: exclusion for a non-participant rejected.
+      expect(() =>
+        sqlite
+          .prepare(
+            `INSERT INTO event_exclusions (event_id, giver_id, recipient_id, created_at) VALUES (?, ?, ?, ?)`,
+          )
+          .run("e1", "u1", "ghost", now),
+      ).toThrow();
+    } finally {
+      sqlite.close();
+    }
+  });
 });
 
 describe("app without skipped discovery", () => {
