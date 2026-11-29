@@ -653,7 +653,9 @@ dd {
   border-radius: var(--radius-pill);
   padding: 0.6rem 1.2rem;
   font-weight: 700;
+  line-height: 1.2;
   min-height: 2.5rem;
+  box-sizing: border-box;
 }
 
 .feedback-card .feedback-submit:hover {
@@ -670,10 +672,12 @@ dd {
   background: var(--surface);
   color: var(--on-surface);
   border-radius: var(--radius-pill);
-  padding: 0.5rem 1rem;
-  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   min-height: 2.5rem;
+  box-sizing: border-box;
 }
 
 .feedback-card .feedback-cancel:hover {
