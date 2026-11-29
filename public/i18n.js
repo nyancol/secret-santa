@@ -429,7 +429,7 @@ const SantaI18n = (() => {
       "error.fallback": "Un problème est survenu. Veuillez réessayer.",
       "feedback.link": "Donner un avis",
       "feedback.title": "Donner un avis",
-      "feedback.typeBug": "Bogue",
+      "feedback.typeBug": "Problème",
       "feedback.typeIdea": "Idée",
       "feedback.fieldTitle": "Titre",
       "feedback.fieldTitlePh": "Résumé court, 140 max",
