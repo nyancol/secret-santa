@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Secret Santa — My events</title>
+    <title data-i18n="meta.title.index">Secret Santa — My events</title>
     <link rel="stylesheet" href="/styles.css" />
     <style>
       :root {
@@ -95,6 +95,30 @@
         font-weight: 700;
         cursor: pointer;
       }
+      .lang-switcher {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        font-size: 0.85rem;
+      }
+      .lang-switcher button {
+        border: 1px solid var(--outline-variant);
+        background: var(--surface);
+        border-radius: 9999px;
+        padding: 0.25rem 0.8rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .lang-switcher button.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+      }
       #event-list { list-style: none; margin: 1rem 0 2rem; padding: 0; }
       .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
       .form-grid .full { grid-column: 1 / -1; }
@@ -184,46 +208,46 @@
   </head>
   <body>
     <header class="site-header">
-      <nav><a href="/">Secret Santa</a></nav>
-      <div id="session"><span>Checking session…</span></div>
+      <nav><a href="/" data-i18n="brand">Secret Santa</a></nav>
+      <div id="session"><span data-i18n="header.checking">Checking session…</span></div>
     </header>
     <main>
       <section id="login-prompt" class="login-hero" hidden aria-labelledby="login-heading">
         <img class="brand-logo" src="/santa.png" alt="Secret Santa logo" width="180" height="161" />
-        <h1 id="login-heading">Secret Santa</h1>
-        <p class="tagline">Please log in to see your events.</p>
+        <h1 id="login-heading" data-i18n="login.title">Secret Santa</h1>
+        <p class="tagline" data-i18n="login.tagline">Please log in to see your events.</p>
         <div class="login-doodles" aria-hidden="true">
           <img src="/ui-visuals/flower.png" alt="" />
           <img src="/ui-visuals/swiggle_1.png" alt="" class="doodle-wide" />
           <img src="/ui-visuals/flower.png" alt="" />
         </div>
-        <p><a class="btn-primary" href="/api/auth/login">Login with SSO</a></p>
+        <p><a class="btn-primary" href="/api/auth/login" data-i18n="login.sso">Login with SSO</a></p>
       </section>
 
       <section id="events-section" hidden aria-labelledby="events-heading">
         <div class="events-head">
           <span class="events-title">
             <img class="events-logo" src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
-            <h1 id="events-heading">My events</h1>
+            <h1 id="events-heading" data-i18n="events.heading">My events</h1>
           </span>
         </div>
         <p id="events-error" role="alert" hidden></p>
-        <p id="empty-state" hidden>No events yet — create one below.</p>
+        <p id="empty-state" hidden data-i18n="events.empty">No events yet — create one below.</p>
         <ul id="event-list"></ul>
 
         <div class="create-wrap">
           <section class="card" aria-labelledby="create-heading">
             <div class="card-head">
-              <h2 id="create-heading">Create event</h2>
+              <h2 id="create-heading" data-i18n="create.heading">Create event</h2>
             </div>
             <form id="create-form">
               <div class="form-grid">
-                <label>Name <input name="name" required maxlength="200" placeholder="e.g. Family Christmas 2026" autocomplete="off" /></label>
-                <label>Description <input name="description" maxlength="2000" placeholder="Optional details" autocomplete="off" /></label>
-                <label>Budget amount <input name="budgetAmount" type="number" min="0" step="any" required value="30" /></label>
-                <label>Budget currency <input name="budgetCurrency" required minlength="1" maxlength="16" value="EUR" autocomplete="off" /></label>
+                <label><span data-i18n="create.name">Name</span> <input name="name" required maxlength="200" data-i18n-ph="create.namePh" placeholder="e.g. Family Christmas 2026" autocomplete="off" /></label>
+                <label><span data-i18n="create.description">Description</span> <input name="description" maxlength="2000" data-i18n-ph="create.descriptionPh" placeholder="Optional details" autocomplete="off" /></label>
+                <label><span data-i18n="create.budgetAmount">Budget amount</span> <input name="budgetAmount" type="number" min="0" step="any" required value="30" /></label>
+                <label><span data-i18n="create.budgetCurrency">Budget currency</span> <input name="budgetCurrency" required minlength="1" maxlength="16" value="EUR" autocomplete="off" /></label>
               </div>
-              <p><button class="btn-primary btn-block" type="submit">Create event</button></p>
+              <p><button class="btn-primary btn-block" type="submit" data-i18n="create.submit">Create event</button></p>
             </form>
             <p id="create-error" role="alert" hidden></p>
           </section>
@@ -244,8 +268,15 @@
     <footer class="site-footer">
       <img class="login-deco login-deco-left" src="/presents.png" alt="" aria-hidden="true" />
       <img class="login-deco login-deco-right" src="/presents.png" alt="" aria-hidden="true" />
-      <p id="site-stats">Secret Santa — private among friends</p>
+      <p id="site-stats" data-i18n="footer.baseline">Secret Santa — private among friends</p>
+      <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Language">
+        <span data-i18n="footer.languageLabel">Language:</span>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="fr">Français</button>
+        <button type="button" data-lang="ga">Gaeilge</button>
+      </div>
     </footer>
+    <script src="/i18n.js"></script>
     <script src="/app.js"></script>
     <script src="/index.js"></script>
   </body>

@@ -12,7 +12,8 @@ private per participant.
 
 The system SHALL let any authenticated user create an event with `name`
 (required), `description`, `budgetAmount` (required, price limit, > 0) +
-`budgetCurrency` (required), and record the creator as organiser. The creator
+`budgetCurrency` (optional, defaults to `EUR` when omitted or blank), and
+record the creator as organiser. The creator
 is auto-added as a participant on create. Dates (`signupDeadline`, `drawDate`,
 `giftDate`) are not part of the API: the server stores them as NULL and the
 event JSON omits them.
@@ -29,8 +30,13 @@ event JSON omits them.
 
 #### Scenario: Missing price limit rejected
 
-- **WHEN** the payload omits `budgetAmount` or `budgetCurrency`
+- **WHEN** the payload omits `budgetAmount`
 - **THEN** the response is 422 and no event is created.
+
+#### Scenario: Missing currency defaults to euro
+
+- **WHEN** the payload omits `budgetCurrency` or sends it blank
+- **THEN** the response is 201 with `budgetCurrency: "EUR"`.
 
 #### Scenario: Unauthenticated create rejected
 

@@ -197,6 +197,46 @@ describe("santa events API", () => {
     }
   });
 
+  it("events: budget currency defaults to EUR", async () => {
+    const app = await boot();
+    try {
+      const alice = await loginAs(app, "alice");
+      // omitted currency -> EUR
+      const omitted = await app.inject({
+        method: "POST",
+        url: "/api/v1/events",
+        headers: { cookie: alice.cookie },
+        payload: { name: "No currency", budgetAmount: 20 },
+      });
+      expect(omitted.statusCode).toBe(201);
+      expect(omitted.json().budgetCurrency).toBe("EUR");
+      // blank currency -> EUR
+      const blank = await app.inject({
+        method: "POST",
+        url: "/api/v1/events",
+        headers: { cookie: alice.cookie },
+        payload: { name: "Blank currency", budgetAmount: 20, budgetCurrency: "  " },
+      });
+      expect(blank.statusCode).toBe(201);
+      expect(blank.json().budgetCurrency).toBe("EUR");
+      // explicit currency preserved (normalized to uppercase)
+      const usd = await createEvent(app, alice.cookie, { budgetCurrency: "usd" });
+      expect(usd.statusCode).toBe(201);
+      expect(usd.json().budgetCurrency).toBe("USD");
+      // blank patch keeps the existing currency
+      const kept = await app.inject({
+        method: "PATCH",
+        url: `/api/v1/events/${usd.json().id}`,
+        headers: { cookie: alice.cookie },
+        payload: { budgetCurrency: "" },
+      });
+      expect(kept.statusCode).toBe(200);
+      expect(kept.json().budgetCurrency).toBe("USD");
+    } finally {
+      await app.close();
+    }
+  });
+
   it("participants: invite/remove, unknown user, locked after draw", async () => {
     const app = await boot();
     try {
