@@ -649,15 +649,35 @@
         gap: 0.9rem;
         padding: 0.25rem 0 0.5rem;
       }
-      .section-divider img { height: 26px; width: auto; }
-      .section-divider img.divider-wide { height: 20px; }
+      .section-divider img {
+        height: 26px;
+        width: auto;
+      }
+      .section-divider img.divider-wide {
+        height: 20px;
+      }
       @media (max-width: 640px) {
-        .top-doodles { gap: 1rem; padding: 0.85rem 0 0; }
-        .top-doodles img { height: 28px; }
-        .top-doodles img.doodle-wide { height: 19px; }
-        .section-divider { display: flex; }
-        .split-wrap { gap: 0.75rem; margin: 0.75rem 0; }
-        .split-visual img { max-width: 11rem; margin: 0 auto; }
+        .top-doodles {
+          gap: 1rem;
+          padding: 0.85rem 0 0;
+        }
+        .top-doodles img {
+          height: 28px;
+        }
+        .top-doodles img.doodle-wide {
+          height: 19px;
+        }
+        .section-divider {
+          display: flex;
+        }
+        .split-wrap {
+          gap: 0.75rem;
+          margin: 0.75rem 0;
+        }
+        .split-visual img {
+          max-width: 11rem;
+          margin: 0 auto;
+        }
         .anchor-nav {
           flex-wrap: nowrap;
           overflow-x: auto;
@@ -666,10 +686,19 @@
           padding-bottom: 0.35rem;
           margin: 0.75rem 0;
         }
-        .anchor-nav a { flex: none; padding: 0.5rem 0.9rem; }
-        .hero-card #event-name { font-size: clamp(1.5rem, 7vw, 2rem); }
-        .directory-grid > li.dir-card { padding: 1rem; }
-        .badge-row { gap: 0.4rem; }
+        .anchor-nav a {
+          flex: none;
+          padding: 0.5rem 0.9rem;
+        }
+        .hero-card #event-name {
+          font-size: clamp(1.5rem, 7vw, 2rem);
+        }
+        .directory-grid > li.dir-card {
+          padding: 1rem;
+        }
+        .badge-row {
+          gap: 0.4rem;
+        }
       }
     </style>
   </head>
@@ -836,11 +865,15 @@
             <section id="wishlist-section">
               <div class="card-head">
                 <h2>My wishlist</h2>
-                <p class="hint">Your own gift ideas. Visible to all participants in the directory.</p>
+                <p class="hint">
+                  Your own gift ideas. Visible to all participants in the directory.
+                </p>
               </div>
               <ol id="wishlist-list"></ol>
               <div class="wish-add-wrap">
-                <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">Add item</button>
+                <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">
+                  Add item
+                </button>
               </div>
               <p id="wishlist-error" role="alert" hidden></p>
             </section>
@@ -859,7 +892,8 @@
               <h2>Participants, wishlists &amp; shipping</h2>
             </div>
             <p class="banner-info">
-              Only you see your giftee. This directory shows participant wishlists and shipping profiles without revealing assignments.
+              Only you see your giftee. This directory shows participant wishlists and shipping
+              profiles without revealing assignments.
             </p>
             <p id="directory-error" role="alert" hidden></p>
             <ul id="directory-list" class="directory-grid"></ul>

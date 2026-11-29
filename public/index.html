@@ -68,42 +68,6 @@
       }
       .login-doodles img { height: 26px; width: auto; }
       .login-doodles img.doodle-wide { height: 18px; }
-      @media (max-width: 900px) {
-        .login-deco { display: none; }
-        .create-wrap { grid-template-columns: 1fr; gap: 0.5rem; }
-        /* Phone: keep the desktop tree + presents story, compact and centered. */
-        .create-tree {
-          display: block;
-          order: -1;
-          width: 148px;
-          max-width: 44vw;
-          margin: 0.25rem auto -18px;
-        }
-        .presents-slope {
-          display: flex;
-          position: static;
-          width: auto;
-          height: auto;
-          align-items: flex-end;
-          justify-content: center;
-          gap: 2px;
-          margin: 0 auto 0.5rem;
-        }
-        body.is-guest .presents-slope { display: none; }
-        .slope-pile {
-          position: static !important;
-          right: auto !important;
-          bottom: auto !important;
-          width: 86px !important;
-          transform: none !important;
-        }
-        /* Keep a tidy trio on narrow screens; the full slope stays desktop-only. */
-        .slope-pile.sp1, .slope-pile.sp2, .slope-pile.sp3,
-        .slope-pile.sp4, .slope-pile.sp5 { display: none; }
-        .slope-pile.sp6 { width: 96px !important; }
-        .slope-pile.sp7 { width: 82px !important; }
-        .slope-pile.sp8 { width: 72px !important; }
-      }
       .events-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
       .events-head h1 { color: var(--primary); margin: 0; }
       .events-title { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
@@ -164,6 +128,49 @@
       .slope-pile.sp6 { right: 60%; width: 195px; }
       .slope-pile.sp7 { right: 71%; width: 170px; transform: scaleX(-1); }
       .slope-pile.sp8 { right: 82%; width: 150px; }
+      /* Phone: same tree + presents story as desktop, restacked with no
+         overlap — tree above the card, a tidy presents trio below it.
+         NOTE: this block must stay AFTER the desktop rules above so it
+         wins the cascade at equal specificity. */
+      @media (max-width: 900px) {
+        .login-deco { display: none; }
+        .create-wrap { grid-template-columns: 1fr; gap: 0.75rem; }
+        .create-tree {
+          display: block;
+          order: -1;
+          width: 148px;
+          max-width: 44vw;
+          height: auto;
+          position: static;
+          z-index: auto;
+          margin: 0.25rem auto 0;
+        }
+        body:not(.is-guest) .presents-slope {
+          display: flex;
+          position: static;
+          width: auto;
+          height: auto;
+          align-items: flex-end;
+          justify-content: center;
+          gap: 2px;
+          margin: 0.75rem auto 0.5rem;
+        }
+        body.is-guest .presents-slope { display: none; }
+        .presents-slope .slope-pile {
+          position: static;
+          right: auto;
+          bottom: auto;
+          width: 86px;
+          transform: none;
+        }
+        /* Keep a tidy trio on narrow screens; the full slope stays desktop-only. */
+        .presents-slope .slope-pile.sp1, .presents-slope .slope-pile.sp2,
+        .presents-slope .slope-pile.sp3, .presents-slope .slope-pile.sp4,
+        .presents-slope .slope-pile.sp5 { display: none; }
+        .presents-slope .slope-pile.sp6 { width: 96px; }
+        .presents-slope .slope-pile.sp7 { width: 82px; }
+        .presents-slope .slope-pile.sp8 { width: 72px; }
+      }
       @media (max-width: 640px) {
         .form-grid { grid-template-columns: 1fr; }
         .login-hero { margin: 1.5rem auto; }
