@@ -9,12 +9,16 @@ async function main(): Promise<void> {
   try {
     config = loadConfig();
   } catch (err) {
-    console.error(`Invalid config: ${err instanceof Error ? err.message : String(err)}`);
+    console.error("Invalid config: %s", err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
   if (observability.enabled) {
     console.info(
-      `OTEL exporting to ${config.otelEndpoint} service=${config.otelServiceName} env=${config.otelEnvironment} version=${config.otelServiceVersion}`,
+      "OTEL exporting to %s service=%s env=%s version=%s",
+      config.otelEndpoint,
+      config.otelServiceName,
+      config.otelEnvironment,
+      config.otelServiceVersion,
     );
   }
   const { app } = await buildApp({ config });
@@ -42,7 +46,7 @@ async function main(): Promise<void> {
     try {
       app.log.info({ signal }, "shutting down: draining connections");
     } catch (err) {
-      console.warn(`log during shutdown failed (${signal})`, err);
+      console.warn("log during shutdown failed (%s)", signal, err);
     }
     try {
       (app.server as unknown as { closeIdleConnections?: () => void })?.closeIdleConnections?.();
@@ -53,7 +57,7 @@ async function main(): Promise<void> {
       try {
         app.log.warn({ signal }, "graceful shutdown timed out, forcing exit");
       } catch (err) {
-        console.warn(`log during forced shutdown failed (${signal})`, err);
+        console.warn("log during forced shutdown failed (%s)", signal, err);
       }
       process.exit(1);
     }, shutdownTimeoutMs);
