@@ -49,7 +49,7 @@ loaded.
 
 ```bash
 mise run preprod-deploy --branch <name> [--evict]
-# Stateless hello-world: no DB reseed step (`--fresh-db` is accepted as a
+# Stateful app with its own isolated volume: no DB reseed step (`--fresh-db` is accepted as a
 # no-op for workflow compatibility). Without --evict, a slot owned by
 # another branch is refused, not replaced.
 ```
@@ -78,6 +78,7 @@ Rules:
 ## Preprod green (all must hold)
 
 - Container `santa-staging` UP longer than 30s.
+- `GET /` → 200 serving the UI entry point (`Secret Santa` HTML, not an API JSON body).
 - Staging `GET /api/health` → 200 with `db: ok` **at the
   `APP_ORIGIN` URL from `.env.preprod`**, not just localhost in the container.
 - Running build matches the slot commit (`build-from-checkout` assumption is
