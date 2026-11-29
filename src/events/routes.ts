@@ -29,8 +29,7 @@ const eventBodySchema = {
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: "string", maxLength: 2000 },
     budgetAmount: { type: "number", exclusiveMinimum: 0 },
-    // Optional: omitted or blank defaults to EUR (euro).
-    budgetCurrency: { type: "string", minLength: 0, maxLength: 16 },
+    // Currency is hardcoded to EUR: any client-sent budgetCurrency is ignored.
   },
 };
 
@@ -40,8 +39,7 @@ const eventPatchSchema = {
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: "string", maxLength: 2000 },
     budgetAmount: { type: "number", exclusiveMinimum: 0 },
-    // Blank means "keep existing" (see handler); non-blank is normalized to uppercase.
-    budgetCurrency: { type: "string", minLength: 0, maxLength: 16 },
+    // Currency is hardcoded to EUR: any client-sent budgetCurrency is ignored.
   },
 };
 
@@ -83,8 +81,8 @@ export function registerEventRoutes(app: FastifyInstance): void {
     const b = req.body as any;
     const id = randomUUID();
     const now = Date.now();
-    const rawCurrency = typeof b.budgetCurrency === "string" ? b.budgetCurrency.trim() : "";
-    const currency = (rawCurrency || "EUR").toUpperCase();
+    // Currency is hardcoded to euro: every event is stored as EUR.
+    const currency = "EUR";
     sqlite
       .prepare(
         `INSERT INTO events (id, name, description, signup_deadline, draw_date, gift_date, budget_amount, budget_currency, organiser_id, status, created_at, updated_at)
@@ -145,19 +143,15 @@ export function registerEventRoutes(app: FastifyInstance): void {
       name: "name",
       description: "description",
       budgetAmount: "budget_amount",
-      budgetCurrency: "budget_currency",
+      // No budgetCurrency: currency is hardcoded to EUR and never changes.
     };
     const sets: string[] = [];
     const vals: unknown[] = [];
     for (const [json, col] of Object.entries(map)) {
       if (b[json] !== undefined) {
         if (typeof b[json] === "string" && b[json].trim() === "") continue; // blank = keep existing
-        const value =
-          json === "budgetCurrency" && typeof b[json] === "string"
-            ? b[json].trim().toUpperCase()
-            : b[json];
         sets.push(`${col} = ?`);
-        vals.push(value);
+        vals.push(b[json]);
       }
     }
     if (sets.length > 0) {

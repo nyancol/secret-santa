@@ -37,7 +37,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const payload = {
       name: form.elements.name.value.trim(),
       budgetAmount: Number(form.elements.budgetAmount.value),
-      budgetCurrency: form.elements.budgetCurrency.value.trim(),
     };
     if (form.elements.description.value.trim())
       payload.description = form.elements.description.value.trim();

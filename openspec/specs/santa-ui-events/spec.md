@@ -22,11 +22,11 @@ The UI SHALL list the caller's events with name, status badge (`draft`/`drawn`),
 
 ### Requirement: Create event with required fields
 
-The UI SHALL offer a create form requiring name and budget (`budgetAmount > 0`, `budgetCurrency` prefilled with `EUR`, description optional) and POST it to `/api/v1/events`.
+The UI SHALL offer a create form requiring name and budget amount (`budgetAmount > 0`, always in euro, description optional) and POST it to `/api/v1/events`. No currency choice is offered.
 
 #### Scenario: Successful create
 
-- **WHEN** the user submits a name, `budgetAmount > 0`, and `budgetCurrency`
+- **WHEN** the user submits a name and `budgetAmount > 0`
 - **THEN** the UI posts the payload, and on 201 navigates to the new event detail.
 
 #### Scenario: Validation error surfaced

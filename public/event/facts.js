@@ -59,7 +59,6 @@ export function renderEdit() {
     form.elements.name.value = e.name || "";
     form.elements.description.value = e.description || "";
     form.elements.budgetAmount.value = e.budgetAmount ?? "";
-    form.elements.budgetCurrency.value = e.budgetCurrency || "";
     form.dataset.loaded = e.id;
   }
 }
@@ -75,7 +74,6 @@ export async function onEditSubmit(ev, refresh) {
   payload.description = str("description");
   if (form.elements.budgetAmount.value !== "")
     payload.budgetAmount = Number(form.elements.budgetAmount.value);
-  if (str("budgetCurrency")) payload.budgetCurrency = str("budgetCurrency");
   const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
