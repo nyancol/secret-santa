@@ -72,12 +72,6 @@ async function loadEvents() {
   const events = res.data || [];
   empty.hidden = events.length !== 0;
   if (count) count.textContent = tc("events.count", events.length);
-  const stats = document.getElementById("site-stats");
-  if (stats)
-    stats.textContent =
-      events.length === 0
-        ? t("footer.baseline", null, "Secret Santa — private among friends")
-        : `Secret Santa — ${tc("events.count", events.length)}`;
   for (const e of events) {
     const li = SantaApp.el("li", null, { class: "event-row" });
     const link = SantaApp.el("a", null, {
