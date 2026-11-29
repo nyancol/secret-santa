@@ -50,6 +50,12 @@ services:
       # Empty (unset) = package.json version via src/observability/env.ts
       # ("unknown" is treated as unset too). Set explicitly per release to
       # pin service.version to something other than the package version.
+      # Feedback → GitHub issues (unset = 503 feedback_not_configured).
+      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
+      FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
+      FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
+      FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
+      FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-nyancol/secret-santa}"
     volumes:
       - secret-santa-data:/data
     networks:
