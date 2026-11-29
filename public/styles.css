@@ -520,6 +520,34 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 
+.lang-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+
+.lang-switcher button {
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--on-surface-variant);
+}
+
+.lang-switcher button.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
 /* ---- responsive ---- */
 @media (max-width: 640px) {
   body {

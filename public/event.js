@@ -16,6 +16,15 @@ const state = {
   exclusions: [],
 };
 
+function t(key, vars, fallback) {
+  try {
+    if (typeof window !== "undefined" && window.SantaI18n) return window.SantaI18n.t(key, vars);
+  } catch {
+    /* ignore */
+  }
+  return fallback ?? key;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   state.eventId = new URLSearchParams(window.location.search).get("id");
   state.me = await SantaApp.initHeader();
@@ -24,7 +33,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   if (!state.eventId) {
-    showFatal("Missing event id. Go back to the events list.");
+    showFatal(t("event.missingId", null, "Missing event id. Go back to the events list."));
     return;
   }
   wireForms();
@@ -112,7 +121,12 @@ function renderDelete() {
 
 async function onDelete() {
   const err = document.getElementById("delete-error");
-  if (!window.confirm("Delete this event and all its data? This cannot be undone.")) return;
+  if (
+    !window.confirm(
+      t("delete.confirm", null, "Delete this event and all its data? This cannot be undone."),
+    )
+  )
+    return;
   const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}`, {
     method: "DELETE",
   });
@@ -144,25 +158,39 @@ function renderFacts() {
   const e = state.event;
   const name = document.getElementById("event-name");
   SantaApp.clear(name);
-  name.appendChild(document.createTextNode(e.name || "(unnamed)"));
+  name.appendChild(document.createTextNode(e.name || t("events.unnamed", null, "(unnamed)")));
   // Hero badges: draft/drawn + organiser/member role.
   const badges = document.getElementById("event-badges");
   if (badges) {
     SantaApp.clear(badges);
-    const statusBadge = SantaApp.el("span", isDraft() ? "Draft" : "Drawn", {
-      class: isDraft() ? "badge-draft" : "badge-drawn",
-    });
+    const statusBadge = SantaApp.el(
+      "span",
+      isDraft() ? t("event.badge.draft", null, "Draft") : t("event.badge.drawn", null, "Drawn"),
+      {
+        class: isDraft() ? "badge-draft" : "badge-drawn",
+      },
+    );
     badges.appendChild(statusBadge);
-    const roleBadge = SantaApp.el("span", isOrganiser() ? "Organiser" : "Member", {
-      class: isOrganiser() ? "badge-organiser" : "badge-member",
-    });
+    const roleBadge = SantaApp.el(
+      "span",
+      isOrganiser()
+        ? t("event.badge.organiser", null, "Organiser")
+        : t("event.badge.member", null, "Member"),
+      {
+        class: isOrganiser() ? "badge-organiser" : "badge-member",
+      },
+    );
     badges.appendChild(roleBadge);
   }
   const facts = document.getElementById("event-facts");
   SantaApp.clear(facts);
+  const dash = t("event.dash", null, "—");
   const rows = [
-    ["Budget", e.budgetAmount != null ? `${e.budgetAmount} ${e.budgetCurrency || ""}`.trim() : "—"],
-    ["Description", e.description || "—"],
+    [
+      t("event.budget", null, "Budget"),
+      e.budgetAmount != null ? `${e.budgetAmount} ${e.budgetCurrency || ""}`.trim() : dash,
+    ],
+    [t("event.description", null, "Description"), e.description || dash],
   ];
   for (const [k, v] of rows) {
     facts.appendChild(SantaApp.el("dt", k));
@@ -233,11 +261,15 @@ function renderRoster() {
     li.appendChild(SantaApp.el("span", m.displayName || m.id));
     if (state.event.organiserId === m.id) {
       li.appendChild(document.createTextNode(" "));
-      li.appendChild(SantaApp.el("span", "Organiser", { class: "badge-organiser" }));
+      li.appendChild(
+        SantaApp.el("span", t("roster.organiserTag", null, "Organiser"), {
+          class: "badge-organiser",
+        }),
+      );
     }
     if (isOrganiser() && isDraft()) {
       li.appendChild(document.createTextNode(" "));
-      const btn = SantaApp.el("button", "Remove", {
+      const btn = SantaApp.el("button", t("roster.remove", null, "Remove"), {
         type: "button",
         "data-user": m.id,
         class: "btn-secondary btn-small",
@@ -291,7 +323,7 @@ async function loadInviteList(q) {
     li.appendChild(SantaApp.el("span", u.displayName || u.id));
     if (!onRoster.has(u.id)) {
       li.appendChild(document.createTextNode(" "));
-      const btn = SantaApp.el("button", "Add", {
+      const btn = SantaApp.el("button", t("invite.add", null, "Add"), {
         type: "button",
         "data-user": u.id,
         class: "btn-primary btn-small",
@@ -299,11 +331,12 @@ async function loadInviteList(q) {
       btn.addEventListener("click", () => onInviteAdd(u.id));
       li.appendChild(btn);
     } else {
-      li.appendChild(document.createTextNode(" (already in roster)"));
+      li.appendChild(document.createTextNode(t("roster.already", null, " (already in roster)")));
     }
     box.appendChild(li);
   }
-  if ((res.data || []).length === 0) box.appendChild(SantaApp.el("li", "No users found."));
+  if ((res.data || []).length === 0)
+    box.appendChild(SantaApp.el("li", t("invite.noUsers", null, "No users found.")));
 }
 
 async function onInviteAdd(userId) {
@@ -339,9 +372,14 @@ function renderExclusions() {
       SantaApp.el("span", ` ${arrow} `, { class: x.mutual ? "pill pill-mutual" : "pill" }),
     );
     li.appendChild(SantaApp.el("span", ` ${recipient}`));
-    if (x.mutual) li.appendChild(SantaApp.el("span", " mutual", { class: "pill pill-mutual" }));
+    if (x.mutual)
+      li.appendChild(
+        SantaApp.el("span", t("exclusions.mutualTag", null, " mutual"), {
+          class: "pill pill-mutual",
+        }),
+      );
     li.appendChild(document.createTextNode(" "));
-    const btn = SantaApp.el("button", "Remove", {
+    const btn = SantaApp.el("button", t("roster.remove", null, "Remove"), {
       type: "button",
       class: "btn-secondary btn-small",
     });
@@ -369,14 +407,21 @@ async function onExclusionAdd(ev) {
   const recipientId = form.elements.recipient.value;
   const mutual = form.elements.mutual.checked;
   if (!giverId || !recipientId) {
-    SantaApp.setAlert(err, "Pick two participants for the exclusion.");
+    SantaApp.setAlert(
+      err,
+      t("exclusions.pickTwo", null, "Pick two participants for the exclusion."),
+    );
     return;
   }
   if (giverId === recipientId) {
     // Self-gifts are already impossible (every draw is a derangement).
     SantaApp.setAlert(
       err,
-      "Someone cannot be excluded with themselves — nobody ever gifts themselves.",
+      t(
+        "exclusions.self",
+        null,
+        "Someone cannot be excluded with themselves — nobody ever gifts themselves.",
+      ),
     );
     return;
   }
@@ -430,11 +475,31 @@ function renderDraw() {
     const x = state.exclusions.length;
     let msg;
     if (n < 2) {
-      msg = `Add at least 2 participants to publish — currently ${n}. Publish is disabled until then.`;
+      msg = t(
+        "draw.needTwo",
+        { n },
+        `Add at least 2 participants to publish — currently ${n}. Publish is disabled until then.`,
+      );
     } else {
-      msg = `Ready to publish with ${n} participant${n === 1 ? "" : "s"}`;
-      if (x) msg += ` and ${x} exclusion${x === 1 ? "" : "s"}`;
-      msg += ". Publishing generates the matches and reveals the event to participants.";
+      msg = t(
+        "draw.ready",
+        { n, s: n === 1 ? "" : "s" },
+        `Ready to publish with ${n} participant${n === 1 ? "" : "s"}`,
+      );
+      if (x) {
+        try {
+          msg += window.SantaI18n
+            ? window.SantaI18n.tc("draw.readyExcl", x, { x })
+            : ` and ${x} exclusion${x === 1 ? "" : "s"}`;
+        } catch {
+          msg += ` and ${x} exclusion${x === 1 ? "" : "s"}`;
+        }
+      }
+      msg += t(
+        "draw.readyTail",
+        null,
+        ". Publishing generates the matches and reveals the event to participants.",
+      );
     }
     SantaApp.clear(status);
     status.hidden = false;
@@ -513,10 +578,21 @@ function describeImpossibleDraw(data) {
       : `${g} ${bothWays ? "↔" : "↛"} ${r}`;
   });
   const unique = [...new Set(names.filter(Boolean))];
-  let msg = `No valid draw${typeof n === "number" ? ` with ${n} participant${n === 1 ? "" : "s"}` : ""}`;
-  if (unique.length) msg += ` given these exclusions: ${unique.join("; ")}`;
-  msg +=
-    ". Nobody can gift themselves, so tight exclusions in a small group can block every combination — remove or loosen a pair and try again.";
+  let msg =
+    typeof n === "number"
+      ? t("draw.impossibleShort", { n }, `No valid draw with ${n} participants`)
+      : t("draw.impossibleShortNoN", null, "No valid draw");
+  if (unique.length)
+    msg += t(
+      "draw.impossibleGiven",
+      { list: unique.join("; ") },
+      ` given these exclusions: ${unique.join("; ")}`,
+    );
+  msg += t(
+    "draw.impossibleTail",
+    null,
+    ". Nobody can gift themselves, so tight exclusions in a small group can block every combination — remove or loosen a pair and try again.",
+  );
   return msg;
 }
 
@@ -529,7 +605,11 @@ async function renderGiftee() {
     // Revealed state: festive centered card content.
     const gifteeName = res.data.giftee?.displayName || res.data.giftee?.id || "?";
     text.appendChild(avatarFor(gifteeName));
-    text.appendChild(document.createTextNode(`Your giftee: ${gifteeName} 🎁`));
+    text.appendChild(
+      document.createTextNode(
+        t("giftee.yours", { name: gifteeName }, `Your giftee: ${gifteeName} 🎁`),
+      ),
+    );
     text.className = "banner-success";
     if (note) note.hidden = false; // blind-organiser notice: organisers see only their own giftee
     return;
@@ -549,13 +629,16 @@ async function renderGiftee() {
 
 const PROFILE_FIELDS = ["addressLine1", "city", "postalCode", "country", "notes"];
 
-const PROFILE_LABELS = {
-  addressLine1: "Street",
-  city: "City",
-  postalCode: "Postal code",
-  country: "Country",
-  notes: "Notes",
-};
+function profileLabel(f) {
+  const map = {
+    addressLine1: t("profile.street", null, "Street"),
+    city: t("profile.city", null, "City"),
+    postalCode: t("profile.postal", null, "Postal code"),
+    country: t("profile.country", null, "Country"),
+    notes: t("profile.notes", null, "Notes"),
+  };
+  return map[f] || f;
+}
 
 // Pick-from-suggestions state: a field validates only when its current value
 // was picked from the recommendations, unless the providers returned zero
@@ -658,7 +741,12 @@ function updateAddrHints() {
   if (city && ex.city) city.placeholder = ex.city;
   if (postal)
     postal.placeholder =
-      ex.postal || (code === "FR" ? "75001" : code === "IE" ? "D02 X285" : "Postal code");
+      ex.postal ||
+      (code === "FR"
+        ? t("profile.postalPh.FR", null, "75001")
+        : code === "IE"
+          ? t("profile.postalPh.IE", null, "D02 X285")
+          : t("profile.postalPh.OTHER", null, "Postal code"));
   if (hint) {
     SantaApp.clear(hint);
     hint.appendChild(
@@ -690,8 +778,9 @@ function validateProfileForm() {
     const streetVal = (form.elements.addressLine1?.value || "").trim();
     const cityVal = (form.elements.city?.value || "").trim();
     if (streetVal && streetVal !== addrPick.street)
-      errors.addressLine1 = "Pick a suggested street from the list.";
-    if (cityVal && cityVal !== addrPick.city) errors.city = "Pick a suggested city from the list.";
+      errors.addressLine1 = t("profile.pickStreet", null, "Pick a suggested street from the list.");
+    if (cityVal && cityVal !== addrPick.city)
+      errors.city = t("profile.pickCity", null, "Pick a suggested city from the list.");
   }
   clearProfileFieldErrors();
   for (const [field, msg] of Object.entries(errors)) setProfileFieldError(field, msg);
@@ -711,7 +800,9 @@ function updateAddrFallbackNotice(fallback) {
   void country;
   SantaApp.clear(hint);
   hint.appendChild(
-    document.createTextNode("Suggestions unavailable — you can save a typed address."),
+    document.createTextNode(
+      t("profile.fallback", null, "Suggestions unavailable — you can save a typed address."),
+    ),
   );
 }
 
@@ -821,7 +912,9 @@ function initAddressAssist() {
           const meta = document.createElement("span");
           meta.className = "addr-meta";
           meta.textContent =
-            s.source === "ban" ? "BAN \u00b7 France" : "Photon \u00b7 OpenStreetMap";
+            s.source === "ban"
+              ? t("addr.sourceBan", null, "BAN · France")
+              : t("addr.sourcePhoton", null, "Photon · OpenStreetMap");
           btn.appendChild(meta);
         }
         btn.addEventListener("mousedown", (ev) => {
@@ -900,13 +993,13 @@ function renderProfileView(p) {
   let shown = 0;
   for (const f of PROFILE_FIELDS) {
     if (p[f] == null || String(p[f]).trim() === "") continue;
-    values.appendChild(SantaApp.el("dt", PROFILE_LABELS[f]));
+    values.appendChild(SantaApp.el("dt", profileLabel(f)));
     values.appendChild(SantaApp.el("dd", String(p[f])));
     shown += 1;
   }
   if (shown === 0) {
-    values.appendChild(SantaApp.el("dt", "Shipping"));
-    values.appendChild(SantaApp.el("dd", "No shipping info yet."));
+    values.appendChild(SantaApp.el("dt", t("profile.shipping", null, "Shipping")));
+    values.appendChild(SantaApp.el("dd", t("profile.noInfo", null, "No shipping info yet.")));
   }
 }
 
@@ -946,7 +1039,10 @@ async function onProfileSave(ev) {
   const status = document.getElementById("profile-status");
   const fieldErrors = validateProfileForm();
   if (Object.keys(fieldErrors).length > 0) {
-    SantaApp.setAlert(err, "Please fix the highlighted address fields.");
+    SantaApp.setAlert(
+      err,
+      t("profile.fixFields", null, "Please fix the highlighted address fields."),
+    );
     SantaApp.setAlert(status, null);
     return;
   }
@@ -971,7 +1067,7 @@ async function onProfileSave(ev) {
     return;
   }
   SantaApp.setAlert(err, null);
-  SantaApp.setAlert(status, "Profile saved.");
+  SantaApp.setAlert(status, t("profile.saved", null, "Profile saved."));
   state.profileEditing = false;
   await refresh();
   state.profilePrefilled = true;
@@ -984,7 +1080,9 @@ function renderWishlist() {
   if (addBtn) addBtn.hidden = state.wishlistAdding;
   if (state.wishlist.length === 0 && !state.wishlistAdding) {
     list.appendChild(
-      SantaApp.el("li", "No wishes yet — add your first idea above.", { class: "wish-empty" }),
+      SantaApp.el("li", t("wishlist.empty", null, "No wishes yet — add your first idea above."), {
+        class: "wish-empty",
+      }),
     );
     return;
   }
@@ -1001,7 +1099,7 @@ function renderWishlist() {
     const actions = SantaApp.el("div", null, { class: "wish-actions" });
     const link = wishlistUrlLink(item.url, item.label);
     if (link) actions.appendChild(link);
-    const editBtn = SantaApp.el("button", "Edit", {
+    const editBtn = SantaApp.el("button", t("wishlist.edit", null, "Edit"), {
       type: "button",
       class: editing ? "wish-btn active" : "wish-btn",
     });
@@ -1009,7 +1107,7 @@ function renderWishlist() {
       state.wishlistEditingId = editing ? null : item.id;
       renderWishlist();
     });
-    const delBtn = SantaApp.el("button", "Delete", {
+    const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
       type: "button",
       class: "wish-delete",
     });
@@ -1045,23 +1143,29 @@ function wishlistUrlLink(url, label) {
     rel: "noopener noreferrer",
     class: "wish-link-icon",
     title: parsed.href,
-    "aria-label": `Open link for ${label}`,
+    "aria-label": t("wishlist.openLink", { label }, `Open link for ${label}`),
   });
   return a;
 }
 
 function buildWishlistEditForm(item) {
   const form = SantaApp.el("form", null, { class: "wish-edit-form" });
-  const labelWrap = SantaApp.el("label", "Label");
+  const labelWrap = SantaApp.el("label", t("wishlist.label", null, "Label"));
   const label = SantaApp.el("input", null, { name: "label", value: item.label, maxlength: "300" });
   labelWrap.appendChild(label);
-  const urlWrap = SantaApp.el("label", "URL");
+  const urlWrap = SantaApp.el("label", t("wishlist.url", null, "URL"));
   const url = SantaApp.el("input", null, { name: "url", maxlength: "2000" });
   url.value = item.url || "";
   urlWrap.appendChild(url);
   const actions = SantaApp.el("div", null, { class: "wish-edit-actions" });
-  const save = SantaApp.el("button", "Save", { type: "submit", class: "btn-primary" });
-  const cancel = SantaApp.el("button", "Cancel", { type: "button", class: "wish-cancel" });
+  const save = SantaApp.el("button", t("wishlist.save", null, "Save"), {
+    type: "submit",
+    class: "btn-primary",
+  });
+  const cancel = SantaApp.el("button", t("wishlist.cancel", null, "Cancel"), {
+    type: "button",
+    class: "wish-cancel",
+  });
   cancel.addEventListener("click", () => {
     state.wishlistEditingId = null;
     renderWishlist();
@@ -1103,34 +1207,42 @@ function buildWishlistDraftRow() {
   const li = SantaApp.el("li", null, { class: "wish-item editing" });
   const main = SantaApp.el("div", null, { class: "wish-main" });
   const labelWrap = SantaApp.el("div", null, { class: "wish-label" });
-  labelWrap.appendChild(SantaApp.el("span", "New wish", { class: "wish-name hint" }));
+  labelWrap.appendChild(
+    SantaApp.el("span", t("wishlist.newWish", null, "New wish"), { class: "wish-name hint" }),
+  );
   main.appendChild(labelWrap);
   li.appendChild(main);
 
   const form = SantaApp.el("form", null, { class: "wish-edit-form" });
-  const labelWrapInput = SantaApp.el("label", "Label*");
+  const labelWrapInput = SantaApp.el("label", t("wishlist.labelRequired", null, "Label*"));
   const label = SantaApp.el("input", null, {
     name: "label",
     id: "new-wish-label",
     maxlength: "300",
-    placeholder: "A gift idea, max 300",
+    placeholder: t("wishlist.labelPh", null, "A gift idea, max 300"),
     autocomplete: "off",
   });
   label.setAttribute("required", "");
   labelWrapInput.appendChild(label);
-  const urlWrapInput = SantaApp.el("label", "URL (optional)");
+  const urlWrapInput = SantaApp.el("label", t("wishlist.urlOptional", null, "URL (optional)"));
   const url = SantaApp.el("input", null, {
     name: "url",
     id: "new-wish-url",
     maxlength: "2000",
-    placeholder: "https://…",
+    placeholder: t("wishlist.urlPh", null, "https://…"),
     inputmode: "url",
     autocomplete: "off",
   });
   urlWrapInput.appendChild(url);
   const actions = SantaApp.el("div", null, { class: "wish-edit-actions" });
-  const save = SantaApp.el("button", "Save", { type: "submit", class: "btn-primary" });
-  const cancel = SantaApp.el("button", "Cancel", { type: "button", class: "wish-cancel" });
+  const save = SantaApp.el("button", t("wishlist.save", null, "Save"), {
+    type: "submit",
+    class: "btn-primary",
+  });
+  const cancel = SantaApp.el("button", t("wishlist.cancel", null, "Cancel"), {
+    type: "button",
+    class: "wish-cancel",
+  });
   cancel.addEventListener("click", () => {
     state.wishlistAdding = false;
     SantaApp.setAlert(document.getElementById("wishlist-error"), null);
@@ -1145,7 +1257,7 @@ function buildWishlistDraftRow() {
     ev.preventDefault();
     const err = document.getElementById("wishlist-error");
     if (!label.value.trim()) {
-      SantaApp.setAlert(err, "Please give your wish a label.");
+      SantaApp.setAlert(err, t("wishlist.needLabel", null, "Please give your wish a label."));
       label.focus();
       return;
     }
@@ -1197,7 +1309,7 @@ function renderDirectory() {
   SantaApp.clear(list);
   // Privacy: directory payload carries names, profiles, wishlists only — never assignments.
   if (state.directory.length === 0) {
-    list.appendChild(SantaApp.el("li", "No participants yet."));
+    list.appendChild(SantaApp.el("li", t("directory.none", null, "No participants yet.")));
     return;
   }
   state.directory.forEach((m, idx) => {
@@ -1216,27 +1328,43 @@ function renderDirectory() {
     nameWrap.appendChild(SantaApp.el("h3", name, { class: "dir-name" }));
     const p = m.profile || {};
     const place = [p.city, p.country].filter(Boolean).join(", ");
-    const sub = SantaApp.el("p", place ? `${name} — ${place}` : "Location pending", {
-      class: place ? "dir-sub" : "dir-sub pending",
-    });
+    const sub = SantaApp.el(
+      "p",
+      place ? `${name} — ${place}` : t("directory.pending", null, "Location pending"),
+      {
+        class: place ? "dir-sub" : "dir-sub pending",
+      },
+    );
     nameWrap.appendChild(sub);
     idWrap.appendChild(nameWrap);
     head.appendChild(idWrap);
     if (state.event && state.event.organiserId === m.userId) {
-      head.appendChild(SantaApp.el("span", "organiser", { class: "badge-organiser-outline" }));
+      head.appendChild(
+        SantaApp.el("span", t("directory.organiser", null, "organiser"), {
+          class: "badge-organiser-outline",
+        }),
+      );
     }
     li.appendChild(head);
 
     // Shipping profile section (always shown; empty state when blank).
     const ship = SantaApp.el("div", null, { class: "dir-block" });
-    ship.appendChild(SantaApp.el("span", "Shipping profile", { class: "dir-section-label" }));
+    ship.appendChild(
+      SantaApp.el("span", t("directory.shipping", null, "Shipping profile"), {
+        class: "dir-section-label",
+      }),
+    );
     const addrParts = [
       p.addressLine1,
       [p.postalCode, p.city].filter(Boolean).join(" "),
       p.country,
     ].filter(Boolean);
     if (addrParts.length === 0) {
-      ship.appendChild(SantaApp.el("p", "No shipping info yet.", { class: "dir-empty" }));
+      ship.appendChild(
+        SantaApp.el("p", t("directory.noShip", null, "No shipping info yet."), {
+          class: "dir-empty",
+        }),
+      );
     } else {
       ship.appendChild(SantaApp.el("p", addrParts.join(", "), { class: "dir-addr" }));
       const contact = [p.phone, p.notes].filter(Boolean).join(" • ");
@@ -1246,10 +1374,16 @@ function renderDirectory() {
 
     // Wishlist section (gold bullets; expandable past the preview limit).
     const wishBlock = SantaApp.el("div", null, { class: "dir-block" });
-    wishBlock.appendChild(SantaApp.el("span", "Wishlist", { class: "dir-section-label" }));
+    wishBlock.appendChild(
+      SantaApp.el("span", t("directory.wishlist", null, "Wishlist"), {
+        class: "dir-section-label",
+      }),
+    );
     const wishes = m.wishlist || [];
     if (wishes.length === 0) {
-      wishBlock.appendChild(SantaApp.el("p", "No wishlist yet.", { class: "dir-empty" }));
+      wishBlock.appendChild(
+        SantaApp.el("p", t("directory.noWish", null, "No wishlist yet."), { class: "dir-empty" }),
+      );
     } else {
       const ul = SantaApp.el("ul", null, { class: "dir-wishes" });
       const extras = [];
@@ -1267,16 +1401,24 @@ function renderDirectory() {
       });
       wishBlock.appendChild(ul);
       if (extras.length > 0) {
-        const toggle = SantaApp.el("button", `+${extras.length} more`, {
-          type: "button",
-          class: "dir-toggle",
-        });
+        const toggle = SantaApp.el(
+          "button",
+          t("directory.more", { n: extras.length }, `+${extras.length} more`),
+          {
+            type: "button",
+            class: "dir-toggle",
+          },
+        );
         toggle.addEventListener("click", () => {
           const collapsed = extras[0].hidden;
           for (const row of extras) row.hidden = !collapsed;
           SantaApp.clear(toggle);
           toggle.appendChild(
-            document.createTextNode(collapsed ? "Show less" : `+${extras.length} more`),
+            document.createTextNode(
+              collapsed
+                ? t("directory.less", null, "Show less")
+                : t("directory.more", { n: extras.length }, `+${extras.length} more`),
+            ),
           );
         });
         wishBlock.appendChild(toggle);

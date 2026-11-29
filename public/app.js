@@ -44,9 +44,38 @@ const SantaApp = (() => {
     auth_not_configured: "Login is not configured on this server.",
   };
 
+  function tr(key, vars) {
+    try {
+      if (typeof window !== "undefined" && window.SantaI18n) return window.SantaI18n.t(key, vars);
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+
+  const ERROR_CODES = [
+    "validation_error",
+    "draw_impossible",
+    "already_drawn",
+    "event_locked",
+    "not_drawn",
+    "not_found",
+    "forbidden",
+    "unauthorized",
+    "auth_not_configured",
+  ];
+
   function errorMessage(code, fallback) {
-    if (code && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
-    return fallback || "Something went wrong. Please try again.";
+    if (code) {
+      const key = `error.${code}`;
+      const hit = tr(key);
+      // tr() returns the key itself when missing — only use it when translated.
+      if (hit && hit !== key) return hit;
+      // Legacy hardcoded English map (kept as fallback when i18n.js is absent).
+      const legacy = ERROR_MESSAGES[code];
+      if (legacy) return legacy;
+    }
+    return fallback || tr("error.fallback") || "Something went wrong. Please try again.";
   }
 
   /** Create an element with optional text content (safe: uses textContent). */
@@ -73,16 +102,25 @@ const SantaApp = (() => {
     node.appendChild(document.createTextNode(message));
   }
 
+  function tt(key, vars, fallback) {
+    try {
+      if (typeof window !== "undefined" && window.SantaI18n) return window.SantaI18n.t(key, vars);
+    } catch {
+      /* ignore */
+    }
+    return fallback;
+  }
+
   function loginLink() {
     // Full-page navigation: /api/auth/login 302s to the IdP; fetch would not complete the flow.
-    return el("a", "Login", { href: "/api/auth/login" });
+    return el("a", tt("header.login", null, "Login"), { href: "/api/auth/login" });
   }
 
   async function initHeader() {
     const slot = document.getElementById("session");
     if (!slot) return null;
     clear(slot);
-    slot.appendChild(el("span", "Checking session…"));
+    slot.appendChild(el("span", tt("header.checking", null, "Checking session…")));
 
     const me = await api("/api/auth/me");
     clear(slot);
@@ -92,14 +130,26 @@ const SantaApp = (() => {
       return null;
     }
     if (!me.ok) {
-      slot.appendChild(el("span", `Session check failed (${apiError(me)})`));
+      slot.appendChild(
+        el(
+          "span",
+          tt(
+            "header.sessionFailed",
+            { error: apiError(me) },
+            `Session check failed (${apiError(me)})`,
+          ),
+        ),
+      );
       slot.appendChild(document.createTextNode(" "));
       slot.appendChild(loginLink());
       return null;
     }
     const who = me.data.displayName || me.data.id || "you";
-    slot.appendChild(el("span", `Signed in as ${who} `));
-    const btn = el("button", "Logout", { type: "button", id: "logout-btn" });
+    slot.appendChild(el("span", tt("header.signedInAs", { who }, `Signed in as ${who} `)));
+    const btn = el("button", tt("header.logout", null, "Logout"), {
+      type: "button",
+      id: "logout-btn",
+    });
     btn.addEventListener("click", async () => {
       await api("/api/auth/logout", { method: "POST" });
       window.location.reload();
@@ -118,12 +168,16 @@ const SantaApp = (() => {
     }
     if (!probe.ok) return;
     const form = el("form", null, { id: "dev-login-form" });
-    form.appendChild(el("span", " Dev login: "));
-    const input = el("input", null, { name: "user", placeholder: "username", maxlength: "32" });
+    form.appendChild(el("span", tt("header.devPrefix", null, " Dev login: ")));
+    const input = el("input", null, {
+      name: "user",
+      placeholder: tt("header.devUserPh", null, "username"),
+      maxlength: "32",
+    });
     input.setAttribute("aria-label", "dev username");
     form.appendChild(input);
     form.appendChild(document.createTextNode(" "));
-    const btn = el("button", "Dev login", { type: "submit" });
+    const btn = el("button", tt("header.devLogin", null, "Dev login"), { type: "submit" });
     form.appendChild(btn);
     const err = el("p", null, { id: "dev-login-error", role: "alert" });
     err.hidden = true;

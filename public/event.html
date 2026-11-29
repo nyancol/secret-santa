@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Secret Santa — Event</title>
+    <title data-i18n="meta.title.event">Secret Santa — Event</title>
     <link rel="stylesheet" href="/styles.css" />
     <style>
       :root {
@@ -695,6 +695,31 @@
         gap: 2rem;
         padding: 1.25rem 0 0;
       }
+      .lang-switcher {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .lang-switcher button {
+        border: 1px solid var(--outline-variant);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 0.25rem 0.8rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .lang-switcher button.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
       .top-doodles img {
         height: 44px;
         width: auto;
@@ -768,8 +793,8 @@
   </head>
   <body>
     <header class="site-header">
-      <nav><a href="/">Secret Santa</a></nav>
-      <div id="session"><span>Checking session…</span></div>
+      <nav><a href="/" data-i18n="brand">Secret Santa</a></nav>
+      <div id="session"><span data-i18n="header.checking">Checking session…</span></div>
     </header>
     <main>
       <div class="top-doodles" aria-hidden="true">
@@ -777,12 +802,12 @@
         <img src="/ui-visuals/swiggle_1.png" alt="" class="doodle-wide" />
         <img src="/ui-visuals/flower.png" alt="" />
       </div>
-      <p><a class="back-link" href="/">← Back to events</a></p>
+      <p><a class="back-link" href="/" data-i18n="event.back">← Back to events</a></p>
 
       <section id="login-prompt" hidden>
-        <h1>Event</h1>
-        <p>Please log in to see this event.</p>
-        <p><a href="/api/auth/login">Login</a></p>
+        <h1 data-i18n="event.loginTitle">Event</h1>
+        <p data-i18n="event.loginText">Please log in to see this event.</p>
+        <p><a href="/api/auth/login" data-i18n="header.login">Login</a></p>
       </section>
 
       <section id="event-section" hidden>
@@ -795,25 +820,39 @@
         </div>
 
         <nav class="anchor-nav" id="event-nav" aria-label="Event sections">
-          <a href="#roster-section" id="nav-roster">Roster</a>
-          <a href="#exclusions-section" id="nav-exclusions">Exclusions</a>
-          <a href="#giftee-section" id="nav-giftee">Giftee</a>
-          <a href="#profile-section" id="nav-profile">Profile</a>
-          <a href="#wishlist-section" id="nav-wishlist">Wishlist</a>
-          <a href="#directory-section" id="nav-directory">Directory</a>
+          <a href="#roster-section" id="nav-roster" data-i18n="nav.roster">Roster</a>
+          <a href="#exclusions-section" id="nav-exclusions" data-i18n="nav.exclusions"
+            >Exclusions</a
+          >
+          <a href="#giftee-section" id="nav-giftee" data-i18n="nav.giftee">Giftee</a>
+          <a href="#profile-section" id="nav-profile" data-i18n="nav.profile">Profile</a>
+          <a href="#wishlist-section" id="nav-wishlist" data-i18n="nav.wishlist">Wishlist</a>
+          <a href="#directory-section" id="nav-directory" data-i18n="nav.directory">Directory</a>
         </nav>
 
         <div class="card" id="edit-card">
           <section id="edit-section" hidden>
-            <h2>Edit event</h2>
+            <h2 data-i18n="edit.heading">Edit event</h2>
             <form id="edit-form">
-              <label>Name <input name="name" required maxlength="200" /></label>
-              <label>Description <input name="description" maxlength="2000" /></label>
               <label
-                >Budget amount <input name="budgetAmount" type="number" min="0" step="any"
+                ><span data-i18n="edit.name">Name</span>
+                <input name="name" required maxlength="200"
               /></label>
-              <label>Budget currency <input name="budgetCurrency" maxlength="16" /></label>
-              <button type="submit" class="btn-primary">Save changes</button>
+              <label
+                ><span data-i18n="edit.description">Description</span>
+                <input name="description" maxlength="2000"
+              /></label>
+              <label
+                ><span data-i18n="edit.budgetAmount">Budget amount</span>
+                <input name="budgetAmount" type="number" min="0" step="any"
+              /></label>
+              <label
+                ><span data-i18n="edit.budgetCurrency">Budget currency</span>
+                <input name="budgetCurrency" maxlength="16"
+              /></label>
+              <button type="submit" class="btn-primary" data-i18n="edit.submit">
+                Save changes
+              </button>
             </form>
             <p id="edit-error" role="alert" hidden></p>
           </section>
@@ -821,17 +860,20 @@
 
         <div class="card" id="roster-card">
           <section id="roster-section">
-            <h2>Roster</h2>
+            <h2 data-i18n="roster.heading">Roster</h2>
             <ul id="roster-list"></ul>
           </section>
         </div>
 
         <div class="card" id="invite-card">
           <div id="invite-block" hidden>
-            <h3>Invite participant</h3>
+            <h3 data-i18n="invite.heading">Invite participant</h3>
             <form id="invite-search-form">
-              <label>Search users <input name="q" placeholder="name" maxlength="100" /></label>
-              <button type="submit" class="btn-secondary">Search</button>
+              <label
+                ><span data-i18n="invite.searchLabel">Search users</span>
+                <input name="q" data-i18n-ph="invite.searchPh" placeholder="name" maxlength="100"
+              /></label>
+              <button type="submit" class="btn-secondary" data-i18n="invite.search">Search</button>
             </form>
             <ul id="invite-results"></ul>
             <p id="invite-error" role="alert" hidden></p>
@@ -840,23 +882,28 @@
 
         <div class="card" id="exclusions-card">
           <section id="exclusions-section" hidden>
-            <h2>Exclusions</h2>
-            <p class="hint banner-info">
+            <h2 data-i18n="exclusions.heading">Exclusions</h2>
+            <p class="hint banner-info" data-i18n="exclusions.hint">
               Pairs that must not gift each other. Nobody can ever gift themselves, so there is no
               need to exclude someone with themselves.
             </p>
             <ul id="exclusions-list"></ul>
             <form id="exclusion-form">
               <label
-                >Giver
+                ><span data-i18n="exclusions.giver">Giver</span>
                 <select name="giver"></select
               ></label>
               <label
-                >Recipient
+                ><span data-i18n="exclusions.recipient">Recipient</span>
                 <select name="recipient"></select
               ></label>
-              <label><input name="mutual" type="checkbox" checked /> Mutual</label>
-              <button type="submit" class="btn-secondary">Add exclusion</button>
+              <label
+                ><input name="mutual" type="checkbox" checked />
+                <span data-i18n="exclusions.mutual">Mutual</span></label
+              >
+              <button type="submit" class="btn-secondary" data-i18n="exclusions.add">
+                Add exclusion
+              </button>
             </form>
             <p id="exclusion-error" role="alert" hidden></p>
           </section>
@@ -864,9 +911,9 @@
 
         <div class="card centered" id="giftee-card">
           <section id="giftee-section">
-            <h2>My giftee</h2>
-            <p id="giftee-text">Loading…</p>
-            <p id="giftee-blind-note" class="banner-info" hidden>
+            <h2 data-i18n="giftee.heading">My giftee</h2>
+            <p id="giftee-text" data-i18n="event.loading">Loading…</p>
+            <p id="giftee-blind-note" class="banner-info" hidden data-i18n="giftee.blind">
               Even organisers cannot see other people’s assignments — only your own giftee is
               revealed to you.
             </p>
@@ -879,13 +926,15 @@
 
         <div class="card" id="draw-card">
           <section id="draw-section" hidden>
-            <h2>Publish &amp; draw</h2>
-            <p class="hint">
+            <h2 data-i18n="draw.heading">Publish &amp; draw</h2>
+            <p class="hint" data-i18n="draw.hint">
               Publishing generates the matches and reveals the event to participants. Roster and
               exclusions lock after publish.
             </p>
             <p id="draw-status" class="banner-info" hidden></p>
-            <button id="draw-btn" type="button" class="btn-primary">Publish &amp; draw</button>
+            <button id="draw-btn" type="button" class="btn-primary" data-i18n="draw.submit">
+              Publish &amp; draw
+            </button>
             <p id="draw-error" role="alert" hidden></p>
           </section>
         </div>
@@ -896,18 +945,23 @@
 
         <div class="card" id="profile-card">
           <section id="profile-section">
-            <h2>My shipping profile</h2>
+            <h2 data-i18n="profile.heading">My shipping profile</h2>
             <div id="profile-view" hidden>
               <dl id="profile-values" class="facts-grid"></dl>
               <p>
-                <button type="button" id="profile-edit-btn" class="btn-secondary">
+                <button
+                  type="button"
+                  id="profile-edit-btn"
+                  class="btn-secondary"
+                  data-i18n="profile.edit"
+                >
                   Edit profile
                 </button>
               </p>
             </div>
             <form id="profile-form" class="two-col" novalidate>
               <label class="addr-field"
-                >Street
+                ><span data-i18n="profile.street">Street</span>
                 <input
                   name="addressLine1"
                   maxlength="300"
@@ -920,12 +974,12 @@
                 />
                 <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
                 <p class="field-error" id="err-addressLine1" hidden></p>
-                <span class="hint" id="addr-hint"
+                <span class="hint" id="addr-hint" data-i18n="profile.addrHint"
                   >Start typing your street and city — pick a suggestion for each.</span
                 >
               </label>
               <label class="addr-field"
-                >City
+                ><span data-i18n="profile.city">City</span>
                 <input
                   name="city"
                   maxlength="150"
@@ -940,7 +994,7 @@
                 <p class="field-error" id="err-city" hidden></p>
               </label>
               <label
-                >Postal code
+                ><span data-i18n="profile.postal">Postal code</span>
                 <input
                   name="postalCode"
                   maxlength="30"
@@ -951,26 +1005,42 @@
                 <p class="field-error" id="err-postalCode" hidden></p>
               </label>
               <label
-                >Country
+                ><span data-i18n="profile.country">Country</span>
                 <select name="country" autocomplete="country-name">
-                  <option value="">Choose…</option>
-                  <option value="France">France</option>
-                  <option value="Ireland">Ireland</option>
-                  <option value="Belgium">Belgium</option>
-                  <option value="Germany">Germany</option>
-                  <option value="Spain">Spain</option>
-                  <option value="Italy">Italy</option>
-                  <option value="Netherlands">Netherlands</option>
-                  <option value="United Kingdom">United Kingdom</option>
-                  <option value="United States">United States</option>
-                  <option value="Other">Other</option>
+                  <option value="" data-i18n="profile.choose">Choose…</option>
+                  <option value="France" data-i18n="profile.country.France">France</option>
+                  <option value="Ireland" data-i18n="profile.country.Ireland">Ireland</option>
+                  <option value="Belgium" data-i18n="profile.country.Belgium">Belgium</option>
+                  <option value="Germany" data-i18n="profile.country.Germany">Germany</option>
+                  <option value="Spain" data-i18n="profile.country.Spain">Spain</option>
+                  <option value="Italy" data-i18n="profile.country.Italy">Italy</option>
+                  <option value="Netherlands" data-i18n="profile.country.Netherlands">
+                    Netherlands
+                  </option>
+                  <option value="United Kingdom" data-i18n="profile.country.United Kingdom">
+                    United Kingdom
+                  </option>
+                  <option value="United States" data-i18n="profile.country.United States">
+                    United States
+                  </option>
+                  <option value="Other" data-i18n="profile.country.Other">Other</option>
                 </select>
                 <p class="field-error" id="err-country" hidden></p>
               </label>
-              <label>Notes <input name="notes" maxlength="2000" /></label>
+              <label
+                ><span data-i18n="profile.notes">Notes</span> <input name="notes" maxlength="2000"
+              /></label>
               <span class="form-actions">
-                <button type="submit" class="btn-primary">Save profile</button>
-                <button type="button" id="profile-cancel-btn" class="btn-secondary" hidden>
+                <button type="submit" class="btn-primary" data-i18n="profile.save">
+                  Save profile
+                </button>
+                <button
+                  type="button"
+                  id="profile-cancel-btn"
+                  class="btn-secondary"
+                  hidden
+                  data-i18n="profile.cancel"
+                >
                   Cancel
                 </button>
               </span>
@@ -983,12 +1053,19 @@
         <div class="card" id="wishlist-card">
           <section id="wishlist-section">
             <div class="card-head">
-              <h2>My wishlist</h2>
-              <p class="hint">Your own gift ideas. Visible to all participants in the directory.</p>
+              <h2 data-i18n="wishlist.heading">My wishlist</h2>
+              <p class="hint" data-i18n="wishlist.hint">
+                Your own gift ideas. Visible to all participants in the directory.
+              </p>
             </div>
             <ol id="wishlist-list"></ol>
             <div class="wish-add-wrap">
-              <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">
+              <button
+                type="button"
+                id="wishlist-add-btn"
+                class="btn-coral btn-block"
+                data-i18n="wishlist.add"
+              >
                 Add item
               </button>
             </div>
@@ -1005,30 +1082,44 @@
         <div class="card" id="directory-card">
           <section id="directory-section">
             <div class="card-head directory-head">
-              <h2>Participants, wishlists &amp; shipping</h2>
+              <h2 data-i18n="directory.heading">Participants, wishlists &amp; shipping</h2>
             </div>
-            <p class="banner-info">
+            <p class="banner-info" data-i18n="directory.hint">
               Only you see your giftee. This directory shows participant wishlists and shipping
               profiles without revealing assignments.
             </p>
             <p id="directory-error" role="alert" hidden></p>
             <ul id="directory-list" class="directory-grid"></ul>
-            <p class="directory-foot">Profiles + wishlists only • No giver/giftee mapping</p>
+            <p class="directory-foot" data-i18n="directory.foot">
+              Profiles + wishlists only • No giver/giftee mapping
+            </p>
           </section>
         </div>
 
         <div class="card danger-card" id="delete-card">
           <section id="delete-section" hidden>
-            <h2>Delete event</h2>
-            <p class="banner-warn">
+            <h2 data-i18n="delete.heading">Delete event</h2>
+            <p class="banner-warn" data-i18n="delete.hint">
               Permanently deletes the event, roster, exclusions and assignments.
             </p>
-            <button id="delete-btn" type="button" class="btn-danger">Delete event</button>
+            <button id="delete-btn" type="button" class="btn-danger" data-i18n="delete.submit">
+              Delete event
+            </button>
             <p id="delete-error" role="alert" hidden></p>
           </section>
         </div>
       </section>
     </main>
+    <footer class="site-footer">
+      <p><a class="back-link" href="/" data-i18n="event.back">← Back to events</a></p>
+      <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Language">
+        <span data-i18n="footer.languageLabel">Language:</span>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="fr">Français</button>
+        <button type="button" data-lang="ga">Gaeilge</button>
+      </div>
+    </footer>
+    <script src="/i18n.js"></script>
     <script src="/app.js"></script>
     <script src="/address.js"></script>
     <script src="/event.js"></script>
