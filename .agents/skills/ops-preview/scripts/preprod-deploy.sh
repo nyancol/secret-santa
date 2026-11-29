@@ -13,7 +13,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --branch) BRANCH="${2:?--branch needs a value}"; shift 2 ;;
     --evict) EVICT=1; shift ;;
-    --fresh-db) echo "Note: --fresh-db is a no-op here (stateless hello-world, no DB to reseed)." >&2; shift ;;
+    --fresh-db) echo "Note: --fresh-db is a no-op here (isolated preprod volume, never reseeded from prod)." >&2; shift ;;
     *) echo "Unknown arg: $1" >&2; echo "Usage: $0 --branch <name> [--evict]" >&2; exit 2 ;;
   esac
 done

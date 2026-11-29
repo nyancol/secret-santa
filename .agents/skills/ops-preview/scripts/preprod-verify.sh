@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Verify preprod green (hello-world definition).
+# Verify preprod green (UI definition: / serves the index.html entry point,
+# /api/health reports db:ok).
 # Read-only: never rebuilds, reseeds, or evicts.
 # Exit 0 = green, 1 = red, 2 = check errored (docker unreachable, indeterminate
 # — NOT a red: do not alert as down, fix access and re-run).
@@ -41,7 +42,7 @@ else
   fail "OIDC login reachable check got HTTP $LOGIN_CODE (want 3xx redirect; 503 = OIDC not configured yet)"
 fi
 
-if http_get / 2>/dev/null && printf '%s' "$HTTP_BODY" | grep -q '"hello":"world"'; then pass "root hello world ($HTTP_BODY)"; else fail "root not hello-world (code ${HTTP_CODE:-?}): ${HTTP_BODY:-unreachable}"; fi
+if http_get / 2>/dev/null && [ "${HTTP_CODE:-}" = "200" ] && printf '%s' "$HTTP_BODY" | grep -q "Secret Santa"; then pass "root serves UI (code 200, Secret Santa entry)"; else fail "root not serving UI (code ${HTTP_CODE:-?})"; fi
 
 # shellcheck disable=SC2086
 if LOGS="$($COMPOSE logs --no-log-prefix --tail 200 santa 2>&1)"; then LOGS_RC=0; else LOGS_RC=$?; fi
