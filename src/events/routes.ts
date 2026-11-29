@@ -24,12 +24,13 @@ function toEventJson(row: any): any {
 
 const eventBodySchema = {
   type: "object",
-  required: ["name", "budgetAmount", "budgetCurrency"],
+  required: ["name", "budgetAmount"],
   properties: {
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: "string", maxLength: 2000 },
     budgetAmount: { type: "number", exclusiveMinimum: 0 },
-    budgetCurrency: { type: "string", minLength: 1, maxLength: 16 },
+    // Optional: omitted or blank defaults to EUR (euro).
+    budgetCurrency: { type: "string", minLength: 0, maxLength: 16 },
   },
 };
 
@@ -39,7 +40,8 @@ const eventPatchSchema = {
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: "string", maxLength: 2000 },
     budgetAmount: { type: "number", exclusiveMinimum: 0 },
-    budgetCurrency: { type: "string", minLength: 1, maxLength: 16 },
+    // Blank means "keep existing" (see handler); non-blank is normalized to uppercase.
+    budgetCurrency: { type: "string", minLength: 0, maxLength: 16 },
   },
 };
 
@@ -81,12 +83,14 @@ export function registerEventRoutes(app: FastifyInstance): void {
     const b = req.body as any;
     const id = randomUUID();
     const now = Date.now();
+    const rawCurrency = typeof b.budgetCurrency === "string" ? b.budgetCurrency.trim() : "";
+    const currency = (rawCurrency || "EUR").toUpperCase();
     sqlite
       .prepare(
         `INSERT INTO events (id, name, description, signup_deadline, draw_date, gift_date, budget_amount, budget_currency, organiser_id, status, created_at, updated_at)
          VALUES (?, ?, ?, NULL, NULL, NULL, ?, ?, ?, 'draft', ?, ?)`,
       )
-      .run(id, b.name, b.description ?? null, b.budgetAmount, b.budgetCurrency, userId, now, now);
+      .run(id, b.name, b.description ?? null, b.budgetAmount, currency, userId, now, now);
     // Organiser auto-joins.
     sqlite
       .prepare(
@@ -147,8 +151,13 @@ export function registerEventRoutes(app: FastifyInstance): void {
     const vals: unknown[] = [];
     for (const [json, col] of Object.entries(map)) {
       if (b[json] !== undefined) {
+        if (typeof b[json] === "string" && b[json].trim() === "") continue; // blank = keep existing
+        const value =
+          json === "budgetCurrency" && typeof b[json] === "string"
+            ? b[json].trim().toUpperCase()
+            : b[json];
         sets.push(`${col} = ?`);
-        vals.push(b[json]);
+        vals.push(value);
       }
     }
     if (sets.length > 0) {
