@@ -21,7 +21,8 @@ export function isMember(sqlite: any, eventId: string, userId: string): boolean 
   return !!row;
 }
 
-/** 403 unless member (organiser counts if on roster; organiser row auto-joined so usually member too). */
+/** 403 unless member (organiser counts if on roster; organiser row auto-joined so usually member too).
+ * Draft events are organiser-only: members get 403 until published/drawn. */
 export function requireMember(
   sqlite: any,
   eventId: string,
@@ -31,6 +32,7 @@ export function requireMember(
   if (!ev) return { ok: false, status: 404, error: "not_found" };
   // Organiser can always read even if somehow off-roster.
   if (ev.organiser_id === userId) return { ok: true };
+  if (ev.status === "draft") return { ok: false, status: 403, error: "forbidden" };
   if (!isMember(sqlite, eventId, userId)) return { ok: false, status: 403, error: "forbidden" };
   return { ok: true };
 }

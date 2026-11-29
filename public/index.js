@@ -3,6 +3,7 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
   const me = await SantaApp.initHeader();
+  document.body.classList.toggle("is-guest", !me);
   if (!me) {
     document.getElementById("login-prompt").hidden = false;
     return;
@@ -39,6 +40,7 @@ async function loadEvents() {
   const err = document.getElementById("events-error");
   const list = document.getElementById("event-list");
   const empty = document.getElementById("empty-state");
+  const count = document.getElementById("event-count");
   const res = await SantaApp.api("/api/v1/events");
   SantaApp.clear(list);
   if (res.status === 401) {
@@ -52,14 +54,29 @@ async function loadEvents() {
   SantaApp.setAlert(err, null);
   const events = res.data || [];
   empty.hidden = events.length !== 0;
+  if (count) count.textContent = `${events.length} event${events.length === 1 ? "" : "s"}`;
+  const stats = document.getElementById("site-stats");
+  if (stats)
+    stats.textContent =
+      events.length === 0
+        ? "Secret Santa — private among friends"
+        : `Secret Santa — ${events.length} event${events.length === 1 ? "" : "s"}`;
   for (const e of events) {
-    const li = SantaApp.el("li");
-    const link = SantaApp.el("a", e.name || "(unnamed)", {
+    const li = SantaApp.el("li", null, { class: "event-row" });
+    const link = SantaApp.el("a", null, {
       href: `/event.html?id=${encodeURIComponent(e.id)}`,
     });
+    const main = SantaApp.el("span", null, { class: "event-main" });
+    main.appendChild(SantaApp.el("span", e.name || "(unnamed)", { class: "event-name" }));
+    const badges = SantaApp.el("span", null, { class: "event-badges" });
+    const role = e.role === "organiser" ? "organiser" : "member";
+    const status = e.status === "drawn" ? "drawn" : "draft";
+    badges.appendChild(SantaApp.el("span", role, { class: `badge badge-${role}` }));
+    badges.appendChild(SantaApp.el("span", status, { class: `badge badge-${status}` }));
+    main.appendChild(badges);
+    link.appendChild(main);
+    link.appendChild(SantaApp.el("span", "›", { class: "event-chevron", "aria-hidden": "true" }));
     li.appendChild(link);
-    li.appendChild(document.createTextNode(` — ${e.status || "draft"} `));
-    li.appendChild(SantaApp.el("span", e.role || "member", { class: "badge" }));
     list.appendChild(li);
   }
 }

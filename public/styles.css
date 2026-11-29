@@ -1,35 +1,188 @@
-/* Minimal semantic styling for the Secret Santa UI (inline-safe: no JS here). */
+/* Secret Santa UI theme (Stitch P1 foundation).
+ * No Tailwind CDN, no external imports: same-origin CSS only (CSP-safe).
+ * Tokens mirror Stitch tailwind.config; see DESIGN.md.
+ */
+
+/* Self-hosted fonts. Binary woff2 files land under public/fonts/
+ * (gelasio-400.woff2, gelasio-700.woff2, lato-400.woff2, lato-700.woff2).
+ * Until then the local/system fallback stacks below render. */
+@font-face {
+  font-family: "Gelasio";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("Gelasio"),
+    url("fonts/gelasio-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Gelasio";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local("Gelasio Bold"),
+    url("fonts/gelasio-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("Lato"),
+    url("fonts/lato-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local("Lato Bold"),
+    url("fonts/lato-700.woff2") format("woff2");
+}
+
+:root {
+  --background: #faf6e9;
+  --surface: #ffffff;
+  --surface-container-low: #fbebb2;
+  --surface-container: #f2e2aa;
+  --surface-container-high: #d5c690;
+  --primary: #1d5c3a;
+  --on-primary: #ffffff;
+  --primary-container: #d6f0df;
+  --on-primary-container: #103b24;
+  --secondary: #ec635e;
+  --on-secondary: #410004;
+  --secondary-container: #ffdad7;
+  --on-secondary-container: #410004;
+  --tertiary: #fbebb2;
+  --on-tertiary: #221b00;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --error-text: #410002;
+  --success-container: #d6f0df;
+  --gold-detail: #c8b986;
+  --gold-container: #fbebb2;
+  --on-gold-container: #221b00;
+  --on-surface: #16241b;
+  --on-surface-variant: #47574c;
+  --outline: #96a399;
+  --outline-variant: #d3dcd5;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 1px 2px rgba(22, 36, 27, 0.06);
+  --font-display: "Gelasio", georgia, "Times New Roman", serif;
+  --font-body: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  max-width: 60rem;
+  font-family: var(--font-body);
+  background: var(--background);
+  color: var(--on-surface);
+  max-width: 64rem;
   margin: 0 auto;
   padding: 0 1rem 3rem;
   line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+
+main {
+  flex: 1;
+  width: 100%;
+  padding-bottom: 2rem;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--primary);
+}
+
+/* ---- header / session (legacy IDs; Evergreen shell: full-bleed deep-green bar) ---- */
+html {
+  overflow-x: clip;
+}
+
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 0;
-  border-bottom: 1px solid #ccc;
-  margin-bottom: 1rem;
+  width: 100vw;
+  margin: 0 0 1rem calc(50% - 50vw);
+  padding: 1rem max(1rem, calc((100vw - 64rem) / 2 + 1rem));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--primary);
+  color: var(--on-primary);
 }
+
 .site-header nav a {
+  font-family: var(--font-display);
   font-weight: bold;
   font-size: 1.2rem;
+  color: var(--on-primary);
+  text-decoration: none;
 }
+
 #session {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+  color: var(--on-primary);
 }
+
+#session a {
+  color: var(--on-primary);
+}
+
+#session input {
+  background: var(--surface);
+}
+
+/* Coral pill actions inside the deep-green header (logout). */
+#logout-btn,
+#session button {
+  align-self: center;
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--secondary);
+  color: var(--on-secondary);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+#logout-btn:hover,
+#session button:hover {
+  filter: brightness(0.95);
+}
+
 #dev-login-form {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
 }
+
+/* ---- forms (legacy selectors) ---- */
 form {
   display: flex;
   flex-direction: column;
@@ -37,51 +190,393 @@ form {
   max-width: 28rem;
   margin: 1rem 0;
 }
+
 label {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
   font-size: 0.9rem;
 }
+
 input,
 select,
 button {
   font: inherit;
   padding: 0.3rem 0.5rem;
 }
+
+input,
+select {
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
 button {
   align-self: flex-start;
   cursor: pointer;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-surface);
 }
+
+button:hover {
+  background: var(--surface-container-low);
+}
+
 li button {
   padding: 0.1rem 0.4rem;
   font-size: 0.85rem;
 }
-.badge {
-  display: inline-block;
-  border: 1px solid #888;
-  border-radius: 0.5rem;
-  padding: 0 0.5rem;
-  font-size: 0.8rem;
+
+/* ---- event rows (My Events list: divided card, chevron rows) ---- */
+#event-list {
+  list-style: none;
+  margin: 0.5rem 0 2rem;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
-[role="alert"] {
-  color: #8a1f1f;
+
+.event-row + .event-row {
+  border-top: 1px solid var(--outline-variant);
 }
-[role="status"] {
-  color: #1f5c2e;
+
+.event-row a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+  color: inherit;
 }
-.hint {
-  font-size: 0.85rem;
-  color: #555;
+
+.event-row a:hover {
+  background: var(--surface-container-low);
+  background: color-mix(in srgb, var(--tertiary) 30%, transparent);
 }
+
+.event-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+}
+
+.event-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--primary);
+}
+
+.event-row a:hover .event-name {
+  text-decoration: underline;
+}
+
+.event-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.event-chevron {
+  flex: none;
+  font-size: 1.2rem;
+  color: var(--on-surface-variant);
+}
+
+.event-row a:hover .event-chevron {
+  color: var(--primary);
+}
+
+/* ---- lists / facts (legacy IDs; other pages keep card chips) ---- */
+#roster-list,
+#invite-results,
+#exclusions-list,
+#directory-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+#roster-list li,
+#invite-results li,
+#exclusions-list li {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+#event-name {
+  font-family: var(--font-display);
+}
+
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.2rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
 }
+
 dt {
   font-weight: bold;
 }
+
 dd {
   margin: 0;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+
+[role="alert"] {
+  color: var(--error-text);
+}
+
+[role="status"] {
+  color: var(--primary);
+}
+
+/* ---- theme components (future index/event work) ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1rem;
+}
+
+/* Ruled card header (Create event card). */
+.card-head {
+  border-bottom: 1px solid var(--outline-variant);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.card-head h2 {
+  margin: 0;
+}
+
+.badge {
+  display: inline-block;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-pill);
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--on-surface-variant);
+}
+
+.badge-organiser {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.badge-member {
+  background: var(--surface);
+  border-color: var(--outline-variant);
+  color: var(--on-surface-variant);
+}
+
+.badge-count {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.badge-draft {
+  background: var(--tertiary);
+  border-color: var(--tertiary);
+  color: var(--on-tertiary);
+}
+
+.badge-drawn {
+  background: var(--primary-container);
+  border-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.btn-primary {
+  align-self: flex-start;
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--secondary);
+  color: var(--on-secondary);
+  border-radius: var(--radius-pill);
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.95);
+}
+
+.btn-block {
+  width: 100%;
+  align-self: stretch;
+}
+
+.btn-danger-outline {
+  align-self: flex-start;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--error);
+  color: var(--error);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.75rem;
+}
+
+.btn-danger-outline:hover {
+  background: var(--error-container);
+}
+
+.banner-error {
+  background: var(--error-container);
+  color: var(--error-text);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.banner-success {
+  background: var(--success-container);
+  color: var(--on-primary-container);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-container);
+  border: 1px solid var(--outline);
+  color: var(--on-surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+/* ---- footer (event count line; anchor for login doodles) ---- */
+.site-footer {
+  position: relative;
+  border-top: 1px solid var(--outline-variant);
+  padding: 1rem;
+  margin-top: auto;
+  text-align: center;
+  width: 100%;
+}
+
+.site-footer p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- responsive ---- */
+@media (max-width: 640px) {
+  body {
+    padding: 0 0.75rem 2rem;
+  }
+
+  .site-header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.85rem max(0.75rem, calc((100vw - 64rem) / 2 + 0.75rem));
+  }
+
+  .site-header nav a {
+    font-size: 1.05rem;
+  }
+
+  #session {
+    width: 100%;
+    font-size: 0.9rem;
+  }
+
+  #logout-btn,
+  #session button {
+    padding: 0.45rem 1rem;
+    min-height: 2.5rem;
+  }
+
+  dl {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 0.75rem;
+  }
+
+  /* Phone event rows: roomier touch targets, tighter text. */
+  .event-row a {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .event-name {
+    font-size: 1rem;
+  }
+
+  /* Phone anchor nav: swipeable when pages add their own nav. */
+  .anchor-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.35rem;
+  }
+
+  .anchor-nav a {
+    flex: none;
+  }
 }

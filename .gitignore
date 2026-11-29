@@ -16,3 +16,8 @@ data/
 # GCP service-account keys (never commit)
 mapstr-*.json
 *-key.json
+
+# Local-only design mockups / source image dumps (never served;
+# prod serves public/ + dist/). Kept out of git to avoid bloat.
+.stitch/
+/ui-visuals/

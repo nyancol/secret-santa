@@ -9,14 +9,6 @@ DevOps loop (dev → CI → preprod → prod + telemetry) before any domain logi
 
 ## Requirements
 
-### Requirement: Root greeting
-The system SHALL respond to `GET /` with HTTP 200 and a JSON body containing
-`hello: "world"`, `service: "secret-santa"`, plus `version` and `origin`.
-
-#### Scenario: Greeting
-- **WHEN** a client calls `GET /`
-- **THEN** the response is 200 with `{ hello: "world", service: "secret-santa", ... }`.
-
 ### Requirement: Health endpoint
 The system SHALL expose `GET /api/health` returning HTTP 200 with
 `{ status: "ok", service: "secret-santa", version, uptime }` without auth.

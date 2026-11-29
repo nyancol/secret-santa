@@ -5,6 +5,182 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Secret Santa — My events</title>
     <link rel="stylesheet" href="/styles.css" />
+    <style>
+      :root {
+        --bg: #FAF6E9;
+        --surface: #FFF;
+        --primary: #1D5C3A;
+        --on-primary: #FFF;
+        --primary-container: #D6F0DF;
+        --on-primary-container: #103B24;
+        --secondary: #EC635E;
+        --on-secondary: #410004;
+        --tertiary: #FBEBB2;
+        --on-tertiary: #221B00;
+        --text: #16241B;
+        --muted: #47574C;
+        --outline: #96A399;
+        --outline-variant: #D3DCD5;
+      }
+      body { background: var(--bg); color: var(--text); }
+      main { max-width: 64rem; margin: 0 auto; width: 100%; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--outline-variant);
+        border-radius: 12px;
+        padding: 1.5rem;
+      }
+      .login-hero { max-width: 28rem; margin: 3rem auto; text-align: center; }
+      .login-hero h1 { color: var(--primary); font-size: 2.25rem; margin: 0 0 0.5rem; }
+      .login-hero .tagline { color: var(--muted); font-size: 1.05rem; margin: 0 0 1.25rem; }
+      .login-hero .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 20rem;
+      }
+      .brand-logo {
+        display: block;
+        width: 180px;
+        max-width: 55%;
+        height: auto;
+        margin: 0 auto 1rem;
+      }
+      .login-deco {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 8px);
+        width: 240px;
+        max-width: 22vw;
+        height: auto;
+        pointer-events: none;
+      }
+      body.is-guest .login-deco { display: block; }
+      .login-deco-left { left: 0; }
+      .login-deco-right { right: 0; transform: scaleX(-1); }
+      .login-doodles {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        margin: 0 0 1.1rem;
+      }
+      .login-doodles img { height: 26px; width: auto; }
+      .login-doodles img.doodle-wide { height: 18px; }
+      .events-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .events-head h1 { color: var(--primary); margin: 0; }
+      .events-title { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
+      .events-logo { display: block; width: 64px; max-width: 20vw; height: auto; flex: none; }
+      .badge {
+        display: inline-block;
+        border: 1px solid var(--outline);
+        border-radius: 9999px;
+        padding: 0 0.6rem;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        white-space: nowrap;
+      }
+      .badge-count { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+      .badge-organiser { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .badge-member { background: var(--surface); border-color: var(--outline-variant); color: var(--muted); }
+      .badge-draft { background: var(--tertiary); border-color: var(--tertiary); color: var(--on-tertiary); }
+      .badge-drawn { background: var(--primary-container); border-color: var(--primary-container); color: var(--on-primary-container); }
+      .btn-primary {
+        background: var(--secondary);
+        color: var(--on-secondary);
+        border: 1px solid var(--secondary);
+        border-radius: 9999px;
+        padding: 0.6rem 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #event-list { list-style: none; margin: 1rem 0 2rem; padding: 0; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .create-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 480px) minmax(320px, 1fr);
+        gap: 2rem;
+        align-items: start;
+      }
+      .create-tree {
+        width: 100%;
+        height: auto;
+        justify-self: center;
+        position: relative;
+        z-index: 2;
+        margin-bottom: -300px;
+      }
+      .presents-slope {
+        display: none;
+        position: relative;
+        width: 100%;
+        height: 340px;
+      }
+      body:not(.is-guest) .presents-slope { display: block; }
+      .slope-pile { position: absolute; bottom: 0; height: auto; z-index: 1; }
+      .slope-pile.sp1 { right: 0; width: 200px; transform: scaleX(-1); }
+      .slope-pile.sp2 { right: 10%; width: 320px; }
+      .slope-pile.sp3 { right: 24%; width: 280px; transform: scaleX(-1); }
+      .slope-pile.sp4 { right: 37%; width: 250px; }
+      .slope-pile.sp5 { right: 49%; width: 220px; transform: scaleX(-1); }
+      .slope-pile.sp6 { right: 60%; width: 195px; }
+      .slope-pile.sp7 { right: 71%; width: 170px; transform: scaleX(-1); }
+      .slope-pile.sp8 { right: 82%; width: 150px; }
+      /* Phone: same tree + presents story as desktop, restacked with no
+         overlap — tree above the card, a tidy presents trio below it.
+         NOTE: this block must stay AFTER the desktop rules above so it
+         wins the cascade at equal specificity. */
+      @media (max-width: 900px) {
+        .login-deco { display: none; }
+        .create-wrap { grid-template-columns: 1fr; gap: 0.75rem; }
+        .create-tree {
+          display: block;
+          order: -1;
+          width: 148px;
+          max-width: 44vw;
+          height: auto;
+          position: static;
+          z-index: auto;
+          margin: 0.25rem auto 0;
+        }
+        body:not(.is-guest) .presents-slope {
+          display: flex;
+          position: static;
+          width: auto;
+          height: auto;
+          align-items: flex-end;
+          justify-content: center;
+          gap: 2px;
+          margin: 0.75rem auto 0.5rem;
+        }
+        body.is-guest .presents-slope { display: none; }
+        .presents-slope .slope-pile {
+          position: static;
+          right: auto;
+          bottom: auto;
+          width: 86px;
+          transform: none;
+        }
+        /* Keep a tidy trio on narrow screens; the full slope stays desktop-only. */
+        .presents-slope .slope-pile.sp1, .presents-slope .slope-pile.sp2,
+        .presents-slope .slope-pile.sp3, .presents-slope .slope-pile.sp4,
+        .presents-slope .slope-pile.sp5 { display: none; }
+        .presents-slope .slope-pile.sp6 { width: 96px; }
+        .presents-slope .slope-pile.sp7 { width: 82px; }
+        .presents-slope .slope-pile.sp8 { width: 72px; }
+      }
+      @media (max-width: 640px) {
+        .form-grid { grid-template-columns: 1fr; }
+        .login-hero { margin: 1.5rem auto; }
+        body.is-guest .login-doodles { display: flex; }
+        .brand-logo { width: 132px; }
+        .events-logo { width: 44px; }
+        .events-head h1 { font-size: 1.6rem; }
+        .card { padding: 1.1rem; }
+      }
+    </style>
   </head>
   <body>
     <header class="site-header">
@@ -12,29 +188,64 @@
       <div id="session"><span>Checking session…</span></div>
     </header>
     <main>
-      <section id="login-prompt" hidden>
-        <h1>Secret Santa</h1>
-        <p>Please log in to see your events.</p>
-        <p><a href="/api/auth/login">Login</a></p>
+      <section id="login-prompt" class="login-hero" hidden aria-labelledby="login-heading">
+        <img class="brand-logo" src="/santa.png" alt="Secret Santa logo" width="180" height="161" />
+        <h1 id="login-heading">Secret Santa</h1>
+        <p class="tagline">Please log in to see your events.</p>
+        <div class="login-doodles" aria-hidden="true">
+          <img src="/ui-visuals/flower.png" alt="" />
+          <img src="/ui-visuals/swiggle_1.png" alt="" class="doodle-wide" />
+          <img src="/ui-visuals/flower.png" alt="" />
+        </div>
+        <p><a class="btn-primary" href="/api/auth/login">Login with SSO</a></p>
       </section>
 
-      <section id="events-section" hidden>
-        <h1>My events</h1>
+      <section id="events-section" hidden aria-labelledby="events-heading">
+        <div class="events-head">
+          <span class="events-title">
+            <img class="events-logo" src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
+            <h1 id="events-heading">My events</h1>
+          </span>
+        </div>
         <p id="events-error" role="alert" hidden></p>
         <p id="empty-state" hidden>No events yet — create one below.</p>
         <ul id="event-list"></ul>
 
-        <h2>Create event</h2>
-        <form id="create-form">
-          <label>Name <input name="name" required maxlength="200" /></label>
-          <label>Description <input name="description" maxlength="2000" /></label>
-          <label>Budget amount <input name="budgetAmount" type="number" min="0" step="any" required /></label>
-          <label>Budget currency <input name="budgetCurrency" required minlength="1" maxlength="16" value="EUR" /></label>
-          <button type="submit">Create event</button>
-        </form>
-        <p id="create-error" role="alert" hidden></p>
+        <div class="create-wrap">
+          <section class="card" aria-labelledby="create-heading">
+            <div class="card-head">
+              <h2 id="create-heading">Create event</h2>
+            </div>
+            <form id="create-form">
+              <div class="form-grid">
+                <label>Name <input name="name" required maxlength="200" placeholder="e.g. Family Christmas 2026" autocomplete="off" /></label>
+                <label>Description <input name="description" maxlength="2000" placeholder="Optional details" autocomplete="off" /></label>
+                <label>Budget amount <input name="budgetAmount" type="number" min="0" step="any" required value="30" /></label>
+                <label>Budget currency <input name="budgetCurrency" required minlength="1" maxlength="16" value="EUR" autocomplete="off" /></label>
+              </div>
+              <p><button class="btn-primary btn-block" type="submit">Create event</button></p>
+            </form>
+            <p id="create-error" role="alert" hidden></p>
+          </section>
+          <img class="create-tree" src="/tree.png" alt="" aria-hidden="true" />
+        </div>
       </section>
+      <div class="presents-slope" aria-hidden="true">
+        <img src="/presents.png" alt="" class="slope-pile sp1" />
+        <img src="/presents.png" alt="" class="slope-pile sp2" />
+        <img src="/presents.png" alt="" class="slope-pile sp3" />
+        <img src="/presents.png" alt="" class="slope-pile sp4" />
+        <img src="/presents.png" alt="" class="slope-pile sp5" />
+        <img src="/presents.png" alt="" class="slope-pile sp6" />
+        <img src="/presents.png" alt="" class="slope-pile sp7" />
+        <img src="/presents.png" alt="" class="slope-pile sp8" />
+      </div>
     </main>
+    <footer class="site-footer">
+      <img class="login-deco login-deco-left" src="/presents.png" alt="" aria-hidden="true" />
+      <img class="login-deco login-deco-right" src="/presents.png" alt="" aria-hidden="true" />
+      <p id="site-stats">Secret Santa — private among friends</p>
+    </footer>
     <script src="/app.js"></script>
     <script src="/index.js"></script>
   </body>
