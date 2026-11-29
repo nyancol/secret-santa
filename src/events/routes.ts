@@ -97,7 +97,7 @@ export function registerEventRoutes(app: FastifyInstance): void {
     return reply.code(201).send(toEventJson(row));
   });
 
-  // ── List my events ──
+  // ── List my events: organiser sees drafts + drawn; members see drawn only ──
   app.get("/api/v1/events", async (req) => {
     const sqlite = sqliteOf(app);
     const userId = (req as any).userId as string;
@@ -105,7 +105,7 @@ export function registerEventRoutes(app: FastifyInstance): void {
       .prepare(
         `SELECT e.*, CASE WHEN e.organiser_id = ? THEN 'organiser' ELSE 'member' END AS role
          FROM events e WHERE e.organiser_id = ?
-            OR EXISTS (SELECT 1 FROM event_participants p WHERE p.event_id = e.id AND p.user_id = ?)
+            OR EXISTS (SELECT 1 FROM event_participants p WHERE p.event_id = e.id AND p.user_id = ? AND e.status = 'drawn')
          ORDER BY e.created_at DESC`,
       )
       .all(userId, userId, userId) as any[];
@@ -129,15 +129,13 @@ export function registerEventRoutes(app: FastifyInstance): void {
     return { ...toEventJson(row), roster };
   });
 
-  // ── Update draft event ──
+  // ── Update event (organiser, draft + drawn for title/details) ──
   app.patch("/api/v1/events/:id", { schema: { body: eventPatchSchema } }, async (req, reply) => {
     const sqlite = sqliteOf(app);
     const userId = (req as any).userId as string;
     const { id } = req.params as any;
     const org = requireOrganiser(sqlite, id, userId);
     if (!org.ok) return reply.code(org.status).send({ error: org.error });
-    const draft = requireDraft(sqlite, id);
-    if (!draft.ok) return reply.code(draft.status).send({ error: draft.error });
     const b = req.body as any;
     const map: Record<string, string> = {
       name: "name",
@@ -354,27 +352,21 @@ export function registerEventRoutes(app: FastifyInstance): void {
     },
   );
 
-  // ── Draw ──
-  app.post("/api/v1/events/:id/draw", async (req, reply) => {
-    const sqlite = sqliteOf(app);
-    const userId = (req as any).userId as string;
-    const { id } = req.params as any;
-    const org = requireOrganiser(sqlite, id, userId);
-    if (!org.ok) return reply.code(org.status).send({ error: org.error });
-    const ev = getEvent(sqlite, id);
-    if (!ev) return reply.code(404).send({ error: "not_found" });
-    if (ev.status !== "draft") return reply.code(409).send({ error: "already_drawn" });
-
+  // ── Publish & draw (organiser, draft -> drawn). Legacy POST .../draw kept as alias. ──
+  async function doPublish(sqlite: any, id: string) {
     const participantRows = sqlite
       .prepare(`SELECT user_id FROM event_participants WHERE event_id = ?`)
       .all(id) as any[];
     const ids = participantRows.map((r: any) => r.user_id);
     if (ids.length < 2)
-      return reply.code(422).send({
-        error: "draw_impossible",
-        participantCount: ids.length,
-        exclusions: listExclusions(sqlite, id),
-      });
+      return {
+        error: {
+          error: "draw_impossible",
+          participantCount: ids.length,
+          exclusions: listExclusions(sqlite, id),
+        },
+        status: 422 as const,
+      };
     const exclRows = sqlite
       .prepare(`SELECT giver_id, recipient_id FROM event_exclusions WHERE event_id = ?`)
       .all(id) as any[];
@@ -389,11 +381,14 @@ export function registerEventRoutes(app: FastifyInstance): void {
       );
     } catch (err) {
       if (err instanceof DrawImpossibleError) {
-        return reply.code(422).send({
-          error: "draw_impossible",
-          participantCount: ids.length,
-          exclusions: listExclusions(sqlite, id),
-        });
+        return {
+          error: {
+            error: "draw_impossible",
+            participantCount: ids.length,
+            exclusions: listExclusions(sqlite, id),
+          },
+          status: 422 as const,
+        };
       }
       throw err;
     }
@@ -414,10 +409,31 @@ export function registerEventRoutes(app: FastifyInstance): void {
     try {
       txn();
     } catch {
-      return reply.code(409).send({ error: "already_drawn" });
+      return { error: { error: "already_drawn" }, status: 409 as const };
     }
-    return { eventId: id, status: "drawn", participantCount: ids.length };
-  });
+    return {
+      error: null,
+      status: 200 as const,
+      body: { eventId: id, status: "drawn", participantCount: ids.length },
+    };
+  }
+
+  async function publishHandler(req: any, reply: any) {
+    const sqlite = sqliteOf(app);
+    const userId = (req as any).userId as string;
+    const { id } = req.params as any;
+    const org = requireOrganiser(sqlite, id, userId);
+    if (!org.ok) return reply.code(org.status).send({ error: org.error });
+    const ev = getEvent(sqlite, id);
+    if (!ev) return reply.code(404).send({ error: "not_found" });
+    if (ev.status !== "draft") return reply.code(409).send({ error: "already_drawn" });
+    const res = await doPublish(sqlite, id);
+    if (res.error) return reply.code(res.status).send(res.error);
+    return (res as any).body;
+  }
+
+  app.post("/api/v1/events/:id/publish", publishHandler);
+  app.post("/api/v1/events/:id/draw", publishHandler);
 
   // ── My giftee ──
   app.get("/api/v1/events/:id/my-giftee", async (req, reply) => {

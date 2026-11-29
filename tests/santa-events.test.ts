@@ -169,8 +169,9 @@ describe("santa events API", () => {
         url: "/api/v1/events",
         headers: { cookie: bob.cookie },
       });
+      // lifecycle-v2: drafts are organiser-only, members see nothing until publish/drawn
       expect(bobList.statusCode).toBe(200);
-      expect(bobList.json().find((e: any) => e.id === eventId)?.role).toBe("member");
+      expect(bobList.json().find((e: any) => e.id === eventId)).toBeUndefined();
       const aliceList = await app.inject({
         method: "GET",
         url: "/api/v1/events",
@@ -216,10 +217,10 @@ describe("santa events API", () => {
         payload: { userId: "nope" },
       });
       expect(unknown.statusCode).toBe(404);
-      // draw then roster locked
+      // draw then roster locked (publish == draw)
       await app.inject({
         method: "POST",
-        url: `/api/v1/events/${ev.id}/draw`,
+        url: `/api/v1/events/${ev.id}/publish`,
         headers: { cookie: alice.cookie },
       });
       const lockedAdd = await app.inject({
@@ -235,15 +236,15 @@ describe("santa events API", () => {
         headers: { cookie: alice.cookie },
       });
       expect(lockedDel.statusCode).toBe(409);
-      // patch after draw -> 409 event_locked
+      // patch title/details after drawn -> 200 (lifecycle-v2 relaxes edit lock)
       const lockedPatch = await app.inject({
         method: "PATCH",
         url: `/api/v1/events/${ev.id}`,
         headers: { cookie: alice.cookie },
         payload: { name: "late" },
       });
-      expect(lockedPatch.statusCode).toBe(409);
-      expect(lockedPatch.json()).toMatchObject({ error: "event_locked" });
+      expect(lockedPatch.statusCode).toBe(200);
+      expect(lockedPatch.json().name).toBe("late");
     } finally {
       await app.close();
     }
@@ -495,6 +496,13 @@ describe("santa events API", () => {
         headers: { cookie: alice.cookie },
         payload: { userId: bob.id },
       });
+      // lifecycle-v2: publish first so members can see/write (draft is organiser-only)
+      const pub = await app.inject({
+        method: "POST",
+        url: `/api/v1/events/${ev.id}/publish`,
+        headers: { cookie: alice.cookie },
+      });
+      expect(pub.statusCode).toBe(200);
       // profile upsert own -> 200
       const prof = await app.inject({
         method: "PUT",

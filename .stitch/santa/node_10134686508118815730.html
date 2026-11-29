@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login (Mobile) — Secret Santa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="73913e0b45bc8dd3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#FFFBF2',
+        'on-background': '#1F2937',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'on-surface-variant': '#6B7280',
+        'surface-container-low': '#FAF5E8',
+        'surface-container': '#F3ECE0',
+        'surface-container-high': '#EAE2D3',
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DCFCE7',
+        'on-primary-container': '#14532D',
+        'secondary': '#DC2626',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FEE2E2',
+        'on-secondary-container': '#991B1B',
+        'gold-detail': '#D4A017',
+        'gold-container': '#FEF3C7',
+        'on-gold-container': '#78350F',
+        'outline': '#D6CFC2',
+        'outline-variant': '#E8E2D5',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#14532D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Gelasio"', 'sans-serif'],
+        'headline': ['"Gelasio"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Global Shell Header (Anonymous State, Mobile) -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant">
+      <div class="w-full px-md py-sm flex items-center justify-between gap-sm">
+        <a href="#login" class="font-headline text-headline-md text-primary tracking-tight shrink-0 whitespace-nowrap hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          <span data-design-text-token="headline-md">Secret Santa</span>
+        </a>
+        <div class="flex items-center gap-sm shrink-0">
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-surface border border-outline text-on-surface hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Login</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Centered Hero Content (Mobile) -->
+    <main class="flex-1 w-full px-md py-xl flex flex-col items-center justify-center gap-xl">
+
+      <!-- Center Hero Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section aria-labelledby="login-heading" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-surface text-on-surface rounded-md border border-outline-variant p-lg shadow-sm flex flex-col items-center text-center gap-md">
+        <!-- Gold Gift Emblem -->
+        <div aria-hidden="true" class="w-12 h-12 rounded-full bg-gold-container text-on-gold-container border border-gold-detail/40 flex items-center justify-center">
+          <span class="font-headline text-headline-md leading-none">★</span>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <h1 id="login-heading" class="font-headline text-display-lg-mobile text-primary text-balance">
+            <span data-design-text-token="display-lg-mobile">Secret Santa</span>
+          </h1>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty">
+            <span data-design-text-token="body-md">Please log in to see your events.</span>
+          </p>
+        </div>
+
+        <!-- Primary CTA -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-primary text-on-primary hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-opacity duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Login with SSO</span>
+        </button>
+
+        <!-- Helper Row -->
+        <ul class="w-full pt-md border-t border-outline-variant flex flex-col items-center gap-xs font-body text-body-md text-on-surface-variant">
+          <li class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="text-on-gold-container">✦</span>
+            <span data-design-text-token="body-md">Friends gift exchange</span>
+          </li>
+          <li class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="text-on-gold-container">•</span>
+            <span data-design-text-token="body-md">One organiser draws</span>
+          </li>
+          <li class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="text-on-gold-container">🔒</span>
+            <span data-design-text-token="body-md">You only ever see your own giftee</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- How It Works Strip -->
+      <section aria-label="How it works" class="w-full grid grid-cols-1 gap-md">
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-title text-title-md text-primary">
+            <span data-design-text-token="title-md">1. Create event</span>
+          </h2>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty">
+            <span data-design-text-token="body-md">Set your group name, gift budget, and draw date.</span>
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-title text-title-md text-primary">
+            <span data-design-text-token="title-md">2. Invite + exclusions</span>
+          </h2>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty">
+            <span data-design-text-token="body-md">Add friends and mark pairs who should not draw each other.</span>
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-title text-title-md text-primary">
+            <span data-design-text-token="title-md">3. Draw + gift</span>
+          </h2>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty">
+            <span data-design-text-token="body-md">Run one random draw and check your giftee’s wishlist.</span>
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-outline-variant py-md px-md">
+      <div class="text-center">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Secret Santa — private among friends
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

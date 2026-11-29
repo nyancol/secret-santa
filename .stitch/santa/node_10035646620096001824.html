@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Secret Santa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="49caae51c9f70282===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#FAF6E9',
+        'on-background': '#16241B',
+        'surface': '#FFFFFF',
+        'on-surface': '#16241B',
+        'on-surface-variant': '#47574C',
+        'surface-container-low': '#FBEBB2',
+        'surface-container': '#F2E2AA',
+        'surface-container-high': '#D5C690',
+        'primary': '#1D5C3A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6F0DF',
+        'on-primary-container': '#103B24',
+        'secondary': '#EC635E',
+        'on-secondary': '#410004',
+        'secondary-container': '#FFDAD7',
+        'on-secondary-container': '#410004',
+        'gold-detail': '#C8B986',
+        'gold-container': '#FBEBB2',
+        'on-gold-container': '#221B00',
+        'outline': '#96A399',
+        'outline-variant': '#D3DCD5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#1D5C3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#D6F0DF',
+        'on-success-container': '#103B24',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Gelasio"', 'sans-serif'],
+        'headline': ['"Gelasio"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Global Shell Header (Anonymous State) -->
+    <header class="sticky top-0 z-20 bg-primary border-b border-on-primary-container/20">
+      <div class="max-w-5xl mx-auto px-lg py-md flex items-center justify-between gap-md">
+        <a href="#login" class="font-headline text-headline-md text-on-primary tracking-tight shrink-0 whitespace-nowrap hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          <span data-design-text-token="headline-md">Secret Santa</span>
+        </a>
+        <div class="flex items-center gap-md">
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-sm px-md py-xs rounded-full bg-secondary text-on-secondary hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary transition-opacity duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Login</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Centered Hero Content -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-lg py-2xl flex flex-col items-center justify-center gap-2xl">
+
+      <!-- Centered Hero (Frameless on Warm Paper Background) -->
+      <section aria-labelledby="login-heading" class="w-full max-w-md flex flex-col items-center text-center gap-lg">
+        <div class="flex flex-col gap-sm">
+          <h1 id="login-heading" class="font-headline text-display-lg-mobile md:text-display-lg text-primary text-balance">
+            <span data-design-text-token="display-lg">Secret Santa</span>
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+            <span data-design-text-token="body-lg">Please log in to see your events.</span>
+          </p>
+        </div>
+
+        <!-- Primary CTA -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full max-w-xs inline-flex items-center justify-center gap-sm px-xl py-md rounded-full bg-secondary text-on-secondary hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-opacity duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Login with SSO</span>
+        </button>
+      </section>
+
+      <!-- How It Works Strip -->
+      
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-outline-variant py-lg px-lg">
+      <div class="max-w-5xl mx-auto text-center">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Secret Santa — private among friends
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>
