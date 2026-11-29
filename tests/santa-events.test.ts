@@ -44,7 +44,6 @@ async function createEvent(app: any, cookie: string, body: any = {}) {
     payload: {
       name: "Friends 2026",
       budgetAmount: 25,
-      budgetCurrency: "EUR",
       ...body,
     },
   });
@@ -197,7 +196,7 @@ describe("santa events API", () => {
     }
   });
 
-  it("events: budget currency defaults to EUR", async () => {
+  it("events: budget currency is hardcoded to EUR", async () => {
     const app = await boot();
     try {
       const alice = await loginAs(app, "alice");
@@ -210,28 +209,19 @@ describe("santa events API", () => {
       });
       expect(omitted.statusCode).toBe(201);
       expect(omitted.json().budgetCurrency).toBe("EUR");
-      // blank currency -> EUR
-      const blank = await app.inject({
-        method: "POST",
-        url: "/api/v1/events",
-        headers: { cookie: alice.cookie },
-        payload: { name: "Blank currency", budgetAmount: 20, budgetCurrency: "  " },
-      });
-      expect(blank.statusCode).toBe(201);
-      expect(blank.json().budgetCurrency).toBe("EUR");
-      // explicit currency preserved (normalized to uppercase)
+      // explicit currency is ignored -> EUR
       const usd = await createEvent(app, alice.cookie, { budgetCurrency: "usd" });
       expect(usd.statusCode).toBe(201);
-      expect(usd.json().budgetCurrency).toBe("USD");
-      // blank patch keeps the existing currency
+      expect(usd.json().budgetCurrency).toBe("EUR");
+      // patch currency is ignored -> stays EUR
       const kept = await app.inject({
         method: "PATCH",
         url: `/api/v1/events/${usd.json().id}`,
         headers: { cookie: alice.cookie },
-        payload: { budgetCurrency: "" },
+        payload: { budgetCurrency: "USD" },
       });
       expect(kept.statusCode).toBe(200);
-      expect(kept.json().budgetCurrency).toBe("USD");
+      expect(kept.json().budgetCurrency).toBe("EUR");
     } finally {
       await app.close();
     }

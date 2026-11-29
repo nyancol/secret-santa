@@ -30,8 +30,11 @@ export default [
       globals: { ...globals.node, ...globals.browser },
     },
     rules: {
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", caughtErrors: "none" }],
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "all" }],
       "no-console": "off",
+      eqeqeq: ["error", "always"],
+      "no-throw-literal": "error",
+      "prefer-const": "error",
     },
   },
 ];

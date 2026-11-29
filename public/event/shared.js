@@ -1,0 +1,48 @@
+/* Shared presentational helpers for the event page.
+ * SantaApp is the global from /app.js, SantaI18n from /i18n.js (both classic
+ * scripts loaded before the module). */
+
+/** Translated string with English fallback (mirrors upstream event.js helper). */
+export function t(key, vars, fallback) {
+  try {
+    if (typeof window !== "undefined" && window.SantaI18n) return window.SantaI18n.t(key, vars);
+  } catch {
+    /* ignore */
+  }
+  return fallback ?? key;
+}
+
+export function avatarFor(name) {
+  const initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
+  return SantaApp.el("span", initial, { class: "avatar", "aria-hidden": "true" });
+}
+
+/** Icon link opening a wishlist URL; null when absent or not http(s). */
+export function wishlistUrlLink(url, label) {
+  if (!url) return null;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  const a = SantaApp.el("a", "↗", {
+    href: parsed.href,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    class: "wish-link-icon",
+    title: parsed.href,
+    "aria-label": t("wishlist.openLink", { label }, `Open link for ${label}`),
+  });
+  return a;
+}
+
+export const DIR_AVATAR_VARIANTS = ["avatar-mint", "avatar-warm", "avatar-berry"];
+export const DIR_WISH_PREVIEW = 4;
+
+export function dirInitials(name) {
+  const words = (name || "?").trim().split(/\s+/).filter(Boolean);
+  const picks = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase());
+  return picks.length ? picks.join("") : "?";
+}

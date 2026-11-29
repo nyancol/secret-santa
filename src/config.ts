@@ -15,6 +15,9 @@ export interface AppConfig {
   oidcRedirectUri: string;
   oidcEnabled: boolean;
   trustProxy: boolean;
+  logLevel: string;
+  rateLimitGlobalMax: number;
+  shutdownTimeoutMs: number;
   otelEndpoint: string;
   otelServiceName: string;
   otelEnvironment: string;
@@ -22,8 +25,29 @@ export interface AppConfig {
   otelEnabled: boolean;
 }
 
-function required(name: string, value: string | undefined): string {
+function trimmed(value: string | undefined): string {
   return (value ?? "").trim();
+}
+
+const VALID_LOG_LEVELS = new Set(["trace", "debug", "info", "warn", "error", "fatal", "silent"]);
+
+function parseLogLevel(raw: string | undefined): string {
+  const level = (raw ?? "info").trim().toLowerCase() || "info";
+  if (!VALID_LOG_LEVELS.has(level)) {
+    throw new Error(
+      `Invalid config: LOG_LEVEL must be one of trace/debug/info/warn/error/fatal/silent (got "${raw}").`,
+    );
+  }
+  return level;
+}
+
+function parsePositiveInt(raw: string | undefined, fallback: number, name: string): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw.trim());
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new Error(`Invalid config: ${name} must be a positive integer (got "${raw}").`);
+  }
+  return n;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -37,9 +61,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       "Invalid config: SESSION_SECRET must be set in production (32+ chars recommended).",
     );
   }
-  const oidcIssuer = required("OIDC_ISSUER", env.OIDC_ISSUER);
-  const oidcClientId = required("OIDC_CLIENT_ID", env.OIDC_CLIENT_ID);
-  const oidcClientSecret = required("OIDC_CLIENT_SECRET", env.OIDC_CLIENT_SECRET);
+  if (nodeEnv === "production" && sessionSecret.length < 32) {
+    throw new Error("Invalid config: SESSION_SECRET must be at least 32 chars in production.");
+  }
+  const oidcIssuer = trimmed(env.OIDC_ISSUER);
+  const oidcClientId = trimmed(env.OIDC_CLIENT_ID);
+  const oidcClientSecret = trimmed(env.OIDC_CLIENT_SECRET);
   // Public origin of the app (scheme + host + optional port, no path).
   // Single host variable per deployment; the OIDC callback is derived from it
   // unless OIDC_REDIRECT_URI is set explicitly (explicit value always wins).
@@ -112,6 +139,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     oidcRedirectUri,
     oidcEnabled,
     trustProxy: (env.TRUST_PROXY ?? "true") === "true",
+    logLevel: parseLogLevel(env.LOG_LEVEL),
+    rateLimitGlobalMax: parsePositiveInt(env.RATE_LIMIT_GLOBAL_MAX, 600, "RATE_LIMIT_GLOBAL_MAX"),
+    shutdownTimeoutMs: parsePositiveInt(env.SHUTDOWN_TIMEOUT_MS, 9000, "SHUTDOWN_TIMEOUT_MS"),
     otelEndpoint: otel.endpoint,
     otelServiceName: otel.serviceName,
     otelEnvironment: otel.environment,

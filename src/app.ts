@@ -13,21 +13,9 @@ import { registerEventRoutes } from "./events/routes.js";
 import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
 import { buildPinoOptions } from "./observability/logger.js";
+import { packageVersion } from "./observability/env.js";
 import { registerSecurity } from "./security.js";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-function packageVersion(): string {
-  try {
-    return (require("../package.json") as any)?.version ?? "0.0.0";
-  } catch {
-    try {
-      return (require("../../package.json") as any)?.version ?? "0.0.0";
-    } catch {
-      return "0.0.0";
-    }
-  }
-}
+import { HttpError } from "./http/errors.js";
 
 const PUBLIC_PATHS = new Set([
   "/api/health",
@@ -46,7 +34,7 @@ export async function buildApp(
   opts: BuildOptions,
 ): Promise<{ app: FastifyInstance; oidcFailed?: Error }> {
   const { config } = opts;
-  const app = Fastify({ logger: buildPinoOptions(), trustProxy: config.trustProxy });
+  const app = Fastify({ logger: buildPinoOptions(config.logLevel), trustProxy: config.trustProxy });
 
   const { sqlite, db } = openDb(config.databasePath);
   runMigrations(sqlite);
@@ -55,8 +43,8 @@ export async function buildApp(
   app.addHook("onClose", async () => {
     try {
       sqlite.close();
-    } catch {
-      /* ignore */
+    } catch (err) {
+      app.log.debug({ err }, "sqlite.close during onClose failed (ignoring)");
     }
   });
 
@@ -77,8 +65,6 @@ export async function buildApp(
 
   // Session guard: /api/v1/* requires session; /api/auth/* requires session
   // except the public allowlist (login/callback/logout/me handled below).
-  // (No M2M Bearer yet — wire verifyPlacesBearer here when the first
-  // service-to-service /api/v1/* resource lands; see src/auth/places-bearer.ts.)
   app.addHook("onRequest", async (req, reply) => {
     const urlPath = req.url.split("?")[0];
     if (!urlPath.startsWith("/api/")) return;
@@ -87,7 +73,7 @@ export async function buildApp(
     const token = req.cookies?.[sessionCookieName()];
     const userId = token ? await verifySession(config.sessionSecret, token) : null;
     if (!userId) return reply.code(401).send({ error: "unauthorized" });
-    (req as any).userId = userId;
+    req.userId = userId;
   });
 
   // GET / serves the UI entry point (via @fastify/static index.html).
@@ -103,15 +89,26 @@ export async function buildApp(
   app.get("/api/v1/openapi.json", async () => app.swagger());
 
   // Validation errors are 422 (spec-gated error shape), not Fastify's default 400.
-  app.setErrorHandler((err: any, _req, reply) => {
+  // All error responses share { error: code, details? } — 4xx codes never leak
+  // stack traces or internal messages; 5xx always collapse to internal_error.
+  app.setErrorHandler((err: Error & { validation?: unknown; statusCode?: number }, _req, reply) => {
     if (err?.validation) {
       return reply.code(422).send({ error: "validation_error" });
     }
-    const status = err?.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
-    if (status >= 500) app.log.error({ err }, "unhandled error");
-    return reply
-      .code(status)
-      .send({ error: status === 500 ? "internal_error" : (err?.message ?? "error") });
+    if (err instanceof HttpError) {
+      if (err.statusCode >= 500) app.log.error({ err }, "unhandled error");
+      const body: { error: string; details?: unknown } =
+        err.details === undefined ? { error: err.code } : { error: err.code, details: err.details };
+      return reply.code(err.statusCode).send(body);
+    }
+    const status =
+      err?.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
+    if (status >= 500) {
+      app.log.error({ err }, "unhandled error");
+      return reply.code(500).send({ error: "internal_error" });
+    }
+    // Fastify built-ins (bad JSON, 429, etc.): generic code, no message leak.
+    return reply.code(status).send({ error: "bad_request" });
   });
 
   registerEventRoutes(app);
@@ -119,7 +116,7 @@ export async function buildApp(
   registerProfileRoutes(app);
 
   // OIDC discovery (fail fast on bad issuer unless skipped for tests).
-  let oidcConfig: any = null;
+  let oidcConfig: Awaited<ReturnType<typeof discoverOidc>> = null;
   let oidcFailed: Error | undefined;
   if (!opts.skipOidcDiscovery) {
     try {
@@ -129,9 +126,10 @@ export async function buildApp(
         app.log.warn(
           "OIDC not configured; /api/auth/login will return 503 until OIDC_ISSUER/OIDC_CLIENT_ID are set.",
         );
-    } catch (err: any) {
-      app.log.error(`Invalid OIDC config: ${err.message}`);
-      oidcFailed = err;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      app.log.error(`Invalid OIDC config: ${message}`);
+      oidcFailed = err instanceof Error ? err : new Error(message);
     }
   }
   const getOidc = () => oidcConfig;

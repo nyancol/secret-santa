@@ -201,3 +201,5 @@ const SantaApp = (() => {
 
   return { api, apiError, errorMessage, el, clear, setAlert, initHeader, loginLink };
 })();
+
+if (typeof window !== "undefined") window.SantaApp = SantaApp;

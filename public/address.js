@@ -110,8 +110,8 @@ const SantaAddress = (() => {
     if (code === "FR") {
       return {
         postal: addrT("profile.postalPh.FR", null, "75001"),
-        street: addrT("profile.streetPh.FR", null, "10 Rue de la Paix"),
-        city: addrT("profile.cityPh.FR", null, "Paris"),
+        street: addrT("profile.streetPh.FR", null, "12 rue de la Grande Rue"),
+        city: addrT("profile.cityPh.FR", null, "Hameau des Patates"),
         hint: addrT("profile.addrHint.FR", null, "Suggestions by BAN (Base Adresse Nationale)."),
       };
     }

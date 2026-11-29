@@ -99,7 +99,9 @@ export const MIGRATIONS = [
 ];
 
 export interface DbHandle {
+  /** Raw connection: DDL owner + complex joins/transactions (events, profiles). */
   sqlite: Database.Database;
+  /** Typed drizzle wrapper for simple CRUD (users). DDL lives in MIGRATIONS. */
   db: BetterSQLite3Database;
 }
 
@@ -120,7 +122,7 @@ export function runMigrations(sqlite: Database.Database): void {
     sqlite
       .prepare(`SELECT version FROM __migrations`)
       .all()
-      .map((r: any) => r.version as number),
+      .map((r) => (r as { version: number }).version),
   );
   const insert = sqlite.prepare(`INSERT INTO __migrations (version, applied_at) VALUES (?, ?)`);
   for (const m of MIGRATIONS) {

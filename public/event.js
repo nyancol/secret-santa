@@ -109,6 +109,7 @@ async function refresh() {
   renderProfile();
   renderWishlist();
   renderDirectory();
+  applyPublishedPhoneOrder();
 }
 
 function renderDelete() {
@@ -530,6 +531,22 @@ function renderNav() {
   show("profile-card", !draft);
   show("wishlist-card", !draft);
   show("directory-card", !draft);
+}
+
+// Published order: Participants directory sits between the
+// friends visual and the party visual. Draft keeps the static
+// HTML order (directory after the wishlist divider).
+function applyPublishedPhoneOrder() {
+  const dirCard = document.getElementById("directory-card");
+  const anchor =
+    document.getElementById("shipping-wrap") || document.getElementById("party-visual");
+  const deleteCard = document.getElementById("delete-card");
+  if (!dirCard || !anchor || !deleteCard) return;
+  if (!isDraft()) {
+    if (dirCard.nextElementSibling !== anchor) anchor.parentNode.insertBefore(dirCard, anchor);
+  } else if (dirCard.nextElementSibling !== deleteCard) {
+    deleteCard.parentNode.insertBefore(dirCard, deleteCard);
+  }
 }
 
 async function onDraw() {
@@ -1327,15 +1344,6 @@ function renderDirectory() {
     const nameWrap = SantaApp.el("div", null, {});
     nameWrap.appendChild(SantaApp.el("h3", name, { class: "dir-name" }));
     const p = m.profile || {};
-    const place = [p.city, p.country].filter(Boolean).join(", ");
-    const sub = SantaApp.el(
-      "p",
-      place ? `${name} — ${place}` : t("directory.pending", null, "Location pending"),
-      {
-        class: place ? "dir-sub" : "dir-sub pending",
-      },
-    );
-    nameWrap.appendChild(sub);
     idWrap.appendChild(nameWrap);
     head.appendChild(idWrap);
     if (state.event && state.event.organiserId === m.userId) {

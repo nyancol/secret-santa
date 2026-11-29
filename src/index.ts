@@ -8,13 +8,17 @@ async function main(): Promise<void> {
   let config;
   try {
     config = loadConfig();
-  } catch (err: any) {
-    console.error(`Invalid config: ${err.message}`);
+  } catch (err) {
+    console.error("Invalid config: %s", err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
   if (observability.enabled) {
     console.info(
-      `OTEL exporting to ${config.otelEndpoint} service=${config.otelServiceName} env=${config.otelEnvironment} version=${config.otelServiceVersion}`,
+      "OTEL exporting to %s service=%s env=%s version=%s",
+      config.otelEndpoint,
+      config.otelServiceName,
+      config.otelEnvironment,
+      config.otelServiceVersion,
     );
   }
   const { app } = await buildApp({ config });
@@ -24,8 +28,8 @@ async function main(): Promise<void> {
     app.log.error(err);
     try {
       await observability.shutdown();
-    } catch {
-      /* ignore */
+    } catch (shutdownErr) {
+      app.log.warn({ err: shutdownErr }, "otel shutdown during listen failure failed (ignoring)");
     }
     process.exit(1);
   }
@@ -35,42 +39,42 @@ async function main(): Promise<void> {
   // then flush OTEL. Watchdog forces exit inside Docker's default 10s stop
   // grace period.
   let shuttingDown = false;
-  const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 9000);
+  const shutdownTimeoutMs = config.shutdownTimeoutMs;
   async function gracefulShutdown(signal: string): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     try {
       app.log.info({ signal }, "shutting down: draining connections");
-    } catch {
-      /* ignore */
+    } catch (err) {
+      console.warn("log during shutdown failed (%s)", signal, err);
     }
     try {
-      (app.server as any)?.closeIdleConnections?.();
-    } catch {
-      /* ignore */
+      (app.server as unknown as { closeIdleConnections?: () => void })?.closeIdleConnections?.();
+    } catch (err) {
+      app.log.debug({ err }, "closeIdleConnections failed (ignoring)");
     }
     const force = setTimeout(() => {
       try {
         app.log.warn({ signal }, "graceful shutdown timed out, forcing exit");
-      } catch {
-        /* ignore */
+      } catch (err) {
+        console.warn("log during forced shutdown failed (%s)", signal, err);
       }
       process.exit(1);
-    }, SHUTDOWN_TIMEOUT_MS);
-    (force as any)?.unref?.();
+    }, shutdownTimeoutMs);
+    force?.unref?.();
     try {
       await app.close();
     } catch (err) {
       try {
         app.log.error({ err }, "error during app.close");
-      } catch {
-        /* ignore */
+      } catch (logErr) {
+        console.warn("app.close failed and logging failed", logErr);
       }
     }
     try {
       await observability.shutdown();
-    } catch {
-      /* ignore */
+    } catch (err) {
+      console.warn("otel shutdown during graceful shutdown failed (ignoring)", err);
     }
     clearTimeout(force);
     process.exit(0);

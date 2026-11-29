@@ -11,9 +11,9 @@ private per participant.
 ### Requirement: Create event
 
 The system SHALL let any authenticated user create an event with `name`
-(required), `description`, `budgetAmount` (required, price limit, > 0) +
-`budgetCurrency` (optional, defaults to `EUR` when omitted or blank), and
-record the creator as organiser. The creator
+(required), `description`, `budgetAmount` (required, price limit in euro, > 0),
+and record the creator as organiser. Currency is hardcoded to euro: the server
+ignores any client-sent `budgetCurrency` and always stores `EUR`. The creator
 is auto-added as a participant on create. Dates (`signupDeadline`, `drawDate`,
 `giftDate`) are not part of the API: the server stores them as NULL and the
 event JSON omits them.
@@ -33,9 +33,9 @@ event JSON omits them.
 - **WHEN** the payload omits `budgetAmount`
 - **THEN** the response is 422 and no event is created.
 
-#### Scenario: Missing currency defaults to euro
+#### Scenario: Currency always euro
 
-- **WHEN** the payload omits `budgetCurrency` or sends it blank
+- **WHEN** the payload omits `budgetCurrency` or sends any other value
 - **THEN** the response is 201 with `budgetCurrency: "EUR"`.
 
 #### Scenario: Unauthenticated create rejected
@@ -46,8 +46,9 @@ event JSON omits them.
 ### Requirement: Update event (draft and drawn)
 
 The system SHALL let only the organiser update an event's details
-(name, description, budgetAmount, budgetCurrency) while status is `draft` or
-`drawn`; there is no edit lock after the draw.
+(name, description, budgetAmount) while status is `draft` or
+`drawn`; there is no edit lock after the draw. Currency is not editable:
+any client-sent `budgetCurrency` is ignored and the stored `EUR` is kept.
 
 #### Scenario: Organiser edits draft
 

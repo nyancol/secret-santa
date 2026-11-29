@@ -2,7 +2,7 @@
 node = "26.13.1"
 betterleaks = "1.10.1"
 # opencode (sst/opencode v2, npm backend — explicit to avoid clash with aqua:anomalyco/opencode v1)
-"npm:@opencode/cli" = "2.3.2"
+"npm:@opencode/cli" = "2.4.2"
 # openspec (spec-driven development CLI)
 "npm:@fission-ai/openspec" = "2.1.1"
 "npm:firecrawl-cli" = "1.30.0"
