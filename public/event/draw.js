@@ -73,6 +73,22 @@ export function renderNav() {
   show("directory-card", !draft);
 }
 
+// Published order: Participants directory sits between the
+// friends visual and the party visual. Draft keeps the static
+// HTML order (directory after the wishlist divider).
+export function applyPublishedPhoneOrder() {
+  const dirCard = document.getElementById("directory-card");
+  const anchor =
+    document.getElementById("shipping-wrap") || document.getElementById("party-visual");
+  const deleteCard = document.getElementById("delete-card");
+  if (!dirCard || !anchor || !deleteCard) return;
+  if (!isDraft()) {
+    if (dirCard.nextElementSibling !== anchor) anchor.parentNode.insertBefore(dirCard, anchor);
+  } else if (dirCard.nextElementSibling !== deleteCard) {
+    deleteCard.parentNode.insertBefore(dirCard, deleteCard);
+  }
+}
+
 export async function onDraw(refresh) {
   const err = document.getElementById("draw-error");
   const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}/publish`, {

@@ -31,15 +31,6 @@ export function renderDirectory() {
     const nameWrap = SantaApp.el("div", null, {});
     nameWrap.appendChild(SantaApp.el("h3", name, { class: "dir-name" }));
     const p = m.profile || {};
-    const place = [p.city, p.country].filter(Boolean).join(", ");
-    const sub = SantaApp.el(
-      "p",
-      place ? `${name} — ${place}` : t("directory.pending", null, "Location pending"),
-      {
-        class: place ? "dir-sub" : "dir-sub pending",
-      },
-    );
-    nameWrap.appendChild(sub);
     idWrap.appendChild(nameWrap);
     head.appendChild(idWrap);
     if (state.event && state.event.organiserId === m.userId) {

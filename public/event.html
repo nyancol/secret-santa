@@ -521,6 +521,57 @@
           gap: 1.5rem;
         }
       }
+      /* Shipping profile + party visual: 50/50 split, equal height.
+         Party image left, profile card right. Stacks on phones. */
+      #shipping-wrap {
+        align-items: stretch;
+      }
+      #shipping-wrap #party-visual {
+        margin: 0;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #shipping-wrap #party-visual img {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      #shipping-wrap #profile-card {
+        margin: 0;
+        min-width: 0;
+        height: 100%;
+        box-sizing: border-box;
+      }
+      @media (max-width: 39.99rem) {
+        #shipping-wrap #party-visual {
+          height: auto;
+        }
+        #shipping-wrap #party-visual img {
+          height: auto;
+          max-width: 11rem;
+          margin: 0 auto;
+        }
+        #shipping-wrap #profile-card {
+          height: auto;
+        }
+      }
+      /* Draft: profile hidden — party visual falls back to centered full-width. */
+      #shipping-wrap:has(#profile-card[hidden]) {
+        grid-template-columns: 1fr;
+      }
+      #shipping-wrap:has(#profile-card[hidden]) #party-visual {
+        height: auto;
+      }
+      #shipping-wrap:has(#profile-card[hidden]) #party-visual img {
+        height: auto;
+        max-width: 22rem;
+        margin: 0 auto;
+      }
       .directory-grid {
         display: grid;
         grid-template-columns: 1fr;
@@ -916,7 +967,7 @@
           </section>
         </div>
 
-        <figure class="center-visual" aria-hidden="true">
+        <figure class="center-visual" id="friends-visual" aria-hidden="true">
           <img src="/ui-visuals/friends.png" alt="" />
         </figure>
 
@@ -935,11 +986,12 @@
           </section>
         </div>
 
-        <figure class="center-visual" aria-hidden="true">
-          <img src="/ui-visuals/party.png" alt="" loading="lazy" />
-        </figure>
+        <div class="split-wrap" id="shipping-wrap">
+          <figure class="center-visual split-visual" id="party-visual" aria-hidden="true">
+            <img src="/ui-visuals/party.png" alt="" loading="lazy" />
+          </figure>
 
-        <div class="card" id="profile-card">
+          <div class="card" id="profile-card">
           <section id="profile-section">
             <h2 data-i18n="profile.heading">My shipping profile</h2>
             <div id="profile-view" hidden>
@@ -966,7 +1018,7 @@
                   aria-expanded="false"
                   aria-controls="addr-suggest"
                   aria-autocomplete="list"
-                  placeholder="10 Rue de la Paix"
+                  placeholder="12 rue de la Grande Rue"
                 />
                 <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
                 <p class="field-error" id="err-addressLine1" hidden></p>
@@ -984,7 +1036,7 @@
                   aria-expanded="false"
                   aria-controls="city-suggest"
                   aria-autocomplete="list"
-                  placeholder="Paris"
+                  placeholder="Hameau des Patates"
                 />
                 <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
                 <p class="field-error" id="err-city" hidden></p>
@@ -1044,6 +1096,7 @@
             <p id="profile-status" role="status" hidden></p>
             <p id="profile-error" role="alert" hidden></p>
           </section>
+        </div>
         </div>
 
         <div class="card" id="wishlist-card">
