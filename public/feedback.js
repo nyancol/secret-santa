@@ -43,8 +43,8 @@ const SantaFeedback = (() => {
       '<p id="feedback-status" role="status" hidden></p>',
       '<p id="feedback-error" role="alert" hidden></p>',
       '<div class="feedback-actions">',
-      '<button type="button" id="feedback-cancel"></button>',
-      '<button type="button" id="feedback-submit" class="btn-primary"></button>',
+      '<button type="button" id="feedback-cancel" class="feedback-cancel"></button>',
+      '<button type="button" id="feedback-submit" class="feedback-submit"></button>',
       "</div>",
       "</div>",
     ].join("");

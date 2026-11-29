@@ -643,6 +643,43 @@ dd {
   align-items: center;
 }
 
+/* Scoped to beat page-level .btn-primary overrides (event.html redefines
+   .btn-primary as green/0.5rem; the design system CTA is the coral pill). */
+.feedback-card .feedback-submit {
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--secondary);
+  color: var(--on-secondary);
+  border-radius: var(--radius-pill);
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  min-height: 2.5rem;
+}
+
+.feedback-card .feedback-submit:hover {
+  filter: brightness(0.95);
+}
+
+.feedback-card .feedback-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.feedback-card .feedback-cancel {
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  color: var(--on-surface);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 2.5rem;
+}
+
+.feedback-card .feedback-cancel:hover {
+  background: var(--surface-container-low);
+}
+
 /* ---- responsive ---- */
 @media (max-width: 640px) {
   body {
