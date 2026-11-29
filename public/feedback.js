@@ -82,7 +82,7 @@ const SantaFeedback = (() => {
     if (q("feedback-repro-label"))
       q("feedback-repro-label").textContent = t("feedback.repro", null, "Reproduction steps");
     if (q("feedback-problem-label"))
-      q("feedback-problem-label").textContent = t("feedback.problem", null, "Problem");
+      q("feedback-problem-label").textContent = t("feedback.problem", null, "Describe idea");
     if (q("feedback-done-label"))
       q("feedback-done-label").textContent = t("feedback.done", null, "Done looks like");
     if (q("feedback-cancel"))
