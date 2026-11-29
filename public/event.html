@@ -5,6 +5,673 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Secret Santa — Event</title>
     <link rel="stylesheet" href="/styles.css" />
+    <style>
+      :root {
+        --bg: #faf6e9;
+        --surface: #fff;
+        --surface-container-low: #fbebb2;
+        --primary: #1d5c3a;
+        --on-primary: #fff;
+        --primary-container: #d6f0df;
+        --on-primary-container: #103b24;
+        --secondary: #ec635e;
+        --on-secondary: #410004;
+        --secondary-container: #ffdad7;
+        --gold: #c8b986;
+        --gold-container: #fbebb2;
+        --on-gold-container: #221b00;
+        --text: #16241b;
+        --muted: #47574c;
+        --outline: #96a399;
+        --outline-variant: #d3dcd5;
+        --error: #ba1a1a;
+        --error-container: #ffdad6;
+        --on-error-container: #410002;
+        --success-container: #d6f0df;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--outline-variant);
+        border-radius: 1rem;
+        padding: 1.25rem 1.5rem;
+        margin: 1rem 0;
+        box-shadow: 0 1px 4px rgba(29, 92, 58, 0.06);
+      }
+      .hero-card {
+        border-top: 4px solid var(--primary);
+      }
+      .danger-card {
+        border: 1px solid var(--secondary-container);
+        border-left: 4px solid var(--secondary);
+      }
+      .centered {
+        text-align: center;
+      }
+      .facts-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.5rem 1.5rem;
+        margin: 1rem 0 0;
+        align-items: baseline;
+      }
+      .facts-grid dt {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .facts-grid dd {
+        margin: 0;
+        font-weight: 600;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      .badge-draft,
+      .badge-drawn,
+      .badge-organiser,
+      .badge-member,
+      .badge-gold {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 0.15rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      .badge-draft {
+        background: var(--gold-container);
+        color: var(--on-gold-container);
+        border: 1px solid var(--gold);
+      }
+      .badge-drawn {
+        background: var(--success-container);
+        color: var(--on-primary-container);
+        border: 1px solid var(--primary);
+      }
+      .badge-organiser {
+        background: var(--primary);
+        color: #fff;
+      }
+      .badge-member {
+        background: var(--surface);
+        color: var(--muted);
+        border: 1px solid var(--outline-variant);
+      }
+      .badge-gold {
+        background: var(--gold-container);
+        color: var(--on-gold-container);
+        border: 1px solid var(--gold);
+      }
+      .anchor-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 1rem 0;
+      }
+      .anchor-nav a {
+        border: 1px solid var(--outline-variant);
+        background: var(--surface);
+        color: var(--primary);
+        border-radius: 999px;
+        padding: 0.3rem 0.9rem;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .anchor-nav a:hover {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+        border: 1px solid var(--primary);
+        border-radius: 0.5rem;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        color: var(--primary);
+        border: 1px solid var(--primary);
+        border-radius: 0.5rem;
+      }
+      .btn-danger {
+        background: var(--secondary);
+        color: #fff;
+        border: 1px solid var(--secondary);
+        border-radius: 0.5rem;
+      }
+      .btn-small {
+        font-size: 0.85rem;
+        padding: 0.15rem 0.6rem;
+      }
+      .btn-coral {
+        background: var(--secondary);
+        color: var(--on-secondary);
+        border: 1px solid var(--secondary);
+        border-radius: 999px;
+        padding: 0.5rem 1rem;
+        font-size: 14px;
+        line-height: 20px;
+        letter-spacing: 0.1px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-coral:hover {
+        filter: brightness(0.95);
+      }
+      /* ---- wishlist (matches Stitch My Wishlist desktop mockup) ---- */
+      #wishlist-list {
+        list-style: none;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .wish-item {
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.5rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .wish-item.editing {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 1px var(--primary);
+      }
+      .wish-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .wish-label {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .wish-name {
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        /* Reluctant shrinker: only ellipsizes after .wish-url (shrink 10) is exhausted. */
+        flex: 0 1 auto;
+        min-width: 0;
+      }
+      .wish-link-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 700;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        border: 1px solid var(--outline);
+        background: var(--surface);
+        color: var(--primary);
+        text-decoration: none;
+        flex: none;
+      }
+      .wish-link-icon:hover {
+        background: var(--surface-container-low);
+      }
+      .wish-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        flex: none;
+        margin-left: auto;
+      }
+      .wish-btn {
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.2px;
+        font-weight: 700;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        border: 1px solid var(--outline);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .wish-btn:hover {
+        background: var(--surface-container-low);
+      }
+      .wish-btn:disabled {
+        border-color: var(--outline-variant);
+        background: var(--surface);
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      .wish-btn.active {
+        border-color: var(--primary);
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+      }
+      .wish-delete {
+        border: none;
+        background: none;
+        color: var(--error);
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.2px;
+        font-weight: 700;
+        padding: 0.25rem 0.5rem;
+        cursor: pointer;
+      }
+      .wish-delete:hover {
+        text-decoration: underline;
+      }
+      .wish-edit-form {
+        border-top: 1px solid var(--outline-variant);
+        padding-top: 0.75rem;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        max-width: none;
+      }
+      .wish-edit-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+      }
+      .wish-edit-actions .btn-primary {
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.2px;
+        font-weight: 700;
+        padding: 0.25rem 1rem;
+      }
+      .wish-cancel {
+        border: none;
+        background: none;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.2px;
+        font-weight: 700;
+        padding: 0.25rem 0;
+        cursor: pointer;
+      }
+      .wish-cancel:hover {
+        color: var(--text);
+        text-decoration: underline;
+      }
+      .wish-empty {
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.75rem 1rem;
+        text-align: center;
+        color: var(--muted);
+        font-style: italic;
+      }
+      .wish-add-wrap {
+        border-top: 1px solid var(--outline-variant);
+        padding-top: 1rem;
+        margin-top: 1rem;
+      }
+      @media (min-width: 40rem) {
+        .wish-edit-form {
+          grid-template-columns: 1fr 1fr;
+        }
+        .wish-edit-actions {
+          grid-column: 1 / -1;
+        }
+      }
+      .hint-inline {
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 0.85em;
+      }
+      #wishlist-error {
+        background: var(--error-container);
+        border: 1px solid var(--error);
+        color: var(--on-error-container);
+        border-radius: 4px;
+        padding: 0.5rem 0.75rem;
+        margin: 0.75rem 0 0;
+      }
+      .banner-info,
+      .banner-warn,
+      .banner-success {
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+        margin: 0.75rem 0;
+      }
+      .banner-info {
+        background: var(--gold-container);
+        border: 1px solid var(--gold);
+        color: var(--on-gold-container);
+      }
+      .banner-warn {
+        background: var(--error-container);
+        border: 1px solid var(--error);
+        color: var(--on-error-container);
+      }
+      .banner-success {
+        background: var(--success-container);
+        border: 1px solid var(--primary);
+        color: var(--on-primary-container);
+      }
+      .avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.8rem;
+        height: 1.8rem;
+        border-radius: 999px;
+        flex: none;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.85rem;
+        margin-right: 0.5rem;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 0.1rem 0.6rem;
+        font-size: 0.8rem;
+        border: 1px solid var(--outline-variant);
+        background: var(--surface-container-low);
+      }
+      .pill-mutual {
+        border-color: var(--gold);
+        background: var(--gold-container);
+      }
+      .roster-item,
+      .directory-card-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.3rem 0;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+      @media (min-width: 40rem) {
+        .two-col {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        grid-column: 1 / -1;
+      }
+      .form-actions .btn-primary,
+      .form-actions .btn-secondary {
+        padding: 0.6rem 1.2rem;
+      }
+      /* Author `display` rules (form, .two-col) beat the UA `[hidden]`
+         style, so re-assert hiding for the toggled profile form. */
+      #profile-form[hidden] {
+        display: none;
+      }
+      .split-wrap {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      .split-wrap .card {
+        margin: 0;
+        min-width: 0;
+      }
+      .split-visual {
+        margin: 0;
+        text-align: center;
+      }
+      .split-visual img {
+        width: 100%;
+        max-width: 26rem;
+        height: auto;
+      }
+      @media (min-width: 40rem) {
+        .split-wrap {
+          grid-template-columns: 1fr 1fr;
+          gap: 1.5rem;
+        }
+      }
+      .directory-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        list-style: none;
+        padding: 0;
+      }
+      /* ---- participant directory cards (Stitch: Participants, Wishlists & Shipping) ---- */
+      .directory-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+      }
+      .badge-count-soft {
+        background: var(--surface-container);
+        border-color: var(--surface-container);
+        color: var(--on-surface);
+      }
+      .badge-organiser-outline {
+        background: var(--surface);
+        border: 1px solid var(--primary);
+        color: var(--primary);
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .directory-grid > li.dir-card {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1.5rem;
+      }
+      .dir-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .dir-id {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+      }
+      .avatar-lg {
+        width: 2.75rem;
+        height: 2.75rem;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .avatar-mint {
+        background: var(--primary-container);
+        border-color: var(--primary);
+        color: var(--on-primary-container);
+      }
+      .avatar-warm {
+        background: var(--gold-container);
+        border-color: var(--gold-detail);
+        color: var(--on-gold-container);
+      }
+      .avatar-berry {
+        background: var(--secondary-container);
+        border-color: var(--secondary);
+        color: var(--on-secondary-container);
+      }
+      .dir-name {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--on-surface);
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .dir-sub {
+        font-size: 0.9rem;
+        color: var(--on-surface-variant);
+        margin: 0;
+      }
+      .dir-sub.pending {
+        font-style: italic;
+      }
+      .dir-block {
+        border-top: 1px solid var(--outline-variant);
+        padding-top: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .dir-section-label {
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--on-surface-variant);
+        font-weight: 700;
+      }
+      .dir-addr {
+        color: var(--text);
+        margin: 0;
+      }
+      .dir-meta {
+        color: var(--muted);
+        margin: 0;
+        font-size: 0.9rem;
+      }
+      .dir-wishes {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .dir-wishes li {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .dir-bullet {
+        color: var(--gold-detail);
+        flex: none;
+      }
+      .dir-empty {
+        color: var(--muted);
+        font-style: italic;
+        margin: 0;
+      }
+      .dir-toggle {
+        align-self: flex-start;
+        background: none;
+        border: none;
+        color: var(--primary);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        padding: 0.15rem 0;
+      }
+      .dir-toggle:hover {
+        text-decoration: underline;
+      }
+      .directory-foot {
+        text-align: center;
+        color: var(--on-surface-variant);
+        font-size: 0.85rem;
+        margin: 1rem 0 0;
+      }
+      @media (min-width: 40rem) {
+        .directory-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .directory-grid > li {
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: var(--surface);
+      }
+      .back-link {
+        display: inline-block;
+        margin: 1rem 0 0;
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .top-doodles {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        padding: 1.25rem 0 0;
+      }
+      .top-doodles img {
+        height: 44px;
+        width: auto;
+      }
+      .top-doodles img.doodle-wide {
+        height: 30px;
+      }
+      /* Closing flourish: mobile-only encore of the desktop doodle language. */
+      .section-divider {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        padding: 0.25rem 0 0.5rem;
+      }
+      .section-divider img { height: 26px; width: auto; }
+      .section-divider img.divider-wide { height: 20px; }
+      @media (max-width: 640px) {
+        .top-doodles { gap: 1rem; padding: 0.85rem 0 0; }
+        .top-doodles img { height: 28px; }
+        .top-doodles img.doodle-wide { height: 19px; }
+        .section-divider { display: flex; }
+        .split-wrap { gap: 0.75rem; margin: 0.75rem 0; }
+        .split-visual img { max-width: 11rem; margin: 0 auto; }
+        .anchor-nav {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: thin;
+          padding-bottom: 0.35rem;
+          margin: 0.75rem 0;
+        }
+        .anchor-nav a { flex: none; padding: 0.5rem 0.9rem; }
+        .hero-card #event-name { font-size: clamp(1.5rem, 7vw, 2rem); }
+        .directory-grid > li.dir-card { padding: 1rem; }
+        .badge-row { gap: 0.4rem; }
+      }
+    </style>
   </head>
   <body>
     <header class="site-header">
@@ -12,7 +679,12 @@
       <div id="session"><span>Checking session…</span></div>
     </header>
     <main>
-      <p><a href="/">← Back to events</a></p>
+      <div class="top-doodles" aria-hidden="true">
+        <img src="/ui-visuals/flower.png" alt="" />
+        <img src="/ui-visuals/swiggle_1.png" alt="" class="doodle-wide" />
+        <img src="/ui-visuals/flower.png" alt="" />
+      </div>
+      <p><a class="back-link" href="/">← Back to events</a></p>
 
       <section id="login-prompt" hidden>
         <h1>Event</h1>
@@ -23,110 +695,188 @@
       <section id="event-section" hidden>
         <p id="event-error" role="alert" hidden></p>
 
-        <h1 id="event-name"></h1>
-        <dl id="event-facts"></dl>
+        <div class="card hero-card">
+          <h1 id="event-name"></h1>
+          <div id="event-badges" class="badge-row" aria-live="polite"></div>
+          <dl id="event-facts" class="facts-grid"></dl>
+        </div>
 
-        <section id="edit-section" hidden>
-          <h2>Edit event</h2>
-          <form id="edit-form">
-            <label>Name <input name="name" required maxlength="200" /></label>
-            <label>Description <input name="description" maxlength="2000" /></label>
-            <label
-              >Budget amount <input name="budgetAmount" type="number" min="0" step="any"
-            /></label>
-            <label>Budget currency <input name="budgetCurrency" maxlength="16" /></label>
-            <button type="submit">Save changes</button>
-          </form>
-          <p id="edit-error" role="alert" hidden></p>
-        </section>
+        <nav class="anchor-nav" id="event-nav" aria-label="Event sections">
+          <a href="#roster-section" id="nav-roster">Roster</a>
+          <a href="#exclusions-section" id="nav-exclusions">Exclusions</a>
+          <a href="#giftee-section" id="nav-giftee">Giftee</a>
+          <a href="#profile-section" id="nav-profile">Profile</a>
+          <a href="#wishlist-section" id="nav-wishlist">Wishlist</a>
+          <a href="#directory-section" id="nav-directory">Directory</a>
+        </nav>
 
-        <section id="delete-section" hidden>
-          <h2>Delete event</h2>
-          <p class="hint">Permanently deletes the event, roster, exclusions and assignments.</p>
-          <button id="delete-btn" type="button">Delete event</button>
-          <p id="delete-error" role="alert" hidden></p>
-        </section>
+        <div class="card" id="edit-card">
+          <section id="edit-section" hidden>
+            <h2>Edit event</h2>
+            <form id="edit-form">
+              <label>Name <input name="name" required maxlength="200" /></label>
+              <label>Description <input name="description" maxlength="2000" /></label>
+              <label
+                >Budget amount <input name="budgetAmount" type="number" min="0" step="any"
+              /></label>
+              <label>Budget currency <input name="budgetCurrency" maxlength="16" /></label>
+              <button type="submit" class="btn-primary">Save changes</button>
+            </form>
+            <p id="edit-error" role="alert" hidden></p>
+          </section>
+        </div>
 
-        <section id="roster-section">
-          <h2>Roster</h2>
-          <ul id="roster-list"></ul>
+        <div class="card" id="roster-card">
+          <section id="roster-section">
+            <h2>Roster</h2>
+            <ul id="roster-list"></ul>
+          </section>
+        </div>
+
+        <div class="card" id="invite-card">
           <div id="invite-block" hidden>
             <h3>Invite participant</h3>
             <form id="invite-search-form">
               <label>Search users <input name="q" placeholder="name" maxlength="100" /></label>
-              <button type="submit">Search</button>
+              <button type="submit" class="btn-secondary">Search</button>
             </form>
             <ul id="invite-results"></ul>
             <p id="invite-error" role="alert" hidden></p>
           </div>
-        </section>
+        </div>
 
-        <section id="exclusions-section" hidden>
-          <h2>Exclusions</h2>
-          <p class="hint">
-            Pairs that must not gift each other. Nobody can ever gift themselves, so there is no
-            need to exclude someone with themselves.
-          </p>
-          <ul id="exclusions-list"></ul>
-          <form id="exclusion-form">
-            <label
-              >Giver
-              <select name="giver"></select
-            ></label>
-            <label
-              >Recipient
-              <select name="recipient"></select
-            ></label>
-            <label><input name="mutual" type="checkbox" checked /> Mutual</label>
-            <button type="submit">Add exclusion</button>
-          </form>
-          <p id="exclusion-error" role="alert" hidden></p>
-        </section>
+        <div class="card" id="exclusions-card">
+          <section id="exclusions-section" hidden>
+            <h2>Exclusions</h2>
+            <p class="hint banner-info">
+              Pairs that must not gift each other. Nobody can ever gift themselves, so there is no
+              need to exclude someone with themselves.
+            </p>
+            <ul id="exclusions-list"></ul>
+            <form id="exclusion-form">
+              <label
+                >Giver
+                <select name="giver"></select
+              ></label>
+              <label
+                >Recipient
+                <select name="recipient"></select
+              ></label>
+              <label><input name="mutual" type="checkbox" checked /> Mutual</label>
+              <button type="submit" class="btn-secondary">Add exclusion</button>
+            </form>
+            <p id="exclusion-error" role="alert" hidden></p>
+          </section>
+        </div>
 
-        <section id="draw-section" hidden>
-          <h2>Draw</h2>
-          <button id="draw-btn" type="button">Run draw</button>
-          <p id="draw-error" role="alert" hidden></p>
-        </section>
+        <div class="card" id="draw-card">
+          <section id="draw-section" hidden>
+            <h2>Publish &amp; draw</h2>
+            <p class="hint">
+              Publishing generates the matches and reveals the event to participants. Roster and
+              exclusions lock after publish.
+            </p>
+            <p id="draw-status" class="banner-info" hidden></p>
+            <button id="draw-btn" type="button" class="btn-primary">Publish &amp; draw</button>
+            <p id="draw-error" role="alert" hidden></p>
+          </section>
+        </div>
 
-        <section id="giftee-section">
-          <h2>My giftee</h2>
-          <p id="giftee-text">Loading…</p>
-        </section>
+        <div class="card centered" id="giftee-card">
+          <section id="giftee-section">
+            <h2>My giftee</h2>
+            <p id="giftee-text">Loading…</p>
+            <p id="giftee-blind-note" class="banner-info" hidden>
+              Even organisers cannot see other people’s assignments — only your own giftee is
+              revealed to you.
+            </p>
+          </section>
+        </div>
 
-        <section id="profile-section">
-          <h2>My shipping profile</h2>
-          <form id="profile-form">
-            <label>Recipient name <input name="recipientName" maxlength="200" /></label>
-            <label>Address line 1 <input name="addressLine1" maxlength="300" /></label>
-            <label>Address line 2 <input name="addressLine2" maxlength="300" /></label>
-            <label>City <input name="city" maxlength="150" /></label>
-            <label>Postal code <input name="postalCode" maxlength="30" /></label>
-            <label>Country <input name="country" maxlength="100" /></label>
-            <label>Phone <input name="phone" maxlength="50" /></label>
-            <label>Notes <input name="notes" maxlength="2000" /></label>
-            <button type="submit">Save profile</button>
-          </form>
-          <p id="profile-status" role="status" hidden></p>
-          <p id="profile-error" role="alert" hidden></p>
-        </section>
+        <div class="split-wrap">
+          <div class="card" id="profile-card">
+            <section id="profile-section">
+              <h2>My shipping profile</h2>
+              <div id="profile-view" hidden>
+                <dl id="profile-values" class="facts-grid"></dl>
+                <p>
+                  <button type="button" id="profile-edit-btn" class="btn-secondary">
+                    Edit profile
+                  </button>
+                </p>
+              </div>
+              <form id="profile-form" class="two-col">
+                <label>Address line 1 <input name="addressLine1" maxlength="300" /></label>
+                <label>Address line 2 <input name="addressLine2" maxlength="300" /></label>
+                <label>City <input name="city" maxlength="150" /></label>
+                <label>Postal code <input name="postalCode" maxlength="30" /></label>
+                <label>Country <input name="country" maxlength="100" /></label>
+                <label>Notes <input name="notes" maxlength="2000" /></label>
+                <span class="form-actions">
+                  <button type="submit" class="btn-primary">Save profile</button>
+                  <button type="button" id="profile-cancel-btn" class="btn-secondary" hidden>
+                    Cancel
+                  </button>
+                </span>
+              </form>
+              <p id="profile-status" role="status" hidden></p>
+              <p id="profile-error" role="alert" hidden></p>
+            </section>
+          </div>
+          <figure class="split-visual" aria-hidden="true">
+            <img src="/ui-visuals/friends.png" alt="" />
+          </figure>
+        </div>
 
-        <section id="wishlist-section">
-          <h2>My wishlist</h2>
-          <ol id="wishlist-list"></ol>
-          <form id="wishlist-form">
-            <label>Label <input name="label" required maxlength="300" /></label>
-            <label>URL <input name="url" maxlength="2000" /></label>
-            <button type="submit">Add item</button>
-          </form>
-          <p id="wishlist-error" role="alert" hidden></p>
-        </section>
+        <div class="split-wrap">
+          <figure class="split-visual" aria-hidden="true">
+            <img src="/ui-visuals/party.png" alt="" loading="lazy" />
+          </figure>
+          <div class="card" id="wishlist-card">
+            <section id="wishlist-section">
+              <div class="card-head">
+                <h2>My wishlist</h2>
+                <p class="hint">Your own gift ideas. Visible to all participants in the directory.</p>
+              </div>
+              <ol id="wishlist-list"></ol>
+              <div class="wish-add-wrap">
+                <button type="button" id="wishlist-add-btn" class="btn-coral btn-block">Add item</button>
+              </div>
+              <p id="wishlist-error" role="alert" hidden></p>
+            </section>
+          </div>
+        </div>
 
-        <section id="directory-section">
-          <h2>Participant directory</h2>
-          <p id="directory-error" role="alert" hidden></p>
-          <ul id="directory-list"></ul>
-        </section>
+        <div class="section-divider" aria-hidden="true">
+          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
+          <img src="/ui-visuals/swiggle_2.png" alt="" class="divider-wide" loading="lazy" />
+          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
+        </div>
+
+        <div class="card" id="directory-card">
+          <section id="directory-section">
+            <div class="card-head directory-head">
+              <h2>Participants, wishlists &amp; shipping</h2>
+            </div>
+            <p class="banner-info">
+              Only you see your giftee. This directory shows participant wishlists and shipping profiles without revealing assignments.
+            </p>
+            <p id="directory-error" role="alert" hidden></p>
+            <ul id="directory-list" class="directory-grid"></ul>
+            <p class="directory-foot">Profiles + wishlists only • No giver/giftee mapping</p>
+          </section>
+        </div>
+
+        <div class="card danger-card" id="delete-card">
+          <section id="delete-section" hidden>
+            <h2>Delete event</h2>
+            <p class="banner-warn">
+              Permanently deletes the event, roster, exclusions and assignments.
+            </p>
+            <button id="delete-btn" type="button" class="btn-danger">Delete event</button>
+            <p id="delete-error" role="alert" hidden></p>
+          </section>
+        </div>
       </section>
     </main>
     <script src="/app.js"></script>
