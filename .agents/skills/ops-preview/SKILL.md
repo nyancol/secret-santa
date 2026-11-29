@@ -13,7 +13,7 @@ disable-model-invocation: true
 > `.agents/SPEC_GATED_WORKFLOW.md` + router `ops` skill.
 
 Deploy a branch to the single staging slot for requestor validation.
-Project `secret-santa-preprod`, container `secret-santa-staging`, volume
+Project `secret-santa-preprod`, container `santa-staging`, volume
 `secret-santa-preprod-data`. The slot file records `SLOT_BRANCH` / `SLOT_SHA` /
 `SLOT_SINCE` / `SLOT_VALIDATED`: repo-local `.preprod-slot` (gitignored) for
 manual runs, `$PREPROD_SLOT_FILE` (`/tmp/secret-santa-preprod-slot` on the
@@ -31,8 +31,8 @@ loaded.
 
 * Tier ports (authoritative: `compose.yaml` / `compose.preprod.yaml`): dev API
   `3222`; preprod container `3000` / host `5176` (Caddy
-  `:8094 -> secret-santa-staging:3000`); prod container `3000` (Caddy
-  `:8095 -> secret-santa:3000`), no host publication. Host `5176` avoids
+  `:8094 -> santa-staging:3000`); prod container `3000` (Caddy
+  `:8095 -> santa:3000`), no host publication. Host `5176` avoids
   colliding with 1001-restaurants dev/preprod on the same homelab host.
   The Arcane-managed prod
   `.env` MUST NOT set `HOST_PORT` (base `compose.yaml` only `expose:`s it;
@@ -77,7 +77,7 @@ Rules:
 
 ## Preprod green (all must hold)
 
-- Container `secret-santa-staging` UP longer than 30s.
+- Container `santa-staging` UP longer than 30s.
 - Staging `GET /api/health` → 200 with `db: ok` **at the
   `APP_ORIGIN` URL from `.env.preprod`**, not just localhost in the container.
 - Running build matches the slot commit (`build-from-checkout` assumption is

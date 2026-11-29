@@ -8,8 +8,8 @@
 # (Caddy :8094); prod container 3000 (Caddy :8095), no host publication.
 
 services:
-  secret-santa:
-    container_name: secret-santa-staging
+  santa:
+    container_name: santa-staging
     ports:
       - "${HOST_PORT:-5176}:${PORT:-3000}"
     networks:

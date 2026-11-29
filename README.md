@@ -33,7 +33,7 @@ PRs to `main` with the `preview` label auto-deploy via `.github/workflows/prepro
 ## Prod
 
 Arcane GitOps owns prod (polls `main`, builds, restarts). Agents never touch prod.
-Contract: `compose.yaml` + `compose.preprod.yaml` (+ `.env` per environment). Caddy `:8095 → secret-santa:3000`, preprod `:8094 → secret-santa-staging:3000`.
+Contract: `compose.yaml` + `compose.preprod.yaml` (+ `.env` per environment). Caddy `:8095 → santa:3000`, preprod `:8094 → santa-staging:3000`.
 
 ## Layout
 
