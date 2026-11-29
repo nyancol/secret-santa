@@ -70,4 +70,4 @@ run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p secret-sant
 
 [tasks.preprod-logs]
 description = "Follow preprod app logs"
-run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p secret-santa-preprod -f compose.yaml -f compose.preprod.yaml logs -f secret-santa"
+run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p secret-santa-preprod -f compose.yaml -f compose.preprod.yaml logs -f santa"

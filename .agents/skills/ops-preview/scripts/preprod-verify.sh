@@ -18,12 +18,12 @@ HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -
 HOST_PORT="${HOST_PORT:-5176}"
 
 # shellcheck disable=SC2086
-if PS_OUT="$($COMPOSE ps --format json secret-santa 2>&1)"; then PS_RC=0; else PS_RC=$?; fi
+if PS_OUT="$($COMPOSE ps --format json santa 2>&1)"; then PS_RC=0; else PS_RC=$?; fi
 if [ "$PS_RC" -ne 0 ]; then
   cerr "docker check failed (exit $PS_RC): $PS_OUT"
   cerr "container state unknown — fix docker access (see DOCKER_SUDO) and re-run; not a red"
 elif [ -z "$PS_OUT" ]; then
-  fail "container secret-santa-staging is not running"
+  fail "container santa-staging is not running"
 else
   pass "container running"
 fi
@@ -44,7 +44,7 @@ fi
 if http_get / 2>/dev/null && printf '%s' "$HTTP_BODY" | grep -q '"hello":"world"'; then pass "root hello world ($HTTP_BODY)"; else fail "root not hello-world (code ${HTTP_CODE:-?}): ${HTTP_BODY:-unreachable}"; fi
 
 # shellcheck disable=SC2086
-if LOGS="$($COMPOSE logs --no-log-prefix --tail 200 secret-santa 2>&1)"; then LOGS_RC=0; else LOGS_RC=$?; fi
+if LOGS="$($COMPOSE logs --no-log-prefix --tail 200 santa 2>&1)"; then LOGS_RC=0; else LOGS_RC=$?; fi
 if [ "$LOGS_RC" -ne 0 ]; then
   cerr "docker logs check failed (exit $LOGS_RC): $LOGS"
 elif printf '%s' "$LOGS" | grep -q "Invalid config"; then

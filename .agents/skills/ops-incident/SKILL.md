@@ -24,9 +24,9 @@ family conventions in the `ops` router skill — load
 ## Shared context
 
 * Tier ports (authoritative: `compose.yaml`): prod container `3000`
-  (Caddy `:8095 -> secret-santa:3000`), no host publication. The Arcane-managed
+  (Caddy `:8095 -> santa:3000`), no host publication. The Arcane-managed
   prod `.env` MUST NOT set `HOST_PORT`.
-* Telemetry: prod `secret-santa` exports OTLP/HTTP to `http://lgtm:4318`.
+* Telemetry: prod `santa` exports OTLP/HTTP to `http://lgtm:4318`.
   Query LGTM per the `ops-observe` skill access section (Grafana
   `http://localhost:3001` + `lgtm-query.sh`, service-account token) —
   never `docker exec` for reads. Every signal carries `service.name="secret-santa"`,
@@ -48,7 +48,7 @@ family conventions in the `ops` router skill — load
 - No sustained 5xx on API routes (RED lens from `ops-observe`).
 - OTEL signals for the running version are visible in LGTM. A signal gap
   with steady 200s = exporter break, not zero users.
-- Container `PORT` equals the Caddy `reverse_proxy secret-santa:<PORT>` target
+- Container `PORT` equals the Caddy `reverse_proxy santa:<PORT>` target
   and health passed at the declared URL (catches env-to-Caddy drift).
 
 ### Assessment templates (evidence-backed, never secrets)

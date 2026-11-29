@@ -13,12 +13,12 @@
 name: secret-santa
 
 services:
-  secret-santa:
+  santa:
     build:
       context: .
       dockerfile: Dockerfile
     image: secret-santa:latest
-    container_name: secret-santa
+    container_name: santa
     restart: unless-stopped
     # Must exceed SHUTDOWN_TIMEOUT_MS (default 9s): SIGTERM -> drain
     # in-flight via app.close() -> OTEL flush -> exit.
@@ -73,7 +73,7 @@ volumes:
   secret-santa-data:
 
 # Shared reverse-proxy network (created outside this project by Caddy).
-# Attaching it here lets Caddy reach the app as http://secret-santa:${PORT}.
+# Attaching it here lets Caddy reach the app as http://santa:${PORT}.
 networks:
   caddy:
     name: caddy_public
