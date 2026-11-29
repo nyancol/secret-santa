@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
+import { validateAddress } from "../addresses/validation.js";
 import { getEvent, requireMember } from "../events/authz.js";
 
 function sqliteOf(app: FastifyInstance): any {
@@ -76,6 +77,14 @@ export function registerProfileRoutes(app: FastifyInstance): void {
       const check = requireMember(sqlite, id, userId);
       if (!check.ok) return reply.code(check.status).send({ error: check.error });
       const b = (req.body ?? {}) as any;
+      const fieldErrors = validateAddress({
+        addressLine1: b.addressLine1,
+        city: b.city,
+        postalCode: b.postalCode,
+        country: b.country,
+      });
+      if (Object.keys(fieldErrors).length > 0)
+        return reply.code(422).send({ error: "validation_error", details: fieldErrors });
       const now = Date.now();
       sqlite
         .prepare(

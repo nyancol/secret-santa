@@ -10,6 +10,7 @@ import { sessionCookieName, verifySession } from "./auth/session.js";
 import { type AppConfig } from "./config.js";
 import { dbHealth, openDb, runMigrations } from "./db/index.js";
 import { registerEventRoutes } from "./events/routes.js";
+import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
 import { buildPinoOptions } from "./observability/logger.js";
 import { registerSecurity } from "./security.js";
@@ -114,6 +115,7 @@ export async function buildApp(
   });
 
   registerEventRoutes(app);
+  registerAddressRoutes(app);
   registerProfileRoutes(app);
 
   // OIDC discovery (fail fast on bad issuer unless skipped for tests).

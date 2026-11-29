@@ -434,6 +434,57 @@
       #profile-form[hidden] {
         display: none;
       }
+      .addr-field {
+        position: relative;
+      }
+      .addr-suggest {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        list-style: none;
+        margin: 0.25rem 0 0;
+        padding: 0.25rem;
+        background: var(--surface);
+        border: 1px solid var(--outline);
+        border-radius: 0.5rem;
+        box-shadow: 0 4px 16px rgba(22, 36, 27, 0.15);
+        max-height: 14rem;
+        overflow-y: auto;
+      }
+      .addr-suggest[hidden] {
+        display: none;
+      }
+      .addr-suggest li button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: none;
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.35rem;
+        cursor: pointer;
+        font-size: 0.9rem;
+        color: var(--text);
+      }
+      .addr-suggest li button:hover,
+      .addr-suggest li button.active {
+        background: var(--primary-container);
+      }
+      .addr-suggest .addr-meta {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .field-error {
+        color: var(--error);
+        font-size: 0.82rem;
+        margin: 0.15rem 0 0;
+      }
+      .field-error[hidden] {
+        display: none;
+      }
       .split-wrap {
         display: grid;
         grid-template-columns: 1fr;
@@ -834,12 +885,68 @@
                   </button>
                 </p>
               </div>
-              <form id="profile-form" class="two-col">
-                <label>Address line 1 <input name="addressLine1" maxlength="300" /></label>
-                <label>Address line 2 <input name="addressLine2" maxlength="300" /></label>
-                <label>City <input name="city" maxlength="150" /></label>
-                <label>Postal code <input name="postalCode" maxlength="30" /></label>
-                <label>Country <input name="country" maxlength="100" /></label>
+              <form id="profile-form" class="two-col" novalidate>
+                <label class="addr-field"
+                  >Street
+                  <input
+                    name="addressLine1"
+                    maxlength="300"
+                    autocomplete="off"
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-controls="addr-suggest"
+                    aria-autocomplete="list"
+                    placeholder="10 Rue de la Paix"
+                  />
+                  <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                  <p class="field-error" id="err-addressLine1" hidden></p>
+                  <span class="hint" id="addr-hint"
+                    >Start typing your street and city — pick a suggestion for each.</span
+                  >
+                </label>
+                <label class="addr-field"
+                  >City
+                  <input
+                    name="city"
+                    maxlength="150"
+                    autocomplete="off"
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-controls="city-suggest"
+                    aria-autocomplete="list"
+                    placeholder="Paris"
+                  />
+                  <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                  <p class="field-error" id="err-city" hidden></p>
+                </label>
+                <label
+                  >Postal code
+                  <input
+                    name="postalCode"
+                    maxlength="30"
+                    autocomplete="postal-code"
+                    inputmode="text"
+                    placeholder="75001"
+                  />
+                  <p class="field-error" id="err-postalCode" hidden></p>
+                </label>
+                <label
+                  >Country
+                  <select name="country" autocomplete="country-name">
+                    <option value="">Choose…</option>
+                    <option value="France">France</option>
+                    <option value="Ireland">Ireland</option>
+                    <option value="Belgium">Belgium</option>
+                    <option value="Germany">Germany</option>
+                    <option value="Spain">Spain</option>
+                    <option value="Italy">Italy</option>
+                    <option value="Netherlands">Netherlands</option>
+                    <option value="United Kingdom">United Kingdom</option>
+                    <option value="United States">United States</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <p class="field-error" id="err-country" hidden></p>
+                </label>
                 <label>Notes <input name="notes" maxlength="2000" /></label>
                 <span class="form-actions">
                   <button type="submit" class="btn-primary">Save profile</button>
@@ -914,6 +1021,7 @@
       </section>
     </main>
     <script src="/app.js"></script>
+    <script src="/address.js"></script>
     <script src="/event.js"></script>
   </body>
 </html>

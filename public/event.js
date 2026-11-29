@@ -48,6 +48,7 @@ function wireForms() {
   document.getElementById("profile-edit-btn").addEventListener("click", onProfileEdit);
   document.getElementById("profile-cancel-btn").addEventListener("click", onProfileCancel);
   document.getElementById("wishlist-add-btn").addEventListener("click", onWishlistAddClick);
+  initAddressAssist();
 }
 
 /** Re-fetch detail + directory + own wishlist, then re-render everything. */
@@ -546,26 +547,24 @@ async function renderGiftee() {
   if (note) note.hidden = true;
 }
 
-const PROFILE_FIELDS = [
-  "recipientName",
-  "addressLine1",
-  "addressLine2",
-  "city",
-  "postalCode",
-  "country",
-  "phone",
-  "notes",
-];
+const PROFILE_FIELDS = ["addressLine1", "city", "postalCode", "country", "notes"];
 
 const PROFILE_LABELS = {
-  recipientName: "Recipient name",
-  addressLine1: "Address line 1",
-  addressLine2: "Address line 2",
+  addressLine1: "Street",
   city: "City",
   postalCode: "Postal code",
   country: "Country",
-  phone: "Phone",
   notes: "Notes",
+};
+
+// Pick-from-suggestions state: a field validates only when its current value
+// was picked from the recommendations, unless the providers returned zero
+// suggestions for both street and city (outage fallback).
+const addrPick = {
+  street: "",
+  city: "",
+  streetOffered: true,
+  cityOffered: true,
 };
 
 function storedProfile() {
@@ -581,7 +580,317 @@ function profileHasValues(p) {
 function fillProfileForm(p) {
   const form = document.getElementById("profile-form");
   for (const f of PROFILE_FIELDS) {
-    if (p[f] != null && form.elements[f]) form.elements[f].value = p[f];
+    if (p[f] == null || !form.elements[f]) continue;
+    if (f === "country") {
+      setCountryValue(form.elements[f], String(p[f]));
+      continue;
+    }
+    form.elements[f].value = p[f];
+  }
+  // Trust stored values as previously picked so reopening the form validates.
+  addrPick.street = form.elements.addressLine1 ? form.elements.addressLine1.value.trim() : "";
+  addrPick.city = form.elements.city ? form.elements.city.value.trim() : "";
+  addrPick.streetOffered = true;
+  addrPick.cityOffered = true;
+  updateAddrHints();
+  clearProfileFieldErrors();
+}
+
+/** Map legacy/stored values (FR, IE, lowercase) onto the country <select>. */
+function setCountryValue(select, stored) {
+  const v = String(stored || "").trim();
+  if (!v) {
+    select.value = "";
+    return;
+  }
+  const code = window.SantaAddress ? window.SantaAddress.normalizeCountry(v) : "";
+  const mapped = code === "FR" ? "France" : code === "IE" ? "Ireland" : null;
+  const options = Array.from(select.options).map((o) => o.value);
+  if (mapped && options.includes(mapped)) {
+    select.value = mapped;
+    return;
+  }
+  const exact = options.find((o) => o.toLowerCase() === v.toLowerCase());
+  if (exact) {
+    select.value = exact;
+    return;
+  }
+  if (code === "OTHER" && !options.includes(v)) {
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = v;
+    const other = Array.from(select.options).find((o) => o.value === "Other");
+    if (other) select.insertBefore(opt, other);
+    else select.appendChild(opt);
+    select.value = v;
+    return;
+  }
+  select.value = options.includes("Other") ? "Other" : "";
+}
+
+function setProfileFieldError(field, message) {
+  const node = document.getElementById(`err-${field}`);
+  if (!node) return;
+  SantaApp.setAlert(node, message);
+  const form = document.getElementById("profile-form");
+  const input = form?.elements[field];
+  if (input) input.setAttribute("aria-invalid", message ? "true" : "false");
+}
+
+function clearProfileFieldErrors() {
+  for (const f of ["addressLine1", "city", "postalCode", "country"]) {
+    setProfileFieldError(f, null);
+  }
+}
+
+/** Live FR/IE examples + placeholders driven by the country select. */
+function updateAddrHints() {
+  if (!window.SantaAddress) return;
+  const form = document.getElementById("profile-form");
+  const country = form?.elements.country?.value || "";
+  const ex = window.SantaAddress.examplesFor(country);
+  const street = form?.elements.addressLine1;
+  const city = form?.elements.city;
+  const postal = form?.elements.postalCode;
+  const hint = document.getElementById("addr-hint");
+  const code = window.SantaAddress.normalizeCountry(country);
+  if (street && ex.street) street.placeholder = ex.street;
+  if (city && ex.city) city.placeholder = ex.city;
+  if (postal)
+    postal.placeholder =
+      ex.postal || (code === "FR" ? "75001" : code === "IE" ? "D02 X285" : "Postal code");
+  if (hint) {
+    SantaApp.clear(hint);
+    hint.appendChild(
+      document.createTextNode(
+        code === "FR" || code === "IE" || !country
+          ? ex.hint
+          : window.SantaAddress.examplesFor("").hint,
+      ),
+    );
+  }
+}
+
+function readProfileForm() {
+  const form = document.getElementById("profile-form");
+  return {
+    addressLine1: form.elements.addressLine1?.value || "",
+    city: form.elements.city?.value || "",
+    postalCode: form.elements.postalCode?.value || "",
+    country: form.elements.country?.value || "",
+  };
+}
+
+function validateProfileForm() {
+  if (!window.SantaAddress) return {};
+  const errors = window.SantaAddress.validateAddress(readProfileForm());
+  const fallback = addrPick.streetOffered === false && addrPick.cityOffered === false;
+  if (!fallback) {
+    const form = document.getElementById("profile-form");
+    const streetVal = (form.elements.addressLine1?.value || "").trim();
+    const cityVal = (form.elements.city?.value || "").trim();
+    if (streetVal && streetVal !== addrPick.street)
+      errors.addressLine1 = "Pick a suggested street from the list.";
+    if (cityVal && cityVal !== addrPick.city) errors.city = "Pick a suggested city from the list.";
+  }
+  clearProfileFieldErrors();
+  for (const [field, msg] of Object.entries(errors)) setProfileFieldError(field, msg);
+  updateAddrFallbackNotice(fallback);
+  return errors;
+}
+
+function updateAddrFallbackNotice(fallback) {
+  const hint = document.getElementById("addr-hint");
+  if (!hint || !window.SantaAddress) return;
+  const form = document.getElementById("profile-form");
+  const country = form?.elements.country?.value || "";
+  if (!fallback) {
+    updateAddrHints();
+    return;
+  }
+  void country;
+  SantaApp.clear(hint);
+  hint.appendChild(
+    document.createTextNode("Suggestions unavailable — you can save a typed address."),
+  );
+}
+
+function initAddressAssist() {
+  const form = document.getElementById("profile-form");
+  if (!form || !window.SantaAddress) return;
+  const street = form.elements.addressLine1;
+  const city = form.elements.city;
+  const country = form.elements.country;
+  const postal = form.elements.postalCode;
+  const streetBox = document.getElementById("addr-suggest");
+  const cityBox = document.getElementById("city-suggest");
+  if (!street || !streetBox || !city || !cityBox) return;
+
+  updateAddrHints();
+  attachAutocomplete({
+    input: street,
+    box: streetBox,
+    field: "addressLine1",
+    pickKey: "street",
+    offeredKey: "streetOffered",
+    requireKey: "street",
+    focusNext: () => city?.focus?.(),
+  });
+  attachAutocomplete({
+    input: city,
+    box: cityBox,
+    field: "city",
+    pickKey: "city",
+    offeredKey: "cityOffered",
+    requireKey: "city",
+    focusNext: () => form.elements.postalCode?.focus?.(),
+  });
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest?.(".addr-field")) {
+      streetBox.hidden = true;
+      cityBox.hidden = true;
+    }
+  });
+  country?.addEventListener("change", () => {
+    updateAddrHints();
+    addrPick.street = "";
+    addrPick.city = "";
+    addrPick.streetOffered = true;
+    addrPick.cityOffered = true;
+    validateProfileForm();
+  });
+  postal?.addEventListener("input", () => setProfileFieldError("postalCode", null));
+  country?.addEventListener("input", () => setProfileFieldError("country", null));
+
+  function attachAutocomplete({ input, box, field, pickKey, offeredKey, requireKey, focusNext }) {
+    let current = [];
+    let activeIndex = -1;
+    const debounced = window.SantaAddress.debounce(onType, 250);
+    input.addEventListener("input", () => {
+      if (input.value.trim() !== addrPick[pickKey]) addrPick[pickKey] = "";
+      setProfileFieldError(field, null);
+      addrPick[offeredKey] = true;
+      debounced();
+    });
+    input.addEventListener("keydown", (ev) => onKey(ev));
+    input.addEventListener("blur", () => {
+      window.setTimeout(() => {
+        box.hidden = true;
+      }, 150);
+    });
+
+    async function onType() {
+      const q = input.value;
+      if (q.trim().length < 3) {
+        box.hidden = true;
+        return;
+      }
+      // Street suggestions are scoped to the entered city; an empty city
+      // searches the whole country. City suggestions stay country-wide.
+      const scope = field === "addressLine1" ? { city: city?.value || "" } : {};
+      const items = await window.SantaAddress.suggest(q, country?.value || "", 5, scope);
+      addrPick[offeredKey] = items.length > 0;
+      render(items);
+    }
+
+    function render(items) {
+      // Prefer suggestions that actually carry the field being filled (a
+      // city-level match must not offer its name as a street); fall back to
+      // the full list when none qualify.
+      const qualified = (items || []).filter((s) => s[requireKey]);
+      current = qualified.length > 0 ? qualified : items || [];
+      activeIndex = -1;
+      SantaApp.clear(box);
+      if (current.length === 0) {
+        box.hidden = true;
+        validateProfileForm();
+        return;
+      }
+      const prefix = field === "city" ? "city" : "addr";
+      current.forEach((s, i) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.id = `${prefix}-opt-${i}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.tabIndex = -1;
+        const main = document.createElement("span");
+        main.textContent = s.label;
+        btn.appendChild(main);
+        if (s.source) {
+          const meta = document.createElement("span");
+          meta.className = "addr-meta";
+          meta.textContent =
+            s.source === "ban" ? "BAN \u00b7 France" : "Photon \u00b7 OpenStreetMap";
+          btn.appendChild(meta);
+        }
+        btn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          applySuggestion(s);
+        });
+        li.appendChild(btn);
+        box.appendChild(li);
+      });
+      box.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    }
+
+    function applySuggestion(s) {
+      if (field === "addressLine1") {
+        street.value = s.street || s.label;
+        addrPick.street = street.value.trim();
+        if (s.city) {
+          city.value = s.city;
+          addrPick.city = s.city.trim();
+        }
+      } else {
+        const pickStreet = s.street && !street.value.trim() ? s.street : null;
+        if (pickStreet) {
+          street.value = pickStreet;
+          addrPick.street = pickStreet.trim();
+        }
+        city.value = s.city || s.label;
+        addrPick.city = city.value.trim();
+      }
+      if (s.postalCode && postal) postal.value = s.postalCode;
+      if (s.country && country) {
+        setCountryValue(country, s.country);
+        updateAddrHints();
+      }
+      box.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      validateProfileForm();
+      // A newly picked city re-scopes an open street list to that city.
+      if (field === "city" && street.value.trim().length >= 3 && !streetBox.hidden) {
+        street.dispatchEvent(new Event("input"));
+      }
+      focusNext();
+    }
+
+    function onKey(ev) {
+      if (box.hidden || current.length === 0) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        activeIndex =
+          ev.key === "ArrowDown"
+            ? (activeIndex + 1) % current.length
+            : (activeIndex - 1 + current.length) % current.length;
+        const btns = Array.from(box.querySelectorAll("button"));
+        btns.forEach((b, i) => {
+          b.classList.toggle("active", i === activeIndex);
+          b.closest("li")?.setAttribute("aria-selected", i === activeIndex ? "true" : "false");
+        });
+        const prefix = field === "city" ? "city" : "addr";
+        if (activeIndex >= 0)
+          input.setAttribute("aria-activedescendant", `${prefix}-opt-${activeIndex}`);
+        else input.removeAttribute("aria-activedescendant");
+      } else if (ev.key === "Enter" && activeIndex >= 0) {
+        ev.preventDefault();
+        applySuggestion(current[activeIndex]);
+      } else if (ev.key === "Escape") {
+        box.hidden = true;
+      }
+    }
   }
 }
 
@@ -626,6 +935,7 @@ function onProfileCancel() {
   if (p) fillProfileForm(p);
   state.profileEditing = false;
   SantaApp.setAlert(document.getElementById("profile-error"), null);
+  clearProfileFieldErrors();
   renderProfile();
 }
 
@@ -634,6 +944,12 @@ async function onProfileSave(ev) {
   const form = ev.target;
   const err = document.getElementById("profile-error");
   const status = document.getElementById("profile-status");
+  const fieldErrors = validateProfileForm();
+  if (Object.keys(fieldErrors).length > 0) {
+    SantaApp.setAlert(err, "Please fix the highlighted address fields.");
+    SantaApp.setAlert(status, null);
+    return;
+  }
   const payload = {};
   for (const f of PROFILE_FIELDS) {
     const input = form.elements[f];
@@ -644,7 +960,12 @@ async function onProfileSave(ev) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    // 422: keep typed values, show inline error.
+    // 422: keep typed values, surface per-field details when present.
+    const details = res.data?.details;
+    if (details && typeof details === "object") {
+      clearProfileFieldErrors();
+      for (const [field, msg] of Object.entries(details)) setProfileFieldError(field, msg);
+    }
     SantaApp.setAlert(err, SantaApp.errorMessage(SantaApp.apiError(res)));
     SantaApp.setAlert(status, null);
     return;
@@ -911,7 +1232,6 @@ function renderDirectory() {
     ship.appendChild(SantaApp.el("span", "Shipping profile", { class: "dir-section-label" }));
     const addrParts = [
       p.addressLine1,
-      p.addressLine2,
       [p.postalCode, p.city].filter(Boolean).join(" "),
       p.country,
     ].filter(Boolean);
