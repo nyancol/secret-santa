@@ -162,10 +162,9 @@ export function registerChristmasRoutes(app: FastifyInstance, deps: ChristmasRou
       reply.header("Content-Type", contentType);
       reply.header("Content-Length", size);
       reply.header("Accept-Ranges", "bytes");
-      // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
-      // False positive: binary audio bytes with an explicit audio/* Content-Type;
-      // the path is server-resolved from an allowlisted scan, never user input.
-      return reply.send(createReadStream(resolved.filePath));
+      // Binary audio bytes with an explicit audio/* Content-Type; the path is
+      // server-resolved from an allowlisted scan, never user input.
+      return reply.send(createReadStream(resolved.filePath)); // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
     }
     const start = Number(match[1]);
     const rawEnd = match[2] === "" ? size - 1 : Number(match[2]);
@@ -180,10 +179,9 @@ export function registerChristmasRoutes(app: FastifyInstance, deps: ChristmasRou
     reply.header("Content-Length", to - from + 1);
     reply.header("Accept-Ranges", "bytes");
     reply.header("Content-Range", `bytes ${from}-${to}/${size}`);
-    // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
-    // False positive: binary audio bytes with an explicit audio/* Content-Type;
-    // the path is server-resolved from an allowlisted scan, never user input.
-    return reply.send(createReadStream(resolved.filePath, { start: from, end: to }));
+    // Binary audio bytes with an explicit audio/* Content-Type; the path is
+    // server-resolved from an allowlisted scan, never user input.
+    return reply.send(createReadStream(resolved.filePath, { start: from, end: to })); // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
   }
 
   app.get("/api/v1/playlist/stream/:id", async (req, reply) =>
