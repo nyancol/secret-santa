@@ -829,11 +829,9 @@ body.metal .santa-wiii {
 .satan-horns {
   display: block;
   position: absolute;
-  top: -24%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 74%;
-  height: auto;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
