@@ -6,7 +6,7 @@ See proposal.md (Why). Current state shaping the approach:
 
 - Backend: Fastify 5 + TypeScript, static UI served from `public/` via `@fastify/static` (no bundler). Session gate in `src/app.ts` already forces 401 `{ error: "unauthorized" }` on all `/api/v1/*` — the playlist endpoints inherit it for free.
 - Existing `public/sounds/` holds short SFX (`wiii-*.m4a`); full Christmas songs live outside the repo in the operator-managed host dir `~/Documents/santa-data/playlist` (prod machine), split into `normal/` and `metal/` subdirectories.
-- CSP (`src/security.ts`) keeps `fontSrc 'self' data:` and no CDN — the hardcore Nosifer/Overpass fonts must be self-hosted under `public/fonts/` like Gelasio/Lato, or fall back to system stacks with a CSS drip effect until the binaries land.
+- CSP (`src/security.ts`) keeps `fontSrc 'self' data:` and no CDN — the hardcore 'You Murderer'/Overpass fonts must be self-hosted under `public/fonts/` like Gelasio/Lato, or fall back to system stacks with a CSS drip effect until the binaries land.
 - Telemetry: OTEL SDK + OTLP/HTTP, dark when endpoint unset; drop `/api/health` spans; low-cardinality views.
 
 ## Goals / Non-Goals
@@ -45,7 +45,7 @@ New `src/christmas/` module with `routes.ts` registered like the other domain mo
 
 - Toggle button in `.site-header` (next to session controls), `aria-pressed`, `aria-label`, 🔊/🔇 text swap. Autoplay: attempt `play()` on load; browsers block it pre-gesture, so the first user interaction anywhere resumes — standard pattern, no hack.
 - Long-press: `pointerdown` starts a ~2 s timer (with a progress ring), `pointerup` before expiry = mute toggle; expiry = metal mode on. Metal state in `localStorage` (`santa-metal`), mute in `localStorage` (`santa-muted`).
-- Hardcore theme: `body.metal` class overriding `:root` tokens with the Stitch `metal-satanic` system (source screens below): background `#0B0909`, surface `#161311`, surface-container `#221F1D`, primary/blood-red `#B91C1C`, crimson-glow `#DC2626`, dried-blood `#7F1D1D`, on-background `#E9E1DD`. Display face Nosifer + body Overpass, both self-hosted via `@font-face` (`public/fonts/nosifer-400.woff2`, `overpass-400/700.woff2` expected; system fallback + `text-shadow` drip until they land — never a CDN, CSP `fontSrc 'self' data:`). Horned Santa logo (current `santa.png` artwork with two horns added, shipped as a derived asset, e.g. `public/satan.png`) with the wordmark swapped to `Secret Satan` (both FR/EN bundles); inverted-pentagram sigil ⛧ (U+26E7) as inline SVG in `public/ui-visuals/` style.
+- Hardcore theme: `body.metal` class overriding `:root` tokens with the Stitch `metal-satanic` system (source screens below): background `#0B0909`, surface `#161311`, surface-container `#221F1D`, primary/blood-red `#B91C1C`, crimson-glow `#DC2626`, dried-blood `#7F1D1D`, on-background `#E9E1DD`. Display face 'You Murderer' — deliberate owner override of the mockups' Nosifer — plus Overpass body, both self-hosted via `@font-face` (`public/fonts/youmurderer-400.woff2`, `overpass-400/700.woff2` expected; system fallback + `text-shadow` drip until they land — never a CDN, CSP `fontSrc 'self' data:`). Horned Santa logo (current `santa.png` artwork with two horns added, shipped as a derived asset, e.g. `public/satan.png`) with the wordmark swapped to `Secret Satan` (both FR/EN bundles); inverted-pentagram sigil ⛧ (U+26E7) as inline SVG in `public/ui-visuals/` style.
 - Alternative considered: separate `metal.css` stylesheet swap. Rejected: a single `body.metal` override block in `styles.css` keeps token overrides reviewable in one place.
 
 ### 4. Required-assets manifest (operator checklist)
@@ -56,7 +56,7 @@ Tracks currently provided by the operator in `~/Documents/santa-data/playlist` (
 | ---- | ---- |
 | `normal/carol_of_the_bells.mp3` | Standard version (operator-provided) |
 | `metal/carol_of_the_bells.mp3` | Same-basename metal counterpart for metal mode |
-| `nosifer-400.woff2`, `overpass-400.woff2`, `overpass-700.woff2` (→ `public/fonts/`) | Nosifer display + Overpass body faces for the hardcore theme (NOT in playlist dir; ship with code like Gelasio/Lato once licensed — until then CSS fallback) |
+| `youmurderer-400.woff2`, `overpass-400.woff2`, `overpass-700.woff2` (→ `public/fonts/`) | 'You Murderer' display (owner override of mockup Nosifer) + Overpass body for the hardcore theme (NOT in playlist dir; ship with code like Gelasio/Lato once licensed — until then CSS fallback) |
 
 Counterparts pair 1:1 by basename across the two subdirectories. A normal track without a `metal/` counterpart plays normal-only (long-press no-op for that track).
 
@@ -79,7 +79,7 @@ Alternate design system: `metal-satanic` (`design-systems/metal-satanic/tailwind
 - [Host dir missing on a fresh deploy] → Mitigation: endpoint returns `{ tracks: [] }`, UI hides toggle; compose documents the mount; health check unaffected.
 - [Large FLAC/WAV files streamed over slow links] → Mitigation: Range support lets the browser buffer progressively; operator guidance favors `.mp3`/`.m4a`/`.opus`.
 - [Long-press vs. accessibility] → Mitigation: keyboard-accessible alternative (e.g. `M` key or menu item) triggers metal mode; timer announced via `aria-live`.
-- [Font licensing for Nosifer/Overpass faces] → Mitigation: binaries ship only when licensed; CSS `text-shadow` drip fallback keeps the theme recognizable.
+- [Font licensing for 'You Murderer'/Overpass faces] → Mitigation: binaries ship only when licensed; CSS `text-shadow` drip fallback keeps the theme recognizable.
 
 ## Migration Plan
 
