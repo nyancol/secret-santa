@@ -865,6 +865,15 @@ body.metal {
   --outline-variant: #5b403d;
   --font-display: "You Murderer", "Gelasio", georgia, "Times New Roman", serif;
   --font-body: "Overpass", "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Page-scoped tokens (index.html / event.html inline :root blocks). */
+  --bg: #0b0909;
+  --text: #e9e1dd;
+  --muted: #e4beb9;
+  --gold: #5b403d;
+  --error: #ffb3ad;
+  --error-container: #930013;
+  --on-error-container: #ffdad7;
+  --success-container: #410002;
 }
 
 body.metal h1,
