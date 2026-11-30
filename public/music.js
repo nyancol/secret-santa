@@ -18,7 +18,7 @@
     muted: false,
     metal: false,
     pressTimer: null,
-    pressStart: 0,
+    failStreak: 0,
   };
 
   function t(key, fallback) {
@@ -77,19 +77,26 @@
   function refreshToggle() {
     const btn = document.getElementById("music-toggle");
     if (!btn) return;
-    const label = state.metal
-      ? t("music.metalOn", "Metal mode on — activate to return to normal")
-      : state.muted
-        ? t("music.muted", "Christmas music muted — activate to unmute")
-        : t("music.playing", "Christmas music on — activate to mute");
-    btn.textContent = state.metal ? "🤘" : state.muted ? "🔇" : "🔊";
+    let label;
+    let icon;
+    if (state.metal) {
+      label = t("music.metalOn", "Metal mode on — activate to return to normal");
+      icon = "🤘";
+    } else if (state.muted) {
+      label = t("music.muted", "Christmas music muted — activate to unmute");
+      icon = "🔇";
+    } else {
+      label = t("music.playing", "Christmas music on — activate to mute");
+      icon = "🔊";
+    }
+    btn.textContent = icon;
     btn.setAttribute("aria-label", label);
-    btn.setAttribute("aria-pressed", state.metal ? "true" : "false");
+    btn.setAttribute("aria-pressed", state.metal || state.muted ? "true" : "false");
   }
 
   function applyTheme() {
     document.body.classList.toggle("metal", state.metal);
-    document.querySelectorAll(".site-header nav a").forEach((a) => {
+    document.querySelectorAll('.site-header nav [data-i18n="brand"]').forEach((a) => {
       if (state.metal) {
         if (!a.dataset.brandNormal) a.dataset.brandNormal = a.textContent || "";
         a.textContent = BRAND_SATAN;
@@ -177,7 +184,6 @@
 
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      state.pressStart = Date.now();
       btn.classList.add("holding");
       state.pressTimer = window.setTimeout(() => {
         state.pressTimer = null;
@@ -238,12 +244,20 @@
       state.index = (state.index + 1) % state.tracks.length;
       playCurrent(0);
     });
+    state.audio.addEventListener("playing", () => {
+      state.failStreak = 0;
+    });
     state.audio.addEventListener("error", () => {
-      // Skip dead files instead of stalling the playlist.
-      if (state.tracks.length > 1) {
-        state.index = (state.index + 1) % state.tracks.length;
-        playCurrent(0);
+      // Skip dead files, but stop after a full cycle of failures instead of
+      // looping forever (e.g. files removed after the playlist was scanned).
+      state.failStreak += 1;
+      if (state.failStreak >= state.tracks.length) {
+        state.failStreak = 0;
+        announce(t("music.status.failed", "Music unavailable — playback stopped"));
+        return;
       }
+      state.index = (state.index + 1) % state.tracks.length;
+      playCurrent(0);
     });
 
     buildToggle();
@@ -260,6 +274,7 @@
     window.addEventListener("pointerdown", resume, { once: true });
     window.addEventListener("keydown", resume, { once: true });
     document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || "";
       if ((e.key === "m" || e.key === "M") && tag !== "INPUT" && tag !== "TEXTAREA") {
         setMetal(!state.metal);

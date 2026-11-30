@@ -27,7 +27,7 @@ See proposal.md (Why). Current state shaping the approach:
 
 ### 1. Endpoints: `GET /api/v1/playlist` + `GET /api/v1/playlist/stream/:id`
 
-New `src/christmas/` module with `routes.ts` registered like the other domain modules. `PLAYLIST_DIR` env (default `/data/playlist`) resolved once at startup; per-request directory read (or ≤30 s TTL cache — TBD at implementation) so operator file drops need no restart.
+New `src/christmas/` module with `routes.ts` registered like the other domain modules. `PLAYLIST_DIR` env (default `/data/playlist`, falling back to `PLAYLIST_HOST_DIR` for non-compose runs) resolved once at startup; per-request directory read (or ≤30 s TTL cache — TBD at implementation) so operator file drops need no restart.
 
 - Listing returns `{ tracks: [{ id, title, streamUrl, metalStreamUrl? }] }`; `title` derived from filename (strip extension, `_-` → spaces); entries pair `normal/<name>.<ext>` with `metal/<name>.<ext>` by basename (unpaired metal files are not listed).
 - Stream handler maps `id` → filename via an in-memory allowlist built from the directory scan (never trusts raw paths), sets `Content-Type` from extension, supports `Range` → 206, `Accept-Ranges: bytes`. Unknown id → 404 `not_found`; malformed id → 422 `validation_error`; unreadable file → 500 `internal_error`.

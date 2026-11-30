@@ -105,6 +105,35 @@ describe("GET /api/v1/playlist", () => {
   });
 });
 
+describe("playlist dir resolution", () => {
+  it("falls back to PLAYLIST_HOST_DIR when PLAYLIST_DIR is unset", async () => {
+    const dir = makePlaylist([{ sub: "normal", name: "song.mp3" }]);
+    const env = { ...process.env } as NodeJS.ProcessEnv;
+    delete env.PLAYLIST_DIR;
+    const config = loadConfig({
+      ...env,
+      NODE_ENV: "test",
+      PORT: "32403",
+      APP_ORIGIN: "http://localhost:32403",
+      DATABASE_PATH: ":memory:",
+      SESSION_SECRET: "test-only-secret-32-chars-minimum!!",
+      DEV_LOGIN: "true",
+      PLAYLIST_HOST_DIR: dir,
+    });
+    expect(config.playlistDir).toBe(dir);
+    const { app } = await buildApp({ config, skipOidcDiscovery: true });
+    try {
+      const cookie = await loginAs(app, "alice");
+      const res = await app.inject({ method: "GET", url: "/api/v1/playlist", headers: { cookie } });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().tracks).toHaveLength(1);
+    } finally {
+      await app.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("GET /api/v1/playlist/stream/:id", () => {
   it("streams full bytes with Accept-Ranges", async () => {
     const content = "AUDIO".repeat(500);
@@ -174,6 +203,44 @@ describe("GET /api/v1/playlist/stream/:id", () => {
         headers: { cookie },
       });
       expect(unpairedMetal.statusCode).toBe(404);
+    } finally {
+      await app.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("422 for malformed ids, router-level reject for over-long ids, 500 for non-directory", async () => {
+    const dir = makePlaylist([{ sub: "normal", name: "song.mp3" }]);
+    const notADir = join(dir, "normal", "song.mp3");
+    const { app } = await buildApp({
+      config: testConfig({ DEV_LOGIN: "true", PLAYLIST_DIR: notADir }),
+      skipOidcDiscovery: true,
+    });
+    try {
+      const cookie = await loginAs(app, "alice");
+      // Short but malformed (space) reaches the handler: 422.
+      const bad = await app.inject({
+        method: "GET",
+        url: "/api/v1/playlist/stream/a%20b",
+        headers: { cookie },
+      });
+      expect(bad.statusCode).toBe(422);
+      expect(bad.json()).toEqual({ error: "validation_error" });
+      // Over-long segments never reach the handler (Fastify maxParamLength):
+      // secure router-level reject, never audio bytes.
+      const long = await app.inject({
+        method: "GET",
+        url: `/api/v1/playlist/stream/${"a".repeat(200)}`,
+        headers: { cookie },
+      });
+      expect([404, 414]).toContain(long.statusCode);
+      const broken = await app.inject({
+        method: "GET",
+        url: "/api/v1/playlist",
+        headers: { cookie },
+      });
+      expect(broken.statusCode).toBe(500);
+      expect(broken.json()).toEqual({ error: "internal_error" });
     } finally {
       await app.close();
       rmSync(dir, { recursive: true, force: true });

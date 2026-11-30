@@ -60,7 +60,7 @@ The system SHALL stream individual tracks at `GET /api/v1/playlist/stream/:id` w
 
 ### Requirement: Playlist directory contract
 
-Playable tracks SHALL be read at runtime from the `normal/` (standard Christmas playlist) and `metal/` (same-basename metal counterparts) subdirectories of a single directory configured by `PLAYLIST_DIR` (default `/data/playlist`), mounted from the prod host path `~/Documents/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed.
+Playable tracks SHALL be read at runtime from the `normal/` (standard Christmas playlist) and `metal/` (same-basename metal counterparts) subdirectories of a single directory: `PLAYLIST_DIR` when set (default `/data/playlist`), otherwise `PLAYLIST_HOST_DIR` (dev/preprod checkouts running outside compose), mounted from the prod host path `~/Documents/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed.
 
 #### Scenario: Operator adds a song
 

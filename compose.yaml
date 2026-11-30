@@ -61,7 +61,7 @@ services:
       PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"
     volumes:
       - secret-santa-data:/data
-      - ${PLAYLIST_HOST_DIR:-./empty-playlist}:/data/playlist:ro
+      - ${PLAYLIST_HOST_DIR:-./empty-playlist}:${PLAYLIST_DIR:-/data/playlist}:ro
     networks:
       - default
       - caddy

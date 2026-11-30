@@ -15,7 +15,7 @@ const CONTENT_TYPES = new Map<string, string>([
 ]);
 
 /** Stream ids are server-generated slugs; anything else is rejected as 422. */
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 
 // Low-cardinality counters (no track names, no user ids). When no OTLP
 // endpoint is configured the SDK is dark and these are no-ops.
@@ -54,21 +54,32 @@ async function readDirSafe(dir: string): Promise<string[]> {
   try {
     const names = await fs.readdir(dir);
     return names.filter((n) => CONTENT_TYPES.has(path.extname(n).toLowerCase()));
-  } catch {
-    return [];
+  } catch (err) {
+    // Only a genuinely missing directory reads as "empty playlist".
+    // Anything else (EACCES, ENOTDIR, …) is a misconfiguration: surface it
+    // as a 500 via the callers instead of hiding the toggle with no signal.
+    if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return [];
+    throw err;
   }
 }
 
 /** Scan PLAYLIST_DIR/{normal,metal}; pair metal counterparts by exact filename. */
 export async function scanPlaylist(playlistDir: string): Promise<TrackEntry[]> {
-  const normal = await readDirSafe(path.join(playlistDir, "normal"));
-  const metal = new Set(await readDirSafe(path.join(playlistDir, "metal")));
+  const [normal, metalFiles] = await Promise.all([
+    readDirSafe(path.join(playlistDir, "normal")),
+    readDirSafe(path.join(playlistDir, "metal")),
+  ]);
+  const metal = new Set(metalFiles);
   const seen = new Set<string>();
   const tracks: TrackEntry[] = [];
   for (const file of normal.sort()) {
     const stem = path.basename(file, path.extname(file));
-    let id = slugify(stem);
-    for (let i = 2; seen.has(id); i += 1) id = `${slugify(stem)}-${i}`;
+    // Leave room for the -N dedup suffix inside the id budget, which must
+    // stay within Fastify's default maxParamLength (100) so every listed
+    // id actually routes to the stream endpoints.
+    const base = slugify(stem).slice(0, 92);
+    let id = base;
+    for (let i = 2; seen.has(id); i += 1) id = `${base}-${i}`.slice(0, 100);
     seen.add(id);
     tracks.push({
       id,
@@ -80,8 +91,10 @@ export async function scanPlaylist(playlistDir: string): Promise<TrackEntry[]> {
   return tracks;
 }
 
+const STREAM_BASE = "/api/v1/playlist/stream";
+
 function streamUrl(id: string, metal: boolean): string {
-  return metal ? `/api/v1/playlist/stream/${id}/metal` : `/api/v1/playlist/stream/${id}`;
+  return metal ? `${STREAM_BASE}/${id}/metal` : `${STREAM_BASE}/${id}`;
 }
 
 async function resolveFile(
@@ -127,7 +140,7 @@ export function registerChristmasRoutes(app: FastifyInstance, deps: ChristmasRou
   ): Promise<unknown> {
     const id = req.params?.id ?? "";
     const variant = metal ? "metal" : "normal";
-    if (typeof id !== "string" || !ID_PATTERN.test(id)) {
+    if (!ID_PATTERN.test(id)) {
       streamStarts.add(1, { variant, outcome: "validation_error" });
       return reply.code(422).send({ error: "validation_error" });
     }
@@ -184,10 +197,10 @@ export function registerChristmasRoutes(app: FastifyInstance, deps: ChristmasRou
     return reply.send(createReadStream(resolved.filePath, { start: from, end: to })); // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
   }
 
-  app.get("/api/v1/playlist/stream/:id", async (req, reply) =>
+  app.get(`${STREAM_BASE}/:id`, async (req, reply) =>
     streamHandler(req as FastifyRequest<{ Params: { id: string } }>, reply, false),
   );
-  app.get("/api/v1/playlist/stream/:id/metal", async (req, reply) =>
+  app.get(`${STREAM_BASE}/:id/metal`, async (req, reply) =>
     streamHandler(req as FastifyRequest<{ Params: { id: string } }>, reply, true),
   );
 }
