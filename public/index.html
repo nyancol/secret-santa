@@ -72,6 +72,29 @@
       .events-head h1 { color: var(--primary); margin: 0; }
       .events-title { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
       .events-logo { display: block; width: 64px; max-width: 20vw; height: auto; flex: none; }
+      /* Santa "wiiii" easter egg: unstyled button keeps the logo layout
+         identical; the spin runs on the button itself. */
+      .santa-wiii {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .santa-wiii img { display: block; width: 100%; height: auto; }
+      .santa-wiii:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+        border-radius: 12px;
+      }
+      @keyframes santa-wiiii-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      .santa-wiii.spin { animation: santa-wiiii-spin 0.55s ease-in-out; }
+      @media (prefers-reduced-motion: reduce) {
+        .santa-wiii.spin { animation: none; }
+      }
       .badge {
         display: inline-block;
         border: 1px solid var(--outline);
@@ -213,7 +236,9 @@
     </header>
     <main>
       <section id="login-prompt" class="login-hero" hidden aria-labelledby="login-heading">
-        <img class="brand-logo" src="/santa.png" alt="Secret Santa logo" width="180" height="161" />
+        <button type="button" class="brand-logo santa-wiii" data-i18n-aria="santa.wiii" aria-label="Santa says wiiii — click for a spin">
+          <img src="/santa.png" alt="" aria-hidden="true" width="180" height="161" />
+        </button>
         <h1 id="login-heading" data-i18n="login.title">Secret Santa</h1>
         <p class="tagline" data-i18n="login.tagline">Please log in to see your events.</p>
         <div class="login-doodles" aria-hidden="true">
@@ -227,7 +252,9 @@
       <section id="events-section" hidden aria-labelledby="events-heading">
         <div class="events-head">
           <span class="events-title">
-            <img class="events-logo" src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
+            <button type="button" class="events-logo santa-wiii" data-i18n-aria="santa.wiii" aria-label="Santa says wiiii — click for a spin">
+              <img src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
+            </button>
             <h1 id="events-heading" data-i18n="events.heading">My events</h1>
           </span>
         </div>
@@ -294,6 +321,7 @@
     <script src="/i18n.js"></script>
     <script src="/app.js"></script>
     <script src="/feedback.js"></script>
+    <script src="/wiii.js"></script>
     <script src="/index.js"></script>
   </body>
 </html>
