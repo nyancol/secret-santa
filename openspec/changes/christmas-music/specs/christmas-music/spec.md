@@ -106,12 +106,12 @@ Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal 
 
 ### Requirement: Hardcore Secret Satan theme
 
-While metal mode is active, the UI SHALL render the hardcore variant: display font in red with a bleeding effect (e.g. self-hosted "You Murderer"-style face — never a CDN, per the CSP `fontSrc 'self' data:` constraint), the logo text changed to "Secret Satan", an all-black background with an inverted pentagram motif, with all existing controls remaining functional.
+While metal mode is active, the UI SHALL render the hardcore variant: display font in red with a bleeding effect (e.g. self-hosted "You Murderer"-style face — never a CDN, per the CSP `fontSrc 'self' data:` constraint), the logo as the current Santa artwork (`santa.png`) with two horns added and the wordmark reading "Secret Satan", an all-black background with an inverted pentagram motif, with all existing controls remaining functional.
 
 #### Scenario: Hardcore rendering
 
 - **WHEN** metal mode is active
-- **THEN** the page background is black, headings use the red bleeding display font, the logo reads "Secret Satan", and an inverted pentagram is shown.
+- **THEN** the page background is black, headings use the red bleeding display font, the logo shows the horned Santa artwork with the wordmark "Secret Satan", and an inverted pentagram is shown.
 
 #### Scenario: Leaving metal mode
 

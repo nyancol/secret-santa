@@ -45,7 +45,7 @@ New `src/christmas/` module with `routes.ts` registered like the other domain mo
 
 - Toggle button in `.site-header` (next to session controls), `aria-pressed`, `aria-label`, 🔊/🔇 text swap. Autoplay: attempt `play()` on load; browsers block it pre-gesture, so the first user interaction anywhere resumes — standard pattern, no hack.
 - Long-press: `pointerdown` starts a ~2 s timer (with a progress ring), `pointerup` before expiry = mute toggle; expiry = metal mode on. Metal state in `localStorage` (`santa-metal`), mute in `localStorage` (`santa-muted`).
-- Hardcore theme: `body.metal` class overriding `:root` tokens (black bg, red headings), self-hosted bleeding display face via `@font-face` (`public/fonts/youmurderer.woff2` expected; system fallback + `text-shadow` drip until it lands), logo text swap via i18n-aware JS (`Secret Satan` in both FR/EN bundles), inverted pentagram as inline SVG in `public/ui-visuals/` style.
+- Hardcore theme: `body.metal` class overriding `:root` tokens (black bg, red headings), self-hosted bleeding display face via `@font-face` (`public/fonts/youmurderer.woff2` expected; system fallback + `text-shadow` drip until it lands), horned Santa logo (current `santa.png` artwork with two horns added, shipped as a derived asset, e.g. `public/satan.png`) with the wordmark swapped to `Secret Satan` (both FR/EN bundles), inverted pentagram as inline SVG in `public/ui-visuals/` style.
 - Alternative considered: separate `metal.css` stylesheet swap. Rejected: a single `body.metal` override block in `styles.css` keeps token overrides reviewable in one place.
 
 ### 4. Required-assets manifest (operator checklist)

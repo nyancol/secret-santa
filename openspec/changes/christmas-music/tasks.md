@@ -13,7 +13,7 @@
 
 ## 3. Hardcore Secret Satan theme
 
-- [ ] 3.1 Add the `body.metal` theme override block in `public/styles.css` (black background, red bleeding display face with `@font-face` stub under `public/fonts/` + `text-shadow` fallback, inverted pentagram motif, "Secret Satan" logo swap in FR/EN) and verify visually in both languages plus `mise run check`.
+- [ ] 3.1 Add the `body.metal` theme override block in `public/styles.css` (black background, red bleeding display face with `@font-face` stub under `public/fonts/` + `text-shadow` fallback, inverted pentagram motif, horned Santa logo asset with "Secret Satan" wordmark in FR/EN) and verify visually in both languages plus `mise run check`.
 - [ ] 3.2 Verify exiting metal mode fully restores DESIGN.md Deep Evergreen tokens with no leftover overrides, and all existing controls remain functional in both themes.
 
 ## 4. Deploy contract and docs
