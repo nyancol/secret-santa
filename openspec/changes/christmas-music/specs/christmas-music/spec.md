@@ -106,12 +106,12 @@ Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal 
 
 ### Requirement: Hardcore Secret Satan theme
 
-While metal mode is active, the UI SHALL render the hardcore variant: display font in red with a bleeding effect (e.g. self-hosted "You Murderer"-style face — never a CDN, per the CSP `fontSrc 'self' data:` constraint), the logo as the current Santa artwork (`santa.png`) with two horns added and the wordmark reading "Secret Satan", an all-black background with an inverted pentagram motif, with all existing controls remaining functional.
+While metal mode is active, the UI SHALL render the hardcore variant defined by the Stitch `metal-satanic` mockups: background `#0B0909`, surface `#161311`, blood-red `#B91C1C` with crimson `#DC2626` accents, Nosifer display face (self-hosted under `public/fonts/`, never a CDN per CSP) with Overpass body, horned-Santa logo with "Secret Satan" wordmark, and inverted-pentagram sigil (⛧), with all existing controls remaining functional.
 
 #### Scenario: Hardcore rendering
 
 - **WHEN** metal mode is active
-- **THEN** the page background is black, headings use the red bleeding display font, the logo shows the horned Santa artwork with the wordmark "Secret Satan", and an inverted pentagram is shown.
+- **THEN** the page background is `#0B0909`, headings use the Nosifer display face in blood-red `#B91C1C`, the logo shows the horned Santa artwork with the wordmark "Secret Satan", and the inverted-pentagram sigil (⛧) is shown.
 
 #### Scenario: Leaving metal mode
 
