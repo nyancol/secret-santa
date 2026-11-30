@@ -42,6 +42,33 @@
     local("Lato Bold"),
     url("fonts/lato-700.woff2") format("woff2");
 }
+@font-face {
+  font-family: "You Murderer";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("You Murderer"),
+    url("fonts/youmurderer-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("Overpass"),
+    url("fonts/overpass-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local("Overpass Bold"),
+    url("fonts/overpass-700.woff2") format("woff2");
+}
 
 :root {
   --background: #faf6e9;
@@ -762,4 +789,89 @@ dd {
   .anchor-nav a {
     flex: none;
   }
+}
+
+/* ---- Christmas music toggle + hardcore metal theme (Secret Satan) ---- */
+#music-toggle {
+  align-self: center;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0.3rem 0.45rem;
+  color: var(--on-primary);
+  transition: transform 0.12s ease-out;
+}
+
+#music-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+#music-toggle.holding {
+  transform: scale(1.2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+body.metal .santa-wiii {
+  position: relative;
+}
+
+.satan-horns {
+  display: block;
+  position: absolute;
+  top: -24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 74%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* Hardcore theme tokens (Stitch metal-satanic system, You Murderer display). */
+body.metal {
+  --background: #0b0909;
+  --surface: #161311;
+  --surface-container-low: #1e1b19;
+  --surface-container: #221f1d;
+  --surface-container-high: #2d2927;
+  --primary: #b91c1c;
+  --on-primary: #ffffff;
+  --primary-container: #410002;
+  --on-primary-container: #ffb4ab;
+  --secondary: #7f1d1d;
+  --on-secondary: #ffffff;
+  --secondary-container: #2b1613;
+  --on-secondary-container: #e4beb9;
+  --tertiary: #991b1b;
+  --on-tertiary: #ffffff;
+  --error: #ffb3ad;
+  --error-container: #930013;
+  --error-text: #ffdad7;
+  --success-container: #410002;
+  --gold-detail: #5b403d;
+  --gold-container: #2b1613;
+  --on-gold-container: #e4beb9;
+  --on-surface: #e9e1dd;
+  --on-surface-variant: #e4beb9;
+  --outline: #ab8985;
+  --outline-variant: #5b403d;
+  --font-display: "You Murderer", "Gelasio", georgia, "Times New Roman", serif;
+  --font-body: "Overpass", "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body.metal h1,
+body.metal h2 {
+  text-shadow:
+    0 0 8px rgba(220, 38, 38, 0.85),
+    0 2px 0 #410002;
 }

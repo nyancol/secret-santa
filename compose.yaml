@@ -56,8 +56,12 @@ services:
       FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
       FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
       FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-nyancol/secret-santa}"
+      # Christmas playlist: operator-managed host dir (normal/ + metal/
+      # subdirs), mounted read-only. Missing/empty = empty playlist.
+      PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"
     volumes:
       - secret-santa-data:/data
+      - ${PLAYLIST_HOST_DIR:-./empty-playlist}:/data/playlist:ro
     networks:
       - default
       - caddy

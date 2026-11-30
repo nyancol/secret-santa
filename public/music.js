@@ -1,0 +1,273 @@
+/* Christmas playlist player: header toggle, autoplay, long-press metal mode.
+ * Same-origin only, no deps. Hidden when logged out or the playlist is empty.
+ * Mute state (santa-muted) and metal state (santa-metal) persist in localStorage.
+ */
+"use strict";
+
+(() => {
+  const PLAYLIST_URL = "/api/v1/playlist";
+  const MUTE_KEY = "santa-muted";
+  const METAL_KEY = "santa-metal";
+  const LONG_PRESS_MS = 2000;
+  const BRAND_SATAN = "Secret Satan";
+
+  const state = {
+    tracks: [],
+    index: 0,
+    audio: null,
+    muted: false,
+    metal: false,
+    pressTimer: null,
+    pressStart: 0,
+  };
+
+  function t(key, fallback) {
+    try {
+      if (window.SantaI18n && typeof window.SantaI18n.t === "function") {
+        return window.SantaI18n.t(key);
+      }
+    } catch (_e) {
+      /* fall through to fallback */
+    }
+    return fallback;
+  }
+
+  function announce(message) {
+    let live = document.getElementById("music-status");
+    if (!live) {
+      live = document.createElement("p");
+      live.id = "music-status";
+      live.setAttribute("role", "status");
+      live.setAttribute("aria-live", "polite");
+      live.className = "visually-hidden";
+      document.body.appendChild(live);
+    }
+    live.textContent = message;
+  }
+
+  function currentTrack() {
+    return state.tracks[state.index] || null;
+  }
+
+  function currentUrl() {
+    const track = currentTrack();
+    if (!track) return null;
+    return state.metal && track.metalStreamUrl ? track.metalStreamUrl : track.streamUrl;
+  }
+
+  function playCurrent(resumeTime) {
+    const url = currentUrl();
+    if (!url || !state.audio) return;
+    const pos = typeof resumeTime === "number" ? resumeTime : 0;
+    state.audio.src = url;
+    const applyPos = () => {
+      try {
+        if (pos > 0) state.audio.currentTime = pos;
+      } catch (_e) {
+        /* seeking before metadata is ready — start from 0 */
+      }
+      state.audio.removeEventListener("loadedmetadata", applyPos);
+    };
+    state.audio.addEventListener("loadedmetadata", applyPos);
+    state.audio.play().catch(() => {
+      /* autoplay blocked before first gesture — resume on first interaction */
+    });
+  }
+
+  function refreshToggle() {
+    const btn = document.getElementById("music-toggle");
+    if (!btn) return;
+    const label = state.metal
+      ? t("music.metalOn", "Metal mode on — activate to return to normal")
+      : state.muted
+        ? t("music.muted", "Christmas music muted — activate to unmute")
+        : t("music.playing", "Christmas music on — activate to mute");
+    btn.textContent = state.metal ? "🤘" : state.muted ? "🔇" : "🔊";
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("aria-pressed", state.metal ? "true" : "false");
+  }
+
+  function applyTheme() {
+    document.body.classList.toggle("metal", state.metal);
+    document.querySelectorAll(".site-header nav a").forEach((a) => {
+      if (state.metal) {
+        if (!a.dataset.brandNormal) a.dataset.brandNormal = a.textContent || "";
+        a.textContent = BRAND_SATAN;
+      } else if (a.textContent === BRAND_SATAN) {
+        a.textContent = a.dataset.brandNormal || t("brand", "Secret Santa");
+      }
+    });
+    document.querySelectorAll('.santa-wiii img[src$="santa.png"]').forEach((img) => {
+      const holder = img.closest(".santa-wiii");
+      if (!holder) return;
+      const existing = holder.querySelector(".satan-horns");
+      if (state.metal && !existing) {
+        const horns = document.createElement("img");
+        horns.className = "satan-horns";
+        horns.src = "/satan-horns.svg";
+        horns.alt = "";
+        horns.setAttribute("aria-hidden", "true");
+        holder.appendChild(horns);
+      } else if (!state.metal && existing) {
+        existing.remove();
+      }
+    });
+  }
+
+  function setMetal(on) {
+    const track = currentTrack();
+    if (on && !(track && track.metalStreamUrl)) return false;
+    if (state.metal === on) return state.metal;
+    state.metal = on;
+    try {
+      localStorage.setItem(METAL_KEY, on ? "1" : "0");
+    } catch (_e) {
+      /* private mode — metal state simply won't persist */
+    }
+    const pos = state.audio ? state.audio.currentTime : 0;
+    const wasPaused = !state.audio || state.audio.paused;
+    applyTheme();
+    refreshToggle();
+    if (track) {
+      playCurrent(pos);
+      if (wasPaused && state.audio) state.audio.pause();
+    }
+    announce(
+      on
+        ? t("music.status.metalOn", "Metal mode on")
+        : t("music.status.metalOff", "Back to normal music"),
+    );
+    return true;
+  }
+
+  function setMuted(muted) {
+    state.muted = muted;
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+    } catch (_e) {
+      /* private mode — mute state simply won't persist */
+    }
+    if (state.audio) {
+      state.audio.muted = muted;
+      if (!muted) state.audio.play().catch(() => {});
+    }
+    refreshToggle();
+  }
+
+  function shortPress() {
+    if (state.metal) {
+      setMetal(false);
+    } else {
+      setMuted(!state.muted);
+    }
+  }
+
+  function buildToggle() {
+    if (document.getElementById("music-toggle")) return;
+    const header = document.querySelector(".site-header");
+    const session = document.getElementById("session");
+    if (!header || !session) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "music-toggle";
+    btn.setAttribute("aria-pressed", "false");
+    header.insertBefore(btn, session);
+
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.pressStart = Date.now();
+      btn.classList.add("holding");
+      state.pressTimer = window.setTimeout(() => {
+        state.pressTimer = null;
+        btn.classList.remove("holding");
+        setMetal(true);
+      }, LONG_PRESS_MS);
+    });
+    const cancelHold = () => {
+      if (state.pressTimer) {
+        window.clearTimeout(state.pressTimer);
+        state.pressTimer = null;
+        btn.classList.remove("holding");
+        shortPress();
+      } else {
+        btn.classList.remove("holding");
+      }
+    };
+    btn.addEventListener("pointerup", cancelHold);
+    btn.addEventListener("pointerleave", () => {
+      if (state.pressTimer) {
+        window.clearTimeout(state.pressTimer);
+        state.pressTimer = null;
+        btn.classList.remove("holding");
+      }
+    });
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    refreshToggle();
+  }
+
+  async function init() {
+    let storedMuted = "0";
+    let storedMetal = "0";
+    try {
+      storedMuted = localStorage.getItem(MUTE_KEY) || "0";
+      storedMetal = localStorage.getItem(METAL_KEY) || "0";
+    } catch (_e) {
+      /* private mode — defaults apply */
+    }
+    state.muted = storedMuted === "1";
+    state.metal = storedMetal === "1";
+
+    let tracks = [];
+    try {
+      const res = await fetch(PLAYLIST_URL, { credentials: "same-origin" });
+      if (!res.ok) return; // logged out or unavailable — no toggle
+      const body = await res.json();
+      tracks = Array.isArray(body.tracks) ? body.tracks : [];
+    } catch (_e) {
+      return; // offline/backend down — stay silent
+    }
+    if (tracks.length === 0) return;
+    state.tracks = tracks;
+
+    state.audio = new Audio();
+    state.audio.preload = "auto";
+    state.audio.muted = state.muted;
+    state.audio.addEventListener("ended", () => {
+      state.index = (state.index + 1) % state.tracks.length;
+      playCurrent(0);
+    });
+    state.audio.addEventListener("error", () => {
+      // Skip dead files instead of stalling the playlist.
+      if (state.tracks.length > 1) {
+        state.index = (state.index + 1) % state.tracks.length;
+        playCurrent(0);
+      }
+    });
+
+    buildToggle();
+    if (state.metal && !currentTrack().metalStreamUrl) state.metal = false;
+    applyTheme();
+    refreshToggle();
+    playCurrent(0);
+
+    const resume = () => {
+      if (!state.muted && state.audio && state.audio.paused && state.audio.src) {
+        state.audio.play().catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", resume, { once: true });
+    window.addEventListener("keydown", resume, { once: true });
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if ((e.key === "m" || e.key === "M") && tag !== "INPUT" && tag !== "TEXTAREA") {
+        setMetal(!state.metal);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
