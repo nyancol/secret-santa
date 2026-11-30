@@ -1,0 +1,30 @@
+# Tasks
+
+## 1. Backend playlist module
+
+- [ ] 1.1 Add `src/christmas/` module with `GET /api/v1/playlist` (directory scan, allowlist extensions, metal pairing, `{ tracks: [] }` on missing/empty dir) and verify with a vitest suite covering listing, empty dir, and non-audio exclusion.
+- [ ] 1.2 Add `GET /api/v1/playlist/stream/:id` with server-mapped ids, `Accept-Ranges`/206 partial content, correct content types, and verify with tests for full stream, range seek, unknown id (404 `not_found`), and traversal id (422 `validation_error`).
+- [ ] 1.3 Register the routes in `src/app.ts` behind the existing `/api/v1/*` session gate (no new auth code) and verify unauthenticated calls return 401 `{ error: "unauthorized" }` plus `mise run check` passes.
+
+## 2. UI player and toggle
+
+- [ ] 2.1 Add the header music toggle (🔊 default / 🔇 muted, `aria-pressed`, hidden when playlist is empty) with sequential `<audio>` playback and first-gesture autoplay resume, and verify manually in a logged-in browser session plus `mise run check`.
+- [ ] 2.2 Add long-press detection (~2 s with progress indication, keyboard-accessible alternative, `localStorage` persistence for mute/metal state) switching between normal and metal stream URLs, and verify short-press mutes while long-press switches variant without losing track position.
+
+## 3. Hardcore Secret Satan theme
+
+- [ ] 3.1 Add the `body.metal` theme override block in `public/styles.css` (black background, red bleeding display face with `@font-face` stub under `public/fonts/` + `text-shadow` fallback, inverted pentagram motif, "Secret Satan" logo swap in FR/EN) and verify visually in both languages plus `mise run check`.
+- [ ] 3.2 Verify exiting metal mode fully restores DESIGN.md Deep Evergreen tokens with no leftover overrides, and all existing controls remain functional in both themes.
+
+## 4. Deploy contract and docs
+
+- [ ] 4.1 Add the read-only playlist volume (`${PLAYLIST_HOST_DIR:-~/santa-data/playlist}:/data/playlist:ro`) and `PLAYLIST_DIR` env to `compose.yaml`, document both in `.env.sample`, and verify `docker compose config` renders with and without the vars set.
+- [ ] 4.2 Ship the required-assets manifest (operator checklist: normal tracks, `*.metal.*` pairing rule, font binary licensing note) alongside the change docs and verify every streamable id in the UI maps to a manifest filename.
+
+## 5. Integration verification
+
+- [ ] 5.1 Run full `mise run check` (typecheck + lint + format:check + vitest incl. coverage thresholds) and confirm CI (`ci.yml`) + `sast.yml` expectations are met on the implementation branch.
+
+## Workflow follow-up
+
+- Archive the change after human merge (`openspec-archive-change`), ensuring deltas are synced to `openspec/specs/`.
