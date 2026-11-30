@@ -106,7 +106,7 @@ Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal 
 
 ### Requirement: Hardcore Secret Satan theme
 
-While metal mode is active, the UI SHALL render the hardcore variant defined by the Stitch `metal-satanic` mockups: background `#0B0909`, surface `#161311`, blood-red `#B91C1C` with crimson `#DC2626` accents, 'You Murderer' display face (self-hosted under `public/fonts/`, never a CDN per CSP — deliberate deviation from the mockups' Nosifer, per owner) with Overpass body, horned-Santa logo with "Secret Satan" wordmark, and inverted-pentagram sigil (⛧), with all existing controls remaining functional.
+While metal mode is active, the UI SHALL render the hardcore variant from the Stitch `metal-satanic` mockups: background `#0B0909`, blood-red `#B91C1C` accents, horned-Santa logo with "Secret Satan" wordmark, and inverted-pentagram sigil (⛧), with all existing controls remaining functional.
 
 #### Scenario: Hardcore rendering
 
@@ -117,6 +117,20 @@ While metal mode is active, the UI SHALL render the hardcore variant defined by 
 
 - **WHEN** the user exits metal mode
 - **THEN** the standard Deep Evergreen theme (DESIGN.md tokens) is fully restored.
+
+### Requirement: Hardcore display face
+
+Headings in metal mode SHALL use the 'You Murderer' display face with an Overpass body, both self-hosted under `public/fonts/` (never a CDN, per the CSP `fontSrc 'self' data:` constraint) — a deliberate owner deviation from the mockups' Nosifer.
+
+#### Scenario: Hardcore typography
+
+- **WHEN** metal mode is active and the font binaries are installed
+- **THEN** headings render in 'You Murderer' and body text in Overpass.
+
+#### Scenario: Font binary missing
+
+- **WHEN** metal mode is active but a font binary has not shipped yet
+- **THEN** the UI falls back to a system stack with a CSS `text-shadow` drip effect and stays fully usable.
 
 ### Requirement: Required audio assets manifest
 
