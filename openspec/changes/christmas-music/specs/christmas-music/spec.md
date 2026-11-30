@@ -78,7 +78,7 @@ Stream ids SHALL be server-mapped to files inside the playlist directory; no cli
 
 ### Requirement: Metal counterpart pairing
 
-Each track `normal/<name>.<ext>` SHOULD have a same-basename counterpart `metal/<name>.<ext>`; when present, the two entries form a pair and switching into metal mode keeps the current track and position, swapping only the stream URL.
+Each track `normal/<name>.<ext>` with a same-basename counterpart `metal/<name>.<ext>` SHALL be listed as one paired entry; switching into metal mode SHALL keep the current track and position, swapping only the stream URL.
 
 #### Scenario: Paired counterparts
 
