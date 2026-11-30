@@ -8,8 +8,8 @@ Issue #29 (in French) asks the obvious: is it really a Secret Santa site without
 
 - A music toggle control in the UI shell (🔊 on by default, 🔇 when muted), controlling a Christmas playlist streamed from the backend.
 - `GET /api/v1/playlist` (session-gated like all `/api/v1/*`) listing the tracks available in the host playlist directory, plus per-track streaming with HTTP Range support so `<audio>` seeking works.
-- Long-press (2–3 s) on the toggle activates the "metal" variant of each track; releasing the easter egg switches the UI into hardcore "Secret Satan" theme (red bleeding display font, black background, inverted pentagram, renamed logo).
-- Deploy contract: the prod host playlist directory `~/santa-data/playlist` is bind/volume-mounted into the container (e.g. `PLAYLIST_DIR`, default `/data/playlist`), documented in `compose.yaml` + `.env.sample`. No audio files are committed to the repo.
+- Long-press (2–3 s) on the toggle switches playback to the independent metal playlist and the UI into hardcore "Secret Satan" theme (red bleeding display font, black background, inverted pentagram, renamed logo).
+- Deploy contract: the prod host playlist directory `~/Documents/santa-data/playlist` (with `normal/` and `metal/` subdirectories) is bind/volume-mounted into the container (e.g. `PLAYLIST_DIR`, default `/data/playlist`), documented in `compose.yaml` + `.env.sample`. No audio files are committed to the repo.
 - Required-assets manifest: the exact normal + metal audio files the operator must place in the playlist directory (metal assets do not exist yet — listed explicitly, never synthesized by the implementation).
 
 ## Capabilities

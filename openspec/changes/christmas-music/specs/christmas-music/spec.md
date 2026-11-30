@@ -27,7 +27,7 @@ The system SHALL expose `GET /api/v1/playlist` returning the list of available t
 #### Scenario: Authenticated listing
 
 - **WHEN** an authenticated client calls `GET /api/v1/playlist`
-- **THEN** the response is 200 with one entry per playable audio file in the playlist directory, pairing each normal track with its metal variant when present.
+- **THEN** the response is 200 with one entry per playable audio file found in the `normal/` and `metal/` subdirectories, each tagged with its subdirectory-derived variant.
 
 #### Scenario: Unauthenticated listing
 
@@ -60,31 +60,35 @@ The system SHALL stream individual tracks at `GET /api/v1/playlist/stream/:id` w
 
 ### Requirement: Playlist directory contract
 
-Playable tracks SHALL be read at runtime from a single directory configured by `PLAYLIST_DIR` (default `/data/playlist`), mounted from the prod host path `~/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed; path traversal outside the directory SHALL be impossible (ids are server-mapped, never raw paths).
+Playable tracks SHALL be read at runtime from the `normal/` (standard Christmas playlist) and `metal/` (independent metal playlist) subdirectories of a single directory configured by `PLAYLIST_DIR` (default `/data/playlist`), mounted from the prod host path `~/Documents/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed.
 
 #### Scenario: Operator adds a song
 
-- **WHEN** the operator places a new allowlisted audio file in the host playlist directory
+- **WHEN** the operator places a new allowlisted audio file in the host `normal/` or `metal/` subdirectory
 - **THEN** it appears in `GET /api/v1/playlist` without a redeploy or restart (directory read per request or short-TTL cache).
+
+### Requirement: Stream id safety
+
+Stream ids SHALL be server-mapped to files inside the playlist directory; no client-supplied id SHALL cause a file outside it to be read.
 
 #### Scenario: Traversal attempt
 
 - **WHEN** a client requests a stream id containing path separators or `..`
 - **THEN** the response is 422 `{ error: "validation_error" }` and no file outside the playlist directory is read.
 
-### Requirement: Metal variant pairing
+### Requirement: Independent metal playlist
 
-Each normal track `X.<ext>` MAY have a metal variant named `X.metal.<ext>` in the same directory; when present, the track entry SHALL expose both variants and the client SHALL switch between them without restarting the playlist position.
+The `metal/` subdirectory SHALL be treated as an independent playlist: each track entry carries its subdirectory-derived `variant` (`"normal"` or `"metal"` with its own stream URL), and switching into metal mode starts playback from the metal playlist (same track index when the metal playlist is long enough, otherwise its first track).
 
-#### Scenario: Metal variant available
+#### Scenario: Independent metal tracks
 
-- **WHEN** `jingle.mp3` and `jingle.metal.mp3` both exist
-- **THEN** the track entry offers `variant: "normal"` and `variant: "metal"` URLs for the same track id.
+- **WHEN** `normal/` holds standard songs and `metal/` holds metal versions (e.g. two "Carol of the Bells" recordings, one Trans-Siberian Orchestra)
+- **THEN** the listing exposes the normal tracks with `variant: "normal"` and the metal tracks with `variant: "metal"` as separate entries, and metal mode plays the metal entries.
 
-#### Scenario: Metal variant missing
+#### Scenario: Metal playlist missing or empty
 
-- **WHEN** no `X.metal.<ext>` file exists for a track
-- **THEN** the track still plays normally and the long-press easter egg is a no-op for that track (toggle stays in normal mode).
+- **WHEN** the `metal/` subdirectory is missing or contains no playable audio file
+- **THEN** all listed tracks are `variant: "normal"` and the long-press easter egg is a no-op (toggle stays in normal mode).
 
 ### Requirement: Long-press metal easter egg
 
@@ -116,7 +120,7 @@ While metal mode is active, the UI SHALL render the hardcore variant: display fo
 
 ### Requirement: Required audio assets manifest
 
-The change SHALL document the exact audio files the operator must provide in `~/santa-data/playlist`, including the normal tracks and their `*.metal.*` counterparts; missing files SHALL degrade gracefully (omitted from the listing) rather than fail the endpoint.
+The change SHALL document the exact audio files the operator must provide in `~/Documents/santa-data/playlist/normal/` and `~/Documents/santa-data/playlist/metal/`, including the normal and metal tracks per subdirectory; missing files SHALL degrade gracefully (omitted from the listing) rather than fail the endpoint.
 
 #### Scenario: Manifest coverage
 

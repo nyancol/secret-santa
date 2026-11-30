@@ -5,7 +5,7 @@
 See proposal.md (Why). Current state shaping the approach:
 
 - Backend: Fastify 5 + TypeScript, static UI served from `public/` via `@fastify/static` (no bundler). Session gate in `src/app.ts` already forces 401 `{ error: "unauthorized" }` on all `/api/v1/*` — the playlist endpoints inherit it for free.
-- Existing `public/sounds/` holds short SFX (`wiii-*.m4a`); full Christmas songs live outside the repo in the operator-managed host dir `~/santa-data/playlist` (prod machine).
+- Existing `public/sounds/` holds short SFX (`wiii-*.m4a`); full Christmas songs live outside the repo in the operator-managed host dir `~/Documents/santa-data/playlist` (prod machine), split into `normal/` and `metal/` subdirectories.
 - CSP (`src/security.ts`) keeps `fontSrc 'self' data:` and no CDN — the hardcore "You Murderer"-style font must be self-hosted under `public/fonts/` like Gelasio/Lato, or fall back to a system serif with a CSS drip effect until the binary lands.
 - Telemetry: OTEL SDK + OTLP/HTTP, dark when endpoint unset; drop `/api/health` spans; low-cardinality views.
 
@@ -15,7 +15,7 @@ See proposal.md (Why). Current state shaping the approach:
 
 - Serve an operator-curated playlist without baking audio into git/Docker layers.
 - Keep auth, error-shape, and telemetry conventions untouched (inherit, don't reinvent).
-- Graceful degradation everywhere: empty dir, missing metal variants, missing font binary.
+- Graceful degradation everywhere: empty dir, missing/empty `metal/` subdir, missing font binary.
 
 **Non-Goals:**
 
@@ -29,13 +29,13 @@ See proposal.md (Why). Current state shaping the approach:
 
 New `src/christmas/` module with `routes.ts` registered like the other domain modules. `PLAYLIST_DIR` env (default `/data/playlist`) resolved once at startup; per-request directory read (or ≤30 s TTL cache — TBD at implementation) so operator file drops need no restart.
 
-- Listing returns `{ tracks: [{ id, title, hasMetal, streamUrl, metalStreamUrl? }] }`; `title` derived from filename (strip extension, `_-` → spaces).
+- Listing returns `{ tracks: [{ id, title, variant: "normal" | "metal", streamUrl }] }`; `title` derived from filename (strip extension, `_-` → spaces); `variant` derived from the subdirectory the file was found in.
 - Stream handler maps `id` → filename via an in-memory allowlist built from the directory scan (never trusts raw paths), sets `Content-Type` from extension, supports `Range` → 206, `Accept-Ranges: bytes`. Unknown id → 404 `not_found`; malformed id → 422 `validation_error`; unreadable file → 500 `internal_error`.
-- Alternative considered: serving the host dir via a second `@fastify/static` prefix. Rejected: no authz hook granularity per file, no listing JSON, no metal pairing logic.
+- Alternative considered: serving the host dir via a second `@fastify/static` prefix. Rejected: no authz hook granularity per file, no listing JSON, no subdirectory-variant tagging logic.
 
 ### 2. Deploy: bind-mount the host playlist dir (spec-only)
 
-- `compose.yaml`: add `${PLAYLIST_HOST_DIR:-~/santa-data/playlist}:/data/playlist:ro` volume + `PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"` env. Read-only (`:ro`) — the app never writes music.
+- `compose.yaml`: add `${PLAYLIST_HOST_DIR:-~/Documents/santa-data/playlist}:/data/playlist:ro` volume + `PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"` env. Read-only (`:ro`) — the app never writes music.
 - `.env.sample`: document `PLAYLIST_HOST_DIR` and `PLAYLIST_DIR`.
 - Preprod: mount an empty/repo-adjacent dir (or leave unset → empty listing → toggle hidden), so preprod never depends on prod audio.
 - Dockerfile: no audio copied; `.dockerignore` already excludes host data by construction (outside build context).
@@ -50,15 +50,15 @@ New `src/christmas/` module with `routes.ts` registered like the other domain mo
 
 ### 4. Required-assets manifest (operator checklist)
 
-Normal tracks (expected in `~/santa-data/playlist`; exact set is operator's choice — manifest lists the contract, not the canon):
+Tracks currently provided by the operator in `~/Documents/santa-data/playlist` (manifest lists the contract; exact set remains the operator's choice):
 
 | File | Role |
 | ---- | ---- |
-| `*.mp3` / `*.m4a` / `*.ogg` | Normal playlist, any titles (Die Hard theme encouraged by #29) |
-| `<name>.metal.<same-ext>` | Metal variant paired 1:1 by basename; absent → track plays normal-only |
+| `normal/*.mp3` (e.g. Andy Williams, Mariah Carey, Wham — 3 tracks) | Standard Christmas playlist |
+| `metal/*.mp3` (e.g. two "Carol of the Bells" recordings incl. Trans-Siberian Orchestra — 2 tracks) | Independent metal playlist for metal mode |
 | `youmurderer.woff2` (→ `public/fonts/`) | Bleeding display font for hardcore theme (NOT in playlist dir; ships with code like Gelasio/Lato once licensed — until then CSS fallback) |
 
-Metal audio assets are explicitly **not provided** — implementation must treat every `*.metal.*` as optional.
+The `metal/` playlist is independent — no 1:1 basename pairing with `normal/` is assumed. An empty or missing `metal/` subdirectory disables the easter egg (long-press no-op).
 
 ### 5. Telemetry
 
@@ -75,7 +75,7 @@ One counter `santa.music.stream.start` (attributes: `variant`, `outcome`) + reus
 ## Migration Plan
 
 1. Merge spec → implement behind existing conventions (no migration, no config break: unset `PLAYLIST_DIR` = empty playlist = hidden toggle).
-2. Deploy: operator creates `~/santa-data/playlist`, drops audio, sets `PLAYLIST_HOST_DIR` in prod env, recreates container.
+2. Deploy: operator keeps `~/Documents/santa-data/playlist/{normal,metal}` populated, sets `PLAYLIST_HOST_DIR` in prod env, recreates container.
 3. Rollback: remove mount / unset var → feature silently disappears; `git revert` safe (additive-only).
 
 ## Open Questions
