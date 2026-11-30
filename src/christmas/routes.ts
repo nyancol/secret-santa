@@ -88,14 +88,14 @@ async function resolveFile(
   playlistDir: string,
   id: string,
   metal: boolean,
-): Promise<{ filePath: string; variant: "normal" | "metal" } | null> {
+): Promise<{ filePath: string } | null> {
   const tracks = await scanPlaylist(playlistDir);
   const track = tracks.find((t) => t.id === id);
   if (!track) return null;
   const file = metal ? track.metalFile : track.normalFile;
   if (!file) return null;
   const subdir = metal ? "metal" : "normal";
-  return { filePath: path.join(playlistDir, subdir, file), variant: metal ? "metal" : "normal" };
+  return { filePath: path.join(playlistDir, subdir, file) };
 }
 
 export function registerChristmasRoutes(app: FastifyInstance, deps: ChristmasRouteDeps): void {
