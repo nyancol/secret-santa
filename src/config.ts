@@ -28,6 +28,7 @@ export interface AppConfig {
   feedbackGithubInstallationId: string;
   feedbackGithubRepo: string;
   feedbackEnabled: boolean;
+  playlistDir: string;
 }
 
 function trimmed(value: string | undefined): string {
@@ -189,5 +190,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     feedbackGithubInstallationId,
     feedbackGithubRepo,
     feedbackEnabled: feedbackSome,
+    // Christmas playlist: host directory holding normal/ + metal/ subdirs.
+    // PLAYLIST_DIR wins when set (container path via compose); otherwise the
+    // host path PLAYLIST_HOST_DIR is used directly (dev/preprod checkouts);
+    // missing/empty at runtime = empty playlist (UI hides the toggle).
+    playlistDir: env.PLAYLIST_DIR?.trim() || env.PLAYLIST_HOST_DIR?.trim() || "/data/playlist",
   };
 }

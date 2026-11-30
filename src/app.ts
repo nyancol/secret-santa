@@ -12,6 +12,7 @@ import { dbHealth, openDb, runMigrations } from "./db/index.js";
 import { registerEventRoutes } from "./events/routes.js";
 import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
+import { registerChristmasRoutes } from "./christmas/routes.js";
 import { registerFeedbackRoutes } from "./feedback/routes.js";
 import { buildPinoOptions } from "./observability/logger.js";
 import { packageVersion } from "./observability/env.js";
@@ -115,6 +116,7 @@ export async function buildApp(
   registerEventRoutes(app);
   registerAddressRoutes(app);
   registerProfileRoutes(app);
+  registerChristmasRoutes(app, { config });
   registerFeedbackRoutes(app, { config });
 
   // OIDC discovery (fail fast on bad issuer unless skipped for tests).
