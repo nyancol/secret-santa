@@ -6,7 +6,6 @@
 
 (() => {
   const PLAYLIST_URL = "/api/v1/playlist";
-  const MUTE_KEY = "santa-muted";
   const METAL_KEY = "santa-metal";
   const LONG_PRESS_MS = 2000;
   const BRAND_SATAN = "Secret Satan";
@@ -70,7 +69,7 @@
     };
     state.audio.addEventListener("loadedmetadata", applyPos);
     state.audio.play().catch(() => {
-      /* autoplay blocked before first gesture — resume on first interaction */
+      /* play() failed (e.g. interrupted by a track switch) — user retries */
     });
   }
 
@@ -149,14 +148,13 @@
 
   function setMuted(muted) {
     state.muted = muted;
-    try {
-      localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-    } catch (_e) {
-      /* private mode — mute state simply won't persist */
-    }
     if (state.audio) {
       state.audio.muted = muted;
-      if (!muted) state.audio.play().catch(() => {});
+      if (!muted) {
+        // First activation loads the audio (preload is "none" until then).
+        if (!state.audio.src) playCurrent(0);
+        else state.audio.play().catch(() => {});
+      }
     }
     refreshToggle();
   }
@@ -214,15 +212,15 @@
   }
 
   async function init() {
-    let storedMuted = "0";
     let storedMetal = "0";
     try {
-      storedMuted = localStorage.getItem(MUTE_KEY) || "0";
       storedMetal = localStorage.getItem(METAL_KEY) || "0";
     } catch (_e) {
       /* private mode — defaults apply */
     }
-    state.muted = storedMuted === "1";
+    // Audio always starts muted: the user must actively enable it.
+    // (preload stays "none" so nothing is fetched before the first click.)
+    state.muted = true;
     state.metal = storedMetal === "1";
 
     let tracks = [];
@@ -238,8 +236,8 @@
     state.tracks = tracks;
 
     state.audio = new Audio();
-    state.audio.preload = "auto";
-    state.audio.muted = state.muted;
+    state.audio.preload = "none";
+    state.audio.muted = true;
     state.audio.addEventListener("ended", () => {
       state.index = (state.index + 1) % state.tracks.length;
       playCurrent(0);
@@ -264,15 +262,7 @@
     if (state.metal && !currentTrack().metalStreamUrl) state.metal = false;
     applyTheme();
     refreshToggle();
-    playCurrent(0);
 
-    const resume = () => {
-      if (!state.muted && state.audio && state.audio.paused && state.audio.src) {
-        state.audio.play().catch(() => {});
-      }
-    };
-    window.addEventListener("pointerdown", resume, { once: true });
-    window.addEventListener("keydown", resume, { once: true });
     document.addEventListener("keydown", (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || "";

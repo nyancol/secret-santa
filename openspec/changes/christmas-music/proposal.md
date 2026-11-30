@@ -6,7 +6,7 @@ Issue #29 (in French) asks the obvious: is it really a Secret Santa site without
 
 ## What Changes
 
-- A music toggle control in the UI shell (🔊 on by default, 🔇 when muted), controlling a Christmas playlist streamed from the backend.
+- A music toggle control in the UI shell (starts muted 🔇; the user actively clicks to start the music 🔊), controlling a Christmas playlist streamed from the backend.
 - `GET /api/v1/playlist` (session-gated like all `/api/v1/*`) listing the tracks available in the host playlist directory, plus per-track streaming with HTTP Range support so `<audio>` seeking works.
 - Long-press (2–3 s) on the toggle swaps playback to the same-basename metal counterpart (`metal/`) and the UI into hardcore "Secret Satan" theme (red bleeding display font, black background, inverted pentagram, renamed logo).
 - Deploy contract: the prod host playlist directory `~/Documents/santa-data/playlist` (with `normal/` and `metal/` subdirectories) is bind/volume-mounted into the container (e.g. `PLAYLIST_DIR`, default `/data/playlist`), documented in `compose.yaml` + `.env.sample`. No audio files are committed to the repo.

@@ -6,19 +6,19 @@ Provides ambient Christmas music in the Secret Santa UI: a session-gated playlis
 
 ## ADDED Requirements
 
-### Requirement: Music toggle with sound on by default
+### Requirement: Music toggle starting muted
 
-The UI SHALL show a music toggle control (🔊 when sound is on, 🔇 when muted) and SHALL start in the on state.
+The UI SHALL show a music toggle control (🔇 when muted, 🔊 when sound is on) and SHALL start muted on every page load; audio SHALL only load and play after the user actively activates the toggle.
 
-#### Scenario: Default state is on
+#### Scenario: Default state is muted
 
 - **WHEN** a user loads any page of the app
-- **THEN** the toggle shows 🔊 and the playlist begins from the first user gesture allowed by the browser autoplay policy.
+- **THEN** the toggle shows 🔇 and no audio is fetched or played until activation.
 
-#### Scenario: Mute and unmute
+#### Scenario: User opts in
 
-- **WHEN** the user activates the toggle with a short press
-- **THEN** playback pauses (🔇) or resumes (🔊) without losing the current track position.
+- **WHEN** the user activates the toggle
+- **THEN** the current track loads and plays (🔊); a subsequent activation mutes again (🔇) without losing the track position.
 
 ### Requirement: Playlist listing endpoint
 
