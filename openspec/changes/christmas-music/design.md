@@ -29,7 +29,7 @@ See proposal.md (Why). Current state shaping the approach:
 
 New `src/christmas/` module with `routes.ts` registered like the other domain modules. `PLAYLIST_DIR` env (default `/data/playlist`) resolved once at startup; per-request directory read (or ≤30 s TTL cache — TBD at implementation) so operator file drops need no restart.
 
-- Listing returns `{ tracks: [{ id, title, variant: "normal" | "metal", streamUrl }] }`; `title` derived from filename (strip extension, `_-` → spaces); `variant` derived from the subdirectory the file was found in.
+- Listing returns `{ tracks: [{ id, title, streamUrl, metalStreamUrl? }] }`; `title` derived from filename (strip extension, `_-` → spaces); entries pair `normal/<name>.<ext>` with `metal/<name>.<ext>` by basename (unpaired metal files are not listed).
 - Stream handler maps `id` → filename via an in-memory allowlist built from the directory scan (never trusts raw paths), sets `Content-Type` from extension, supports `Range` → 206, `Accept-Ranges: bytes`. Unknown id → 404 `not_found`; malformed id → 422 `validation_error`; unreadable file → 500 `internal_error`.
 - Alternative considered: serving the host dir via a second `@fastify/static` prefix. Rejected: no authz hook granularity per file, no listing JSON, no subdirectory-variant tagging logic.
 
@@ -54,11 +54,11 @@ Tracks currently provided by the operator in `~/Documents/santa-data/playlist` (
 
 | File | Role |
 | ---- | ---- |
-| `normal/*.mp3` (e.g. Andy Williams, Mariah Carey, Wham — 3 tracks) | Standard Christmas playlist |
-| `metal/*.mp3` (e.g. two "Carol of the Bells" recordings incl. Trans-Siberian Orchestra — 2 tracks) | Independent metal playlist for metal mode |
+| `normal/carol_of_the_bells.mp3` | Standard version (operator-provided) |
+| `metal/carol_of_the_bells.mp3` | Same-basename metal counterpart for metal mode |
 | `youmurderer.woff2` (→ `public/fonts/`) | Bleeding display font for hardcore theme (NOT in playlist dir; ships with code like Gelasio/Lato once licensed — until then CSS fallback) |
 
-The `metal/` playlist is independent — no 1:1 basename pairing with `normal/` is assumed. An empty or missing `metal/` subdirectory disables the easter egg (long-press no-op).
+Counterparts pair 1:1 by basename across the two subdirectories. A normal track without a `metal/` counterpart plays normal-only (long-press no-op for that track).
 
 ### 5. Telemetry
 

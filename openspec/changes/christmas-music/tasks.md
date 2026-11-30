@@ -2,14 +2,14 @@
 
 ## 1. Backend playlist module
 
-- [ ] 1.1 Add `src/christmas/` module with `GET /api/v1/playlist` (scan of `normal/` + `metal/` subdirs, allowlist extensions, subdirectory-derived variant tags, `{ tracks: [] }` on missing/empty dir) and verify with a vitest suite covering listing, empty dir, and non-audio exclusion.
+- [ ] 1.1 Add `src/christmas/` module with `GET /api/v1/playlist` (scan of `normal/` + `metal/` subdirs, allowlist extensions, same-basename counterpart pairing, `{ tracks: [] }` on missing/empty dir) and verify with a vitest suite covering listing, pairing, empty dir, and non-audio exclusion.
 - [ ] 1.2 Add `GET /api/v1/playlist/stream/:id` with server-mapped ids, `Accept-Ranges`/206 partial content, correct content types, and verify with tests for full stream, range seek, unknown id (404 `not_found`), and traversal id (422 `validation_error`).
 - [ ] 1.3 Register the routes in `src/app.ts` behind the existing `/api/v1/*` session gate (no new auth code) and verify unauthenticated calls return 401 `{ error: "unauthorized" }` plus `mise run check` passes.
 
 ## 2. UI player and toggle
 
 - [ ] 2.1 Add the header music toggle (🔊 default / 🔇 muted, `aria-pressed`, hidden when playlist is empty) with sequential `<audio>` playback and first-gesture autoplay resume, and verify manually in a logged-in browser session plus `mise run check`.
-- [ ] 2.2 Add long-press detection (~2 s with progress indication, keyboard-accessible alternative, `localStorage` persistence for mute/metal state) switching between the normal and metal playlists, and verify short-press mutes while long-press switches playlist without losing track position.
+- [ ] 2.2 Add long-press detection (~2 s with progress indication, keyboard-accessible alternative, `localStorage` persistence for mute/metal state) switching between the normal and metal stream URLs of the current track, and verify short-press mutes while long-press switches counterpart without losing track position.
 
 ## 3. Hardcore Secret Satan theme
 

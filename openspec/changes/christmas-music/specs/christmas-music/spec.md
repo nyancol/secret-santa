@@ -22,12 +22,12 @@ The UI SHALL show a music toggle control (🔊 when sound is on, 🔇 when muted
 
 ### Requirement: Playlist listing endpoint
 
-The system SHALL expose `GET /api/v1/playlist` returning the list of available tracks (`{ tracks: [{ id, title, variant: "normal" | "metal", url }] }`) for the authenticated session.
+The system SHALL expose `GET /api/v1/playlist` returning the list of available tracks (`{ tracks: [{ id, title, streamUrl, metalStreamUrl? }] }`) for the authenticated session.
 
 #### Scenario: Authenticated listing
 
 - **WHEN** an authenticated client calls `GET /api/v1/playlist`
-- **THEN** the response is 200 with one entry per playable audio file found in the `normal/` and `metal/` subdirectories, each tagged with its subdirectory-derived variant.
+- **THEN** the response is 200 with one entry per playable audio file in `normal/`, each exposing its stream URL plus `metalStreamUrl` when a same-basename counterpart exists in `metal/`.
 
 #### Scenario: Unauthenticated listing
 
@@ -76,19 +76,19 @@ Stream ids SHALL be server-mapped to files inside the playlist directory; no cli
 - **WHEN** a client requests a stream id containing path separators or `..`
 - **THEN** the response is 422 `{ error: "validation_error" }` and no file outside the playlist directory is read.
 
-### Requirement: Independent metal playlist
+### Requirement: Metal counterpart pairing
 
-The `metal/` subdirectory SHALL be treated as an independent playlist: each track entry carries its subdirectory-derived `variant` (`"normal"` or `"metal"` with its own stream URL), and switching into metal mode starts playback from the metal playlist (same track index when the metal playlist is long enough, otherwise its first track).
+Each track `normal/<name>.<ext>` SHOULD have a same-basename counterpart `metal/<name>.<ext>`; when present, the two entries form a pair and switching into metal mode keeps the current track and position, swapping only the stream URL.
 
-#### Scenario: Independent metal tracks
+#### Scenario: Paired counterparts
 
-- **WHEN** `normal/` holds standard songs and `metal/` holds metal versions (e.g. two "Carol of the Bells" recordings, one Trans-Siberian Orchestra)
-- **THEN** the listing exposes the normal tracks with `variant: "normal"` and the metal tracks with `variant: "metal"` as separate entries, and metal mode plays the metal entries.
+- **WHEN** `normal/carol_of_the_bells.mp3` and `metal/carol_of_the_bells.mp3` both exist
+- **THEN** the listing pairs them under one track id with a normal and a metal stream URL, and metal mode swaps the URL without restarting playback.
 
-#### Scenario: Metal playlist missing or empty
+#### Scenario: Metal counterpart missing
 
-- **WHEN** the `metal/` subdirectory is missing or contains no playable audio file
-- **THEN** all listed tracks are `variant: "normal"` and the long-press easter egg is a no-op (toggle stays in normal mode).
+- **WHEN** a normal track has no same-basename file in `metal/`
+- **THEN** the track still plays normally and the long-press easter egg is a no-op for that track (toggle stays in normal mode).
 
 ### Requirement: Long-press metal easter egg
 
