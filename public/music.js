@@ -165,13 +165,15 @@
   function buildToggle() {
     if (document.getElementById("music-toggle")) return;
     const header = document.querySelector(".site-header");
-    const session = document.getElementById("session");
-    if (!header || !session) return;
+    if (!header) return;
+    const nav = header.querySelector("nav");
+    const brand = nav ? nav.querySelector("a") : null;
+    if (!nav || !brand) return;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "music-toggle";
     btn.setAttribute("aria-pressed", "false");
-    header.insertBefore(btn, session);
+    brand.after(btn);
 
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();

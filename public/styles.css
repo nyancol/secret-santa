@@ -792,6 +792,12 @@ dd {
 }
 
 /* ---- Christmas music toggle + hardcore metal theme (Secret Satan) ---- */
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 #music-toggle {
   align-self: center;
   cursor: pointer;
