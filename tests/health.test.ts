@@ -39,6 +39,20 @@ describe("minimal UI shell", () => {
     }
   });
 
+  it("footer links to the project repo from both pages", async () => {
+    const { app } = await buildApp({ config: testConfig(), skipOidcDiscovery: true });
+    try {
+      for (const url of ["/", "/event.html?id=abc"]) {
+        const res = await app.inject({ method: "GET", url });
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toContain('class="github-link"');
+        expect(res.body).toContain('href="https://github.com/nyancol/secret-santa"');
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
   it("non-/api/ misses fall back to the UI; /api/* misses stay JSON 404", async () => {
     const { app } = await buildApp({
       config: testConfig({ DEV_LOGIN: "true" }),

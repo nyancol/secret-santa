@@ -548,6 +548,25 @@ dd {
   color: var(--on-primary);
 }
 
+/* GitHub icon link (footer; inline SVG, CSP-safe, no external assets) */
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.5rem;
+  color: var(--on-surface-variant);
+}
+
+.github-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  color: var(--primary);
+}
+
 /* ---- feedback (footer entry + dialog, CSP-safe, no external assets) ---- */
 .feedback-link {
   border: none;
