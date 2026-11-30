@@ -60,7 +60,7 @@ The system SHALL stream individual tracks at `GET /api/v1/playlist/stream/:id` w
 
 ### Requirement: Playlist directory contract
 
-Playable tracks SHALL be read at runtime from the `normal/` (standard Christmas playlist) and `metal/` (independent metal playlist) subdirectories of a single directory configured by `PLAYLIST_DIR` (default `/data/playlist`), mounted from the prod host path `~/Documents/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed.
+Playable tracks SHALL be read at runtime from the `normal/` (standard Christmas playlist) and `metal/` (same-basename metal counterparts) subdirectories of a single directory configured by `PLAYLIST_DIR` (default `/data/playlist`), mounted from the prod host path `~/Documents/santa-data/playlist` via compose. Only allowlisted audio extensions (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.opus`) SHALL be listed or streamed.
 
 #### Scenario: Operator adds a song
 
@@ -92,17 +92,22 @@ Each track `normal/<name>.<ext>` with a same-basename counterpart `metal/<name>.
 
 ### Requirement: Long-press metal easter egg
 
-Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal variants (when available) and switch the UI into hardcore mode; a subsequent short press SHALL return to normal mode.
+Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal counterpart (when the current track has one) and switch the UI into hardcore mode; a short press while metal mode is active SHALL exit metal mode and return to normal playback.
 
 #### Scenario: Activating metal mode
 
 - **WHEN** the user holds the toggle for at least 2 seconds
 - **THEN** playback switches to metal variants and the hardcore theme applies.
 
-#### Scenario: Short press stays normal
+#### Scenario: Short press in normal mode
 
-- **WHEN** the user presses the toggle for less than 2 seconds
+- **WHEN** the user presses the toggle for less than 2 seconds while metal mode is inactive
 - **THEN** only mute/unmute happens and the theme does not change.
+
+#### Scenario: Exiting metal mode
+
+- **WHEN** the user short-presses the toggle while metal mode is active
+- **THEN** playback returns to the normal counterpart and the standard theme is restored.
 
 ### Requirement: Hardcore Secret Satan theme
 
@@ -139,7 +144,7 @@ The change SHALL document the exact audio files the operator must provide in `~/
 #### Scenario: Manifest coverage
 
 - **WHEN** the operator reads the shipped manifest (design.md appendix)
-- **THEN** every streamable track id referenced by the UI maps to a concrete filename, with metal counterparts explicitly marked as not-yet-provided where applicable.
+- **THEN** every streamable track id referenced by the UI maps to its concrete `normal/` filename plus the `metal/` counterpart filename when paired.
 
 ### Requirement: Music telemetry
 
