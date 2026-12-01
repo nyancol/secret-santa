@@ -226,6 +226,18 @@
         btn.classList.remove("holding");
       }
     });
+    // Touch browsers may cancel the gesture (e.g. scroll takeover) instead
+    // of pointerup/leave: drop the hold silently, never as a short-press.
+    btn.addEventListener("pointercancel", () => {
+      if (state.pressTimer) {
+        window.clearTimeout(state.pressTimer);
+        state.pressTimer = null;
+      }
+      btn.classList.remove("holding");
+    });
+    // Belt-and-braces against the iOS long-press text-selection/callout
+    // (CSS user-select/touch-callout already deny it).
+    btn.addEventListener("selectstart", (e) => e.preventDefault());
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
     refreshToggle();
   }

@@ -757,6 +757,26 @@ dd {
     min-height: 2.5rem;
   }
 
+  /* Phone: the header is already crammed (brand + session wrap) — lift the
+     music toggle out of the top bar into a floating control, bottom-right,
+     clear of the footer links. Tokens adapt automatically in metal mode. */
+  #music-toggle {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--outline-variant);
+    color: var(--on-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
   dl {
     grid-template-columns: 1fr;
   }
@@ -809,6 +829,14 @@ dd {
   padding: 0.3rem 0.45rem;
   color: var(--on-primary);
   transition: transform 0.12s ease-out;
+  /* Hold-to-activate control: never let a long-press select the icon text
+     or trigger the iOS callout, and don't let the browser steal the gesture
+     for scroll/zoom (pointer events drive the 2 s metal timer instead). */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
 }
 
 #music-toggle:hover {
@@ -890,7 +918,10 @@ body.metal h2 {
 }
 
 /* Inverted-pentagram backdrop: injected by music.js only while metal mode
-   is active (body.metal). Fixed, centered, behind the content. */
+   is active (body.metal). Fixed, centered, behind the content. Depends on
+   background propagation: html has no background, so body's background
+   paints on the canvas beneath negative z-index content — if html ever
+   gains its own background, this image becomes invisible. */
 body.metal .metal-pentagram {
   display: block;
   position: fixed;
