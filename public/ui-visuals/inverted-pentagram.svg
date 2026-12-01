@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Inverted pentagram sigil">
+  <title>Inverted pentagram (U+26E7)</title>
+  <defs>
+    <filter id="satan-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feFlood flood-color="#DC2626" flood-opacity="0.85" result="glow-color"/>
+      <feComposite in="glow-color" in2="blur" operator="in" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g fill="rgba(185,28,28,0.05)" stroke="#B91C1C" stroke-width="4" stroke-linejoin="round" filter="url(#satan-glow)">
+    <circle cx="100" cy="100" r="96" fill="none"/>
+    <path d="M 100,190 L 80.0,127.5 L 14.4,127.8 L 67.7,89.5 L 47.1,27.2 L 100,66 L 152.9,27.2 L 132.3,89.5 L 185.6,127.8 L 120.0,127.5 Z"/>
+  </g>
+</svg>

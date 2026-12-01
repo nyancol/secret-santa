@@ -888,3 +888,18 @@ body.metal h2 {
     0 0 8px rgba(220, 38, 38, 0.85),
     0 2px 0 #410002;
 }
+
+/* Inverted-pentagram backdrop: injected by music.js only while metal mode
+   is active (body.metal). Fixed, centered, behind the content. */
+body.metal .metal-pentagram {
+  display: block;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(78vmin, 560px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
+}

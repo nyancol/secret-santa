@@ -9,6 +9,7 @@
   const METAL_KEY = "santa-metal";
   const LONG_PRESS_MS = 2000;
   const BRAND_SATAN = "Secret Satan";
+  const PENTAGRAM_SRC = "/ui-visuals/inverted-pentagram.svg";
 
   const state = {
     tracks: [],
@@ -93,8 +94,26 @@
     btn.setAttribute("aria-pressed", state.metal || state.muted ? "true" : "false");
   }
 
+  function syncPentagram() {
+    // Metal-only backdrop: same-origin SVG, decorative (aria-hidden),
+    // removed on exit so normal mode never paints it.
+    let sigil = document.querySelector(".metal-pentagram");
+    if (state.metal && !sigil) {
+      sigil = document.createElement("img");
+      sigil.className = "metal-pentagram";
+      sigil.src = PENTAGRAM_SRC;
+      sigil.alt = "";
+      sigil.setAttribute("aria-hidden", "true");
+      sigil.decoding = "async";
+      document.body.prepend(sigil);
+    } else if (!state.metal && sigil) {
+      sigil.remove();
+    }
+  }
+
   function applyTheme() {
     document.body.classList.toggle("metal", state.metal);
+    syncPentagram();
     document.querySelectorAll('.site-header nav [data-i18n="brand"]').forEach((a) => {
       if (state.metal) {
         if (!a.dataset.brandNormal) a.dataset.brandNormal = a.textContent || "";

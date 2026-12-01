@@ -13,7 +13,7 @@
 
 ## 3. Hardcore Secret Satan theme
 
-- [ ] 3.1 Add the `body.metal` theme override block in `public/styles.css` (`metal-satanic` tokens: bg `#0B0909`, blood-red `#B91C1C`, 'You Murderer'/Overpass `@font-face` stubs under `public/fonts/` + `text-shadow` fallback, inverted pentagram sigil ⛧, horned Santa logo asset with "Secret Satan" wordmark in FR/EN) and verify visually against the Stitch metal mockups in both languages plus `mise run check`.
+- [x] 3.1 Add the `body.metal` theme override block in `public/styles.css` (`metal-satanic` tokens: bg `#0B0909`, blood-red `#B91C1C`, 'You Murderer'/Overpass `@font-face` stubs under `public/fonts/` + `text-shadow` fallback, inverted pentagram sigil ⛧, horned Santa logo asset with "Secret Satan" wordmark in FR/EN) and verify visually against the Stitch metal mockups in both languages plus `mise run check`. — Done in fix PR: bundled `youmurderer-400.woff2` + `overpass-400/700.woff2` in `public/fonts/` (see `public/fonts/README.md` for licensing) and shipped the inverted-pentagram sigil (`public/ui-visuals/inverted-pentagram.svg`, metal-only backdrop via `music.js`).
 - [ ] 3.2 Verify exiting metal mode fully restores DESIGN.md Deep Evergreen tokens with no leftover overrides, and all existing controls remain functional in both themes.
 
 ## 4. Deploy contract and docs
