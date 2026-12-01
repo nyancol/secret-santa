@@ -759,9 +759,9 @@ dd {
 
   /* Phone: the header is already crammed (brand + session wrap) — the toggle
      is relocated into the footer next to the language selector (see
-     buildToggle in music.js). Style it like the language pills; the #id #id
-     specificity wins over the base rule regardless of source order. */
-  #lang-switcher #music-toggle {
+     buildToggle in music.js). Styled like the language pills; the id in
+     the selector wins over the base rule regardless of source order. */
+  .site-footer #music-toggle {
     align-self: center;
     border: 1px solid var(--outline-variant);
     background: var(--surface);
@@ -825,13 +825,12 @@ dd {
   color: var(--on-primary);
   transition: transform 0.12s ease-out;
   /* Hold-to-activate control: never let a long-press select the icon text
-     or trigger the iOS callout, and don't let the browser steal the gesture
-     for scroll/zoom (pointer events drive the 2 s metal timer instead). */
+     or trigger the iOS callout (scroll itself stays available — a hold
+     without movement never becomes a scroll gesture). */
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: none;
 }
 
 #music-toggle:hover {

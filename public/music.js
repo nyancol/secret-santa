@@ -232,13 +232,22 @@
     btn.addEventListener("selectstart", (e) => e.preventDefault());
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
 
+    // Keyboard fallback: Enter/Space fire click with detail 0. Pointer taps
+    // already acted on pointerup and arrive here with detail > 0, so this
+    // never double-fires.
+    btn.addEventListener("click", (e) => {
+      if (e.detail === 0) shortPress();
+    });
+
     // Phone mode: the header is too crammed — relocate the toggle into the
-    // footer next to the language selector; desktop keeps it in the header
-    // next to the brand. Re-evaluated live on viewport changes.
+    // footer next to the language selector (as its sibling, not inside the
+    // role="group" so screen readers don't file it under "Language").
+    // Desktop keeps it in the header next to the brand. Re-evaluated live
+    // on viewport changes.
     const phoneMq = window.matchMedia("(max-width: 640px)");
     const placeToggle = () => {
       const slot = document.getElementById("lang-switcher");
-      if (phoneMq.matches && slot) slot.append(btn);
+      if (phoneMq.matches && slot) slot.after(btn);
       else brand.after(btn);
     };
     placeToggle();
