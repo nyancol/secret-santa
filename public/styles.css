@@ -757,32 +757,19 @@ dd {
     min-height: 2.5rem;
   }
 
-  /* Phone: the header is already crammed (brand + session wrap) — lift the
-     music toggle out of the top bar into a floating control, bottom-right.
-     body# prefix: this @media block sits before the base #music-toggle
-     rule, so plain specificity would lose the cascade for shared props. */
-  body #music-toggle {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    font-size: 1.5rem;
-    background: var(--surface);
+  /* Phone: the header is already crammed (brand + session wrap) — the toggle
+     is relocated into the footer next to the language selector (see
+     buildToggle in music.js). Style it like the language pills; the #id #id
+     specificity wins over the base rule regardless of source order. */
+  #lang-switcher #music-toggle {
+    align-self: center;
     border: 1px solid var(--outline-variant);
-    color: var(--on-surface);
-    box-shadow: var(--shadow-sm);
-  }
-
-  /* Reserve clearance so the last content can scroll above the floating
-     toggle instead of landing underneath it. :has keeps this conditional
-     on the toggle actually existing (logged in, non-empty playlist). */
-  body:has(#music-toggle) {
-    padding-bottom: 4.5rem;
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    color: var(--on-surface-variant);
   }
 
   dl {

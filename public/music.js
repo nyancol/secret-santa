@@ -236,6 +236,22 @@
     // (CSS user-select/touch-callout already deny it).
     btn.addEventListener("selectstart", (e) => e.preventDefault());
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // Phone mode: the header is too crammed — relocate the toggle into the
+    // footer next to the language selector; desktop keeps it in the header
+    // next to the brand. Re-evaluated live on viewport changes.
+    const phoneMq = window.matchMedia("(max-width: 640px)");
+    const placeToggle = () => {
+      const slot = document.getElementById("lang-switcher");
+      if (phoneMq.matches && slot) slot.append(btn);
+      else brand.after(btn);
+    };
+    placeToggle();
+    if (typeof phoneMq.addEventListener === "function") {
+      phoneMq.addEventListener("change", placeToggle);
+    } else if (typeof phoneMq.addListener === "function") {
+      phoneMq.addListener(placeToggle);
+    }
     refreshToggle();
   }
 
