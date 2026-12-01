@@ -209,6 +209,7 @@
       }, LONG_PRESS_MS);
     });
     const cancelHold = () => {
+      // pointerup: releasing the button is a tap — mute toggle (or metal exit).
       if (state.pressTimer) {
         window.clearTimeout(state.pressTimer);
         state.pressTimer = null;
@@ -218,23 +219,19 @@
         btn.classList.remove("holding");
       }
     };
-    btn.addEventListener("pointerup", cancelHold);
-    btn.addEventListener("pointerleave", () => {
-      if (state.pressTimer) {
-        window.clearTimeout(state.pressTimer);
-        state.pressTimer = null;
-        btn.classList.remove("holding");
-      }
-    });
-    // Touch browsers may cancel the gesture (e.g. scroll takeover) instead
-    // of pointerup/leave: drop the hold silently, never as a short-press.
-    btn.addEventListener("pointercancel", () => {
+    const dropHold = () => {
+      // Aborted gesture (pointer left the button, or the touch browser
+      // cancelled it): stop the timer silently, never as a short-press.
       if (state.pressTimer) {
         window.clearTimeout(state.pressTimer);
         state.pressTimer = null;
       }
       btn.classList.remove("holding");
-    });
+    };
+    btn.addEventListener("pointerup", cancelHold);
+    btn.addEventListener("pointerleave", dropHold);
+    // Touch browsers may pre-empt the gesture (e.g. scroll takeover).
+    btn.addEventListener("pointercancel", dropHold);
     // Belt-and-braces against the iOS long-press text-selection/callout
     // (CSS user-select/touch-callout already deny it).
     btn.addEventListener("selectstart", (e) => e.preventDefault());

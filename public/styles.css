@@ -758,9 +758,10 @@ dd {
   }
 
   /* Phone: the header is already crammed (brand + session wrap) — lift the
-     music toggle out of the top bar into a floating control, bottom-right,
-     clear of the footer links. Tokens adapt automatically in metal mode. */
-  #music-toggle {
+     music toggle out of the top bar into a floating control, bottom-right.
+     body# prefix: this @media block sits before the base #music-toggle
+     rule, so plain specificity would lose the cascade for shared props. */
+  body #music-toggle {
     position: fixed;
     right: 1rem;
     bottom: 1rem;
@@ -775,6 +776,13 @@ dd {
     border: 1px solid var(--outline-variant);
     color: var(--on-surface);
     box-shadow: var(--shadow-sm);
+  }
+
+  /* Reserve clearance so the last content can scroll above the floating
+     toggle instead of landing underneath it. :has keeps this conditional
+     on the toggle actually existing (logged in, non-empty playlist). */
+  body:has(#music-toggle) {
+    padding-bottom: 4.5rem;
   }
 
   dl {
@@ -871,6 +879,10 @@ body.metal .santa-wiii {
 
 /* Hardcore theme tokens (Stitch metal-satanic system, You Murderer display). */
 body.metal {
+  /* Stacking-context root: the z-index:-1 pentagram backdrop then layers
+     above body's own background and below content regardless of how html's
+     background propagates to the canvas. */
+  isolation: isolate;
   --background: #0b0909;
   --surface: #161311;
   --surface-container-low: #1e1b19;
@@ -918,10 +930,9 @@ body.metal h2 {
 }
 
 /* Inverted-pentagram backdrop: injected by music.js only while metal mode
-   is active (body.metal). Fixed, centered, behind the content. Depends on
-   background propagation: html has no background, so body's background
-   paints on the canvas beneath negative z-index content — if html ever
-   gains its own background, this image becomes invisible. */
+   is active (body.metal). Fixed, centered, behind the content
+   (body.metal sets isolation, so z-index:-1 stays above the page
+   background and below everything else). */
 body.metal .metal-pentagram {
   display: block;
   position: fixed;
