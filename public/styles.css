@@ -765,10 +765,16 @@ dd {
   #session {
     width: auto;
     margin-left: auto;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
     font-size: 0.9rem;
     position: relative;
+  }
+
+  /* Error/dev states must shrink + wrap instead of clipping off-screen. */
+  #session > span {
+    min-width: 0;
   }
 
   /* One compact row: brand + initial avatar + logout. The full
@@ -815,6 +821,10 @@ dd {
   }
 
   /* Logged-out dev-login probe stays usable in the single row. */
+  #dev-login-form {
+    flex-wrap: wrap;
+  }
+
   #dev-login-form input {
     max-width: 5.5rem;
   }
