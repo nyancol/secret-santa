@@ -208,17 +208,6 @@
         setMetal(true);
       }, LONG_PRESS_MS);
     });
-    const cancelHold = () => {
-      // pointerup: releasing the button is a tap — mute toggle (or metal exit).
-      if (state.pressTimer) {
-        window.clearTimeout(state.pressTimer);
-        state.pressTimer = null;
-        btn.classList.remove("holding");
-        shortPress();
-      } else {
-        btn.classList.remove("holding");
-      }
-    };
     const dropHold = () => {
       // Aborted gesture (pointer left the button, or the touch browser
       // cancelled it): stop the timer silently, never as a short-press.
@@ -227,6 +216,12 @@
         state.pressTimer = null;
       }
       btn.classList.remove("holding");
+    };
+    const cancelHold = () => {
+      // pointerup: releasing the button is a tap — mute toggle (or metal exit).
+      const tapped = state.pressTimer !== null;
+      dropHold();
+      if (tapped) shortPress();
     };
     btn.addEventListener("pointerup", cancelHold);
     btn.addEventListener("pointerleave", dropHold);
