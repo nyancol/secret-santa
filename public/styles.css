@@ -915,6 +915,17 @@ body.metal h2 {
     0 2px 0 #410002;
 }
 
+/* Metal wordmark: brand ("Secret Satan") +30% in the header. */
+body.metal .site-header nav a {
+  font-size: 1.56rem;
+}
+
+@media (max-width: 640px) {
+  body.metal .site-header nav a {
+    font-size: 1.365rem;
+  }
+}
+
 /* Inverted-pentagram backdrop: injected by music.js only while metal mode
    is active (body.metal). Fixed, centered, behind the content
    (body.metal sets isolation, so z-index:-1 stays above the page
