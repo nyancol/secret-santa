@@ -209,6 +209,16 @@ html {
   gap: 0.25rem;
 }
 
+/* Compact session avatar (phone one-row header): hidden on desktop, where
+   the full "Signed in as X" text row stays. */
+.session-avatar {
+  display: none;
+}
+
+.session-popover {
+  display: none;
+}
+
 /* ---- forms (legacy selectors) ---- */
 form {
   display: flex;
@@ -737,18 +747,76 @@ dd {
   }
 
   .site-header {
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.85rem max(0.75rem, calc((100vw - 64rem) / 2 + 0.75rem));
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.6rem max(0.75rem, calc((100vw - 64rem) / 2 + 0.75rem));
+  }
+
+  .site-header nav {
+    flex: none;
+    min-width: 0;
   }
 
   .site-header nav a {
     font-size: 1.05rem;
+    white-space: nowrap;
   }
 
   #session {
-    width: 100%;
+    width: auto;
+    margin-left: auto;
+    flex: none;
+    flex-wrap: nowrap;
     font-size: 0.9rem;
+    position: relative;
+  }
+
+  /* One compact row: brand + initial avatar + logout. The full
+     "Signed in as X" text lives in the tap popover instead. */
+  #session .session-who {
+    display: none;
+  }
+
+  #session .session-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--on-primary);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0;
+    min-height: 0;
+  }
+
+  #session .session-popover:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 30;
+    background: var(--surface);
+    color: var(--on-surface);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    max-width: 70vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Logged-out dev-login probe stays usable in the single row. */
+  #dev-login-form input {
+    max-width: 5.5rem;
   }
 
   #logout-btn,

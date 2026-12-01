@@ -145,7 +145,51 @@ const SantaApp = (() => {
       return null;
     }
     const who = me.data.displayName || me.data.id || "you";
-    slot.appendChild(el("span", tt("header.signedInAs", { who }, `Signed in as ${who} `)));
+    const whoText = String(who);
+    const whoSpan = el("span", tt("header.signedInAs", { who }, `Signed in as ${who} `), {
+      class: "session-who",
+    });
+    slot.appendChild(whoSpan);
+    const initial = (whoText.trim().charAt(0) || "?").toUpperCase();
+    const avatar = el("button", initial, {
+      type: "button",
+      class: "session-avatar",
+      title: whoText,
+      "aria-label": tt("header.displayName", { who }, `Display name: ${who}`),
+      "aria-expanded": "false",
+      "aria-haspopup": "true",
+    });
+    const pop = el("div", tt("header.signedInAs", { who }, `Signed in as ${who} `), {
+      class: "session-popover",
+      role: "tooltip",
+    });
+    pop.hidden = true;
+    const setOpen = (open) => {
+      pop.hidden = !open;
+      avatar.setAttribute("aria-expanded", String(open));
+    };
+    avatar.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setOpen(pop.hidden);
+    });
+    document.addEventListener(
+      "click",
+      (ev) => {
+        if (!pop.hidden && !avatar.contains(ev.target) && !pop.contains(ev.target)) {
+          setOpen(false);
+        }
+      },
+      { passive: true },
+    );
+    avatar.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && !pop.hidden) {
+        ev.stopPropagation();
+        setOpen(false);
+        avatar.focus();
+      }
+    });
+    slot.appendChild(avatar);
+    slot.appendChild(pop);
     const btn = el("button", tt("header.logout", null, "Logout"), {
       type: "button",
       id: "logout-btn",
