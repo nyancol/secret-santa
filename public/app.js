@@ -4,6 +4,8 @@
 "use strict";
 
 const SantaApp = (() => {
+  /** Aborted + replaced on each initHeader run so popover listeners never stack. */
+  let sessionFx = null;
   /** Same-origin JSON fetch. Returns { status, ok, data }. */
   async function api(path, options = {}) {
     const init = { credentials: "include", method: "GET", ...options };
@@ -145,7 +147,59 @@ const SantaApp = (() => {
       return null;
     }
     const who = me.data.displayName || me.data.id || "you";
-    slot.appendChild(el("span", tt("header.signedInAs", { who }, `Signed in as ${who} `)));
+    const whoText = String(who);
+    const signedInAs = tt("header.signedInAs", { who }, `Signed in as ${who} `);
+    const whoSpan = el("span", signedInAs, {
+      class: "session-who",
+    });
+    slot.appendChild(whoSpan);
+    const initial = ([...whoText.trim()][0] || "?").toUpperCase();
+    const avatar = el("button", initial, {
+      type: "button",
+      class: "session-avatar",
+      title: whoText,
+      "aria-label": tt("header.displayName", { who }, `Display name: ${who}`),
+      "aria-expanded": "false",
+      "aria-controls": "session-popover",
+    });
+    const pop = el("div", signedInAs, {
+      class: "session-popover",
+      role: "status",
+      id: "session-popover",
+    });
+    pop.hidden = true;
+    const setOpen = (open) => {
+      pop.hidden = !open;
+      avatar.setAttribute("aria-expanded", String(open));
+    };
+    if (sessionFx) sessionFx.abort();
+    sessionFx = new AbortController();
+    const { signal } = sessionFx;
+    avatar.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setOpen(pop.hidden);
+    });
+    document.addEventListener(
+      "click",
+      (ev) => {
+        if (!pop.hidden && !avatar.contains(ev.target) && !pop.contains(ev.target)) {
+          setOpen(false);
+        }
+      },
+      { passive: true, signal },
+    );
+    document.addEventListener(
+      "keydown",
+      (ev) => {
+        if (ev.key === "Escape" && !pop.hidden) {
+          setOpen(false);
+          avatar.focus();
+        }
+      },
+      { signal },
+    );
+    slot.appendChild(avatar);
+    slot.appendChild(pop);
     const btn = el("button", tt("header.logout", null, "Logout"), {
       type: "button",
       id: "logout-btn",
