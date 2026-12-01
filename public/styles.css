@@ -788,13 +788,13 @@ dd {
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: var(--radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.55);
     background: rgba(255, 255, 255, 0.15);
     color: var(--on-primary);
-    font-size: 0.85rem;
+    font-size: 1rem;
     font-weight: 700;
     line-height: 1;
     padding: 0;
