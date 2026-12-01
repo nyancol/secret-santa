@@ -9,6 +9,7 @@
   const METAL_KEY = "santa-metal";
   const LONG_PRESS_MS = 2000;
   const BRAND_SATAN = "Secret Satan";
+  const PENTAGRAM_SRC = "/ui-visuals/inverted-pentagram.svg";
 
   const state = {
     tracks: [],
@@ -93,8 +94,26 @@
     btn.setAttribute("aria-pressed", state.metal || state.muted ? "true" : "false");
   }
 
+  function syncPentagram() {
+    // Metal-only backdrop: same-origin SVG, decorative (aria-hidden),
+    // removed on exit so normal mode never paints it.
+    let sigil = document.querySelector(".metal-pentagram");
+    if (state.metal && !sigil) {
+      sigil = document.createElement("img");
+      sigil.className = "metal-pentagram";
+      sigil.src = PENTAGRAM_SRC;
+      sigil.alt = "";
+      sigil.setAttribute("aria-hidden", "true");
+      sigil.decoding = "async";
+      document.body.prepend(sigil);
+    } else if (!state.metal && sigil) {
+      sigil.remove();
+    }
+  }
+
   function applyTheme() {
     document.body.classList.toggle("metal", state.metal);
+    syncPentagram();
     document.querySelectorAll('.site-header nav [data-i18n="brand"]').forEach((a) => {
       if (state.metal) {
         if (!a.dataset.brandNormal) a.dataset.brandNormal = a.textContent || "";
@@ -189,25 +208,54 @@
         setMetal(true);
       }, LONG_PRESS_MS);
     });
-    const cancelHold = () => {
+    const dropHold = () => {
+      // Aborted gesture (pointer left the button, or the touch browser
+      // cancelled it): stop the timer silently, never as a short-press.
       if (state.pressTimer) {
         window.clearTimeout(state.pressTimer);
         state.pressTimer = null;
-        btn.classList.remove("holding");
-        shortPress();
-      } else {
-        btn.classList.remove("holding");
       }
+      btn.classList.remove("holding");
+    };
+    const cancelHold = () => {
+      // pointerup: releasing the button is a tap — mute toggle (or metal exit).
+      const tapped = state.pressTimer !== null;
+      dropHold();
+      if (tapped) shortPress();
     };
     btn.addEventListener("pointerup", cancelHold);
-    btn.addEventListener("pointerleave", () => {
-      if (state.pressTimer) {
-        window.clearTimeout(state.pressTimer);
-        state.pressTimer = null;
-        btn.classList.remove("holding");
-      }
-    });
+    btn.addEventListener("pointerleave", dropHold);
+    // Touch browsers may pre-empt the gesture (e.g. scroll takeover).
+    btn.addEventListener("pointercancel", dropHold);
+    // Belt-and-braces against the iOS long-press text-selection/callout
+    // (CSS user-select/touch-callout already deny it).
+    btn.addEventListener("selectstart", (e) => e.preventDefault());
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // Keyboard fallback: Enter/Space fire click with detail 0. Pointer taps
+    // already acted on pointerup and arrive here with detail > 0, so this
+    // never double-fires.
+    btn.addEventListener("click", (e) => {
+      if (e.detail === 0) shortPress();
+    });
+
+    // Phone mode: the header is too crammed — relocate the toggle into the
+    // footer next to the language selector (as its sibling, not inside the
+    // role="group" so screen readers don't file it under "Language").
+    // Desktop keeps it in the header next to the brand. Re-evaluated live
+    // on viewport changes.
+    const phoneMq = window.matchMedia("(max-width: 640px)");
+    const placeToggle = () => {
+      const slot = document.getElementById("lang-switcher");
+      if (phoneMq.matches && slot) slot.after(btn);
+      else brand.after(btn);
+    };
+    placeToggle();
+    if (typeof phoneMq.addEventListener === "function") {
+      phoneMq.addEventListener("change", placeToggle);
+    } else if (typeof phoneMq.addListener === "function") {
+      phoneMq.addListener(placeToggle);
+    }
     refreshToggle();
   }
 

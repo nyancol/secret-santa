@@ -757,6 +757,21 @@ dd {
     min-height: 2.5rem;
   }
 
+  /* Phone: the header is already crammed (brand + session wrap) — the toggle
+     is relocated into the footer next to the language selector (see
+     buildToggle in music.js). Styled like the language pills; the id in
+     the selector wins over the base rule regardless of source order. */
+  .site-footer #music-toggle {
+    align-self: center;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    color: var(--on-surface-variant);
+  }
+
   dl {
     grid-template-columns: 1fr;
   }
@@ -809,6 +824,13 @@ dd {
   padding: 0.3rem 0.45rem;
   color: var(--on-primary);
   transition: transform 0.12s ease-out;
+  /* Hold-to-activate control: never let a long-press select the icon text
+     or trigger the iOS callout (scroll itself stays available — a hold
+     without movement never becomes a scroll gesture). */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #music-toggle:hover {
@@ -843,6 +865,10 @@ body.metal .santa-wiii {
 
 /* Hardcore theme tokens (Stitch metal-satanic system, You Murderer display). */
 body.metal {
+  /* Stacking-context root: the z-index:-1 pentagram backdrop then layers
+     above body's own background and below content regardless of how html's
+     background propagates to the canvas. */
+  isolation: isolate;
   --background: #0b0909;
   --surface: #161311;
   --surface-container-low: #1e1b19;
@@ -887,4 +913,32 @@ body.metal h2 {
   text-shadow:
     0 0 8px rgba(220, 38, 38, 0.85),
     0 2px 0 #410002;
+}
+
+/* Metal wordmark: brand ("Secret Satan") +30% in the header. */
+body.metal .site-header nav a {
+  font-size: 1.56rem;
+}
+
+@media (max-width: 640px) {
+  body.metal .site-header nav a {
+    font-size: 1.365rem;
+  }
+}
+
+/* Inverted-pentagram backdrop: injected by music.js only while metal mode
+   is active (body.metal). Fixed, centered, behind the content
+   (body.metal sets isolation, so z-index:-1 stays above the page
+   background and below everything else). */
+body.metal .metal-pentagram {
+  display: block;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(78vmin, 560px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
 }
