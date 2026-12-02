@@ -21,6 +21,10 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(), // local user id (uuid)
   sub: text("sub").notNull().unique(), // OIDC subject
   displayName: text("display_name"),
+  // Email address from the OIDC `email` claim (null when the provider
+  // withholds it). Used for publish notifications; never exposed in the
+  // public user directory.
+  email: text("email"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -170,3 +174,21 @@ export const wishlistItems = sqliteTable(
 );
 
 export type WishlistItemRow = typeof wishlistItems.$inferSelect;
+
+export const eventNotifications = sqliteTable(
+  "event_notifications",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    type: text("type").notNull().default("publish"),
+    status: text("status").notNull(),
+    recipientEmail: text("recipient_email"),
+    createdAt: integer("created_at").notNull(),
+  },
+  () => [check("notifications_status_check", sql`status IN ('sent','skipped','failed')`)],
+);
+
+export type EventNotificationRow = typeof eventNotifications.$inferSelect;

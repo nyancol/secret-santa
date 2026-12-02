@@ -124,7 +124,14 @@ export function registerAuthRoutes(
       }>;
       const displayName =
         oidcClaims.preferred_username ?? oidcClaims.name ?? oidcClaims.email ?? null;
-      const userId = await findOrCreateUserBySub(db, sub, displayName);
+      // The OIDC provider is the source of truth for the email address:
+      // persist the `email` claim so publish notifications can reach
+      // participants. Missing/invalid claim => null (notification skipped).
+      const email =
+        typeof oidcClaims.email === "string" && oidcClaims.email.includes("@")
+          ? oidcClaims.email.trim()
+          : null;
+      const userId = await findOrCreateUserBySub(db, sub, displayName, email);
       if (state) pkceStore.delete(state);
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
@@ -156,6 +163,6 @@ export function registerAuthRoutes(
     if (!userId) return reply.code(401).send({ error: "unauthorized" });
     const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (rows.length === 0) return reply.code(401).send({ error: "unauthorized" });
-    return { id: rows[0].id, displayName: rows[0].displayName };
+    return { id: rows[0].id, displayName: rows[0].displayName, email: rows[0].email ?? null };
   });
 }

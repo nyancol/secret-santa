@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Publish email notifications: organiser `POST /api/v1/events/:id/publish` (and `draw` alias) sends one email per addressable participant linking to the event page, summarised on the response as `notifications: { attempted, sent, skipped, failed }`. Addresses come from the OIDC provider (`email` claim persisted to `users.email`; dev-login synthesises `<name>@example.test`). Delivery is explicit per phase via `EMAIL_MODE`: `log` (dev default, never sends), `smtp` (testing/preprod/prod — real Resend SMTP, boot fails fast without `SMTP_HOST`), `auto` (send iff `SMTP_HOST` is set). Failures never fail the publish; outcomes are audited in `event_notifications`, readable organiser-only via `GET /api/v1/events/:id/notifications`. `GET /api/auth/me` now also returns the caller's `email`.
+- Publish UI makes emails explicit: the create form notes participants are emailed on publish, the publish card states every participant receives an email, publishing asks for confirmation naming the recipient count, and success shows the email outcome summary (en/fr/ga).
+
 ## [0.10.0] - 2026-11-30
 
 ### Added

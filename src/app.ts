@@ -18,6 +18,7 @@ import { buildPinoOptions } from "./observability/logger.js";
 import { packageVersion } from "./observability/env.js";
 import { registerSecurity } from "./security.js";
 import { HttpError } from "./http/errors.js";
+import { createMailer } from "./email/mailer.js";
 
 const PUBLIC_PATHS = new Set([
   "/api/health",
@@ -42,6 +43,22 @@ export async function buildApp(
   runMigrations(sqlite);
   app.decorate("db", db);
   app.decorate("sqlite", sqlite);
+  // Publish email notifications. Delivery mode is explicit per phase:
+  // `log` (dev default) never touches the network even if SMTP_HOST is set;
+  // `smtp` (preprod/prod) fails fast at boot without SMTP_HOST (see config);
+  // `auto` sends iff SMTP_HOST is set. The outbox is always populated for
+  // audit + test inspection.
+  const mailerConfig = config.emailMode === "log" ? { ...config, smtpHost: "" } : config;
+  if (config.emailMode === "log" && config.smtpHost) {
+    app.log.warn("EMAIL_MODE=log: SMTP_HOST is set but will be ignored (dev never sends email)");
+  }
+  const mailer = createMailer(mailerConfig, app.log);
+  app.decorate("mailer", mailer);
+  app.decorate("mailOutbox", mailer.outbox);
+  app.log.info(
+    { emailMode: config.emailMode, smtpConfigured: Boolean(config.smtpHost) },
+    "email delivery mode",
+  );
   app.addHook("onClose", async () => {
     try {
       sqlite.close();
@@ -113,7 +130,7 @@ export async function buildApp(
     return reply.code(status).send({ error: "bad_request" });
   });
 
-  registerEventRoutes(app);
+  registerEventRoutes(app, { config });
   registerAddressRoutes(app);
   registerProfileRoutes(app);
   registerChristmasRoutes(app, { config });
