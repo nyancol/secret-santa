@@ -102,8 +102,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const appOrigin = appOriginRaw.replace(/\/+$/, "");
   const oidcRedirectUri = env.OIDC_REDIRECT_URI?.trim() || `${appOrigin}/api/auth/callback`;
   const oidcEnabled = Boolean(oidcIssuer && oidcClientId);
-  const oidcKnightsGroup =
-    (env.OIDC_KNIGHTS_GROUP ?? "Les Chevaliers de l'Amitié").trim() || "Les Chevaliers de l'Amitié";
+  const oidcKnightsGroup = (env.OIDC_KNIGHTS_GROUP ?? "chovaliers").trim() || "chovaliers";
 
   // Sponsored prank ads (banner v1) + Brique shame payment.
   const adsEnabled = (env.ADS_ENABLED ?? "true") !== "false";

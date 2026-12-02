@@ -8,7 +8,7 @@ Site-wide prank advertising backend (v1: banner only): the marketer is the blue-
 
 ### Requirement: Knight role from OIDC group (cumulative)
 
-The system SHALL grant a cumulative `knight` role from the PocketID OIDC `groups` claim (`Les Chevaliers de l'Amitié`, same issuer both apps; request `groups` scope at login). Roles are cumulative: a user can be knight + marketer, knight + organiser, etc. Only knights may see the marketing interface, request marketer, or create campaigns.
+The system SHALL grant a cumulative `knight` role from the PocketID OIDC `groups` claim (`chovaliers` technical group name, same issuer both apps; request `groups` scope at login). Roles are cumulative: a user can be knight + marketer, knight + organiser, etc. Only knights may see the marketing interface, request marketer, or create campaigns.
 
 #### Scenario: Knight via group
 

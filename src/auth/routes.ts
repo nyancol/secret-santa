@@ -131,7 +131,12 @@ export function registerAuthRoutes(
         : typeof groupsRaw === "string"
           ? [groupsRaw]
           : [];
-      const isKnight = config.oidcKnightsGroup !== "" && groups.includes(config.oidcKnightsGroup);
+      // PocketID emits the technical group `name` (e.g. `chovaliers`), not the
+      // friendly display name — compare case-insensitively so `Chovaliers`,
+      // `CHOVALIERS`, etc. all match the configured OIDC_KNIGHTS_GROUP slug.
+      const wantKnight = config.oidcKnightsGroup.trim().toLowerCase();
+      const isKnight =
+        wantKnight !== "" && groups.some((g) => g.trim().toLowerCase() === wantKnight);
       // The OIDC provider is the source of truth for the email address:
       // persist the `email` claim so publish notifications can reach
       // participants. Missing/invalid claim => null (notification skipped).

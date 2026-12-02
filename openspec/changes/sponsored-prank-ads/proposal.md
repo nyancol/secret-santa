@@ -6,7 +6,7 @@ Secret Santa is too wholesome. Friends want a satire channel — pay to prank th
 
 ## What Changes
 
-- Roles are cumulative (`knight` from PocketID `Les Chevaliers de l'Amitié` group + singleton `marketer` = blue-brick holder). Marketing UI requires knight + Brique login. Requesting marketer = taking blue; losing blue = losing marketer (knight kept, watchdog auto-closes campaign). Visible badges.
+- Roles are cumulative (`knight` from PocketID `chovaliers` group + singleton `marketer` = blue-brick holder). Marketing UI requires knight + Brique login. Requesting marketer = taking blue; losing blue = losing marketer (knight kept, watchdog auto-closes campaign). Visible badges.
 - Single active banner campaign globally (`draft → pending_shame → active → closed`, 409 on second activate), owned by the marketer; marketer can Close anytime (banners disappear); brick handoff auto-closes the old campaign.
 - Fake checkout where price = accepting ownership of the blue brick of shame (`brique.patates.club`): campaign activation records `brickHold: blue` + timestamp; releasing/retiring returns it. Red brick (honor) untouched, shown for contrast.
 - v1 placement (no CDN, Evergreen tokens): single top banner below the site header, above first containers, on all logged-in views (`/` + `/event.html`, never on login). Standardized size `top-header` (source 1200×120, slot full-width × 110px desktop / 72px mobile, stretched via `object-fit: fill`).
