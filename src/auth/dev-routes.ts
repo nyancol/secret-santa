@@ -44,7 +44,9 @@ export function registerDevLoginRoute(
         return reply.code(400).send({ error: "invalid_user_name" });
       }
       const sub = `dev:${name.toLowerCase()}`;
-      const userId = await findOrCreateUserBySub(db, sub, name);
+      // Dev identities are knights by default so the marketing studio and
+      // other knight-gated flows can be exercised without OIDC groups.
+      const userId = await findOrCreateUserBySub(db, sub, name, { isKnight: true });
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
         httpOnly: true,

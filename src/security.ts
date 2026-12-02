@@ -104,4 +104,6 @@ export const rateLimitPresets = {
   google: { rateLimit: { max: 120, timeWindow: "1 minute" } },
   /** Feedback: per-user issue creation (keyed by userId in route). */
   feedback: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+  /** Ads serve/track: high-frequency polling + impression beacons. */
+  ads: { rateLimit: { max: 120, timeWindow: "1 minute" } },
 } as const;

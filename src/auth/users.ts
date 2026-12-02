@@ -10,15 +10,29 @@ export async function findOrCreateUserBySub(
   db: Db,
   sub: string,
   displayName: string | null,
+  opts: { isKnight?: boolean } = {},
 ): Promise<string> {
   const now = Date.now();
   const existing = await db.select().from(users).where(eq(users.sub, sub)).limit(1);
   if (existing.length === 0) {
     const userId = randomUUID();
-    await db.insert(users).values({ id: userId, sub, displayName, createdAt: now, updatedAt: now });
+    await db.insert(users).values({
+      id: userId,
+      sub,
+      displayName,
+      isKnight: opts.isKnight ? 1 : 0,
+      createdAt: now,
+      updatedAt: now,
+    });
     return userId;
   }
-  const userId = existing[0].id;
-  await db.update(users).set({ displayName, updatedAt: now }).where(eq(users.id, userId));
-  return userId;
+  const row = existing[0];
+  const patch: Partial<{ displayName: string | null; updatedAt: number; isKnight: number }> = {
+    displayName,
+    updatedAt: now,
+  };
+  // Cumulative knight role: grant on sight, never auto-revoke from login.
+  if (opts.isKnight && !row.isKnight) patch.isKnight = 1;
+  await db.update(users).set(patch).where(eq(users.id, row.id));
+  return row.id;
 }

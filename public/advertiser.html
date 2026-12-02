@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="meta.title.advertiser">Secret Santa — Marketing</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      :root {
+        --bg: #faf6e9;
+        --surface: #fff;
+        --surface-container-low: #fbebb2;
+        --primary: #1d5c3a;
+        --on-primary: #fff;
+        --primary-container: #d6f0df;
+        --on-primary-container: #103b24;
+        --secondary: #ec635e;
+        --on-secondary: #410004;
+        --secondary-container: #ffdad7;
+        --gold: #c8b986;
+        --gold-container: #fbebb2;
+        --on-gold-container: #221b00;
+        --text: #16241b;
+        --muted: #47574c;
+        --outline: #96a399;
+        --outline-variant: #d3dcd5;
+        --error: #ba1a1a;
+        --error-container: #ffdad6;
+        --on-error-container: #410002;
+        --success-container: #d6f0df;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+      }
+      main {
+        max-width: 64rem;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--outline-variant);
+        border-radius: 12px;
+        padding: 1.5rem;
+      }
+      .card-head {
+        border-bottom: 1px solid var(--outline-variant);
+        padding-bottom: 0.75rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      .card-head h2 {
+        color: var(--primary);
+        margin: 0;
+      }
+      .badge {
+        display: inline-block;
+        border-radius: 9999px;
+        padding: 0.15rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .badge-active {
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+      }
+      .badge-soft {
+        background: var(--surface-container-low);
+        color: var(--text);
+      }
+      .badge-warn {
+        background: var(--error-container);
+        color: var(--on-error-container);
+      }
+      .btn-coral {
+        background: var(--secondary);
+        color: var(--on-secondary);
+        border: 1px solid var(--secondary);
+        border-radius: 9999px;
+        padding: 0.6rem 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+        border: 1px solid var(--primary);
+        border-radius: 0.5rem;
+        padding: 0.6rem 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        color: var(--primary);
+        border: 1px solid var(--primary);
+        border-radius: 0.5rem;
+        padding: 0.6rem 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-danger {
+        background: var(--secondary);
+        color: #fff;
+        border: 1px solid var(--secondary);
+        border-radius: 0.5rem;
+        padding: 0.6rem 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-block {
+        width: 100%;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      .form-grid .full {
+        grid-column: 1 / -1;
+      }
+      .banner-info {
+        background: var(--gold-container);
+        border: 1px solid var(--gold);
+        color: var(--on-gold-container);
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+        margin: 0.75rem 0;
+      }
+      .banner-success {
+        background: var(--success-container);
+        border: 1px solid var(--primary);
+        color: var(--on-primary-container);
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+        margin: 0 0 1rem;
+      }
+      .banner-error {
+        background: var(--error-container);
+        border: 1px solid var(--error);
+        color: var(--on-error-container);
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+        margin: 0 0 1rem;
+      }
+      .studio-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 1rem;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .studio-grid {
+          grid-template-columns: 1fr;
+        }
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      #library-list {
+        list-style: none;
+        margin: 1rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .lib-item {
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.5rem 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .lib-id {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+      }
+      .lib-thumb {
+        width: 64px;
+        height: 40px;
+        object-fit: contain;
+        border-radius: 4px;
+        border: 1px solid var(--outline-variant);
+        flex: none;
+        background: var(--surface-container-low);
+      }
+      .lib-name {
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lib-sub {
+        color: var(--muted);
+        font-size: 0.85rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 9999px;
+        padding: 0.1rem 0.6rem;
+        font-size: 0.8rem;
+        border: 1px solid var(--outline-variant);
+        background: var(--surface-container-low);
+        flex: none;
+      }
+      .lib-delete {
+        border: none;
+        background: none;
+        color: var(--error);
+        font-weight: 700;
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        flex: none;
+      }
+      .lib-delete:hover {
+        text-decoration: underline;
+      }
+      .slot-preview {
+        border: 1px solid var(--primary);
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+        margin-top: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .slot-preview.empty {
+        border-color: var(--outline-variant);
+        background: var(--surface);
+        color: var(--muted);
+        font-style: italic;
+      }
+      .slot-preview img {
+        width: 100%;
+        aspect-ratio: 10 / 1;
+        object-fit: fill;
+        border-radius: 2px;
+        border: 1px solid currentColor;
+        display: block;
+        margin-top: 0.5rem;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin: 0.75rem 0;
+      }
+      .stat {
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        text-align: center;
+      }
+      .stat .num {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--primary);
+      }
+      .stat .lbl {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      #stats-spark {
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 48px;
+        margin-top: 0.5rem;
+      }
+      #stats-spark span {
+        flex: 1;
+        background: var(--primary);
+        border-radius: 2px 2px 0 0;
+        min-height: 2px;
+      }
+      #stats-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        margin-top: 0.75rem;
+      }
+      #stats-table th,
+      #stats-table td {
+        border-bottom: 1px solid var(--outline-variant);
+        padding: 0.3rem 0.5rem;
+        text-align: right;
+      }
+      #stats-table th:first-child,
+      #stats-table td:first-child {
+        text-align: left;
+      }
+      .checkline {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-start;
+        margin: 0.75rem 0;
+        cursor: pointer;
+      }
+      .checkline input[type="checkbox"] {
+        flex: none;
+        width: 1.35rem;
+        height: 1.35rem;
+        margin: 0.15rem 0 0;
+        accent-color: var(--primary);
+        cursor: pointer;
+      }
+      .checkline > span {
+        line-height: 1.5;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .take-brick-visual {
+        display: block;
+        width: 128px;
+        max-width: 40vw;
+        height: auto;
+        margin: 0.25rem auto 0.5rem;
+      }
+      .action-bar {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+      }
+      @media (max-width: 640px) {
+        .action-bar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .action-bar button {
+          width: 100%;
+        }
+      }
+      .lang-switcher {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        font-size: 0.85rem;
+      }
+      .lang-switcher button {
+        border: 1px solid var(--outline-variant);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 0.25rem 0.8rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .lang-switcher button.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav>
+        <a href="/" data-i18n="brand">Secret Santa</a>
+      </nav>
+      <div id="session"><span data-i18n="header.checking">Checking session…</span></div>
+    </header>
+    <main>
+      <div id="top-ad-banner" hidden></div>
+
+      <section id="login-prompt" class="login-hero" hidden>
+        <h1 data-i18n="ads.loginTitle">Marketing</h1>
+        <p data-i18n="event.loginText">Please log in to see this event.</p>
+        <p><a href="/api/auth/login" data-i18n="header.login">Login</a></p>
+      </section>
+
+      <section id="ads-app" hidden aria-labelledby="ads-heading">
+        <p><a class="back-link" href="/" data-i18n="event.back">← Back to events</a></p>
+        <h1 id="ads-heading" data-i18n="ads.title">Marketing</h1>
+        <p class="hint" data-i18n="ads.tagline">
+          Upload banner creatives to your library and assign them to the top banner.
+        </p>
+        <p id="ads-error" role="alert" class="banner-error" hidden></p>
+
+        <!-- Knights-only lock -->
+        <div class="card" id="state-knights-lock" hidden>
+          <h2 data-i18n="ads.lockKnightsTitle">Knights only</h2>
+          <p class="hint" data-i18n="ads.lockKnightsBody">
+            Only knights of the Friendship can run marketing pranks.
+          </p>
+        </div>
+
+        <!-- Take the blue brick -->
+
+        <div class="card" id="state-take-brick" hidden>
+          <div class="card-head">
+            <h2 data-i18n="ads.takeTitle">Become the marketer</h2>
+          </div>
+          <p class="hint" data-i18n="ads.takeBody">
+            If you want to create a marketing campaign, you must take the blue brick of shame.
+            Holding it makes you the marketer; losing it ends your campaign.
+          </p>
+          <img
+            class="take-brick-visual"
+            src="/ui-visuals/blue-brick.png"
+            alt=""
+            aria-hidden="true"
+            width="192"
+            height="192"
+            loading="lazy"
+          />
+          <label class="checkline">
+            <input type="checkbox" id="shame-check" />
+            <span data-i18n="ads.shameCheck"
+              >I accept to take the blue brick of shame so that I become the marketer</span
+            >
+          </label>
+          <p>
+            <button
+              type="button"
+              id="take-confirm-btn"
+              class="btn-coral btn-block"
+              data-i18n="ads.takeConfirm"
+              disabled
+            >
+              Take the blue brick
+            </button>
+          </p>
+        </div>
+
+        <!-- Create campaign -->
+        <div class="card" id="state-create" hidden>
+          <div class="card-head">
+            <h2 data-i18n="ads.createTitle">New campaign</h2>
+            <span
+              class="badge badge-active"
+              id="marketer-badge-create"
+              data-i18n="ads.marketerBadge"
+              >marketer</span
+            >
+          </div>
+          <p class="hint" data-i18n="ads.createHint">
+            One campaign at a time — creating one closes any previous campaign.
+          </p>
+          <form id="create-form">
+            <div class="form-grid">
+              <label class="full"
+                ><span data-i18n="ads.campaignName">Campaign name</span>
+                <input
+                  name="name"
+                  required
+                  maxlength="200"
+                  data-i18n-ph="ads.campaignNamePh"
+                  placeholder="e.g. Shame Socks 2026"
+                  autocomplete="off"
+              /></label>
+            </div>
+            <p>
+              <button class="btn-primary btn-block" type="submit" data-i18n="ads.createSubmit">
+                Create campaign
+              </button>
+            </p>
+          </form>
+        </div>
+
+        <!-- Full studio -->
+        <div id="state-studio" hidden>
+          <div class="card" style="margin-bottom: 1rem">
+            <div class="card-head">
+              <h2 id="studio-campaign-name"></h2>
+            </div>
+            <p class="hint">
+              <span data-i18n="ads.marketerIs">Marketer</span>:
+              <strong id="studio-marketer"></strong>
+            </p>
+          </div>
+
+          <div class="studio-grid">
+            <section class="card" aria-labelledby="library-heading">
+              <div class="card-head">
+                <h2 id="library-heading" data-i18n="ads.libraryTitle">Creative library</h2>
+                <span class="badge badge-soft" id="library-count"></span>
+              </div>
+              <form id="upload-form">
+                <div class="form-grid">
+                  <label class="full"
+                    ><span data-i18n="ads.fileLabel">Image file</span>
+                    <input
+                      name="file"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      required
+                  /></label>
+                  <p class="hint full" id="upload-dims" hidden></p>
+                  <label class="full"
+                    ><span data-i18n="ads.formatLabel">Banner format</span>
+                    <select name="format">
+                      <option value="banner-1200x120" selected>1200×120</option>
+                    </select>
+                  </label>
+                  <label class="full"
+                    ><span data-i18n="ads.altLabel">Alt text</span>
+                    <input
+                      name="alt"
+                      required
+                      maxlength="125"
+                      data-i18n-ph="ads.altPh"
+                      placeholder="Describe the banner"
+                      autocomplete="off"
+                  /></label>
+                  <label class="full"
+                    ><span data-i18n="ads.urlLabel">Destination URL (optional)</span>
+                    <input
+                      name="linkUrl"
+                      type="url"
+                      data-i18n-ph="ads.urlPh"
+                      placeholder="https://…"
+                      inputmode="url"
+                      autocomplete="off"
+                  /></label>
+                </div>
+                <p>
+                  <button class="btn-primary btn-block" type="submit" data-i18n="ads.uploadSubmit">
+                    Upload to library
+                  </button>
+                </p>
+              </form>
+              <ul id="library-list"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="slot-heading">
+              <div class="card-head">
+                <h2 id="slot-heading" data-i18n="ads.slotTitle">Placement mapping</h2>
+              </div>
+              <p class="hint" data-i18n="ads.slotHint">
+                Match the top banner placement with a library creative. Saving updates the live
+                banner.
+              </p>
+              <div id="slot-saved" class="banner-success" role="status" hidden>
+                <span data-i18n="ads.slotSaved"
+                  >Campaign placements saved. Live banner updated.</span
+                >
+              </div>
+              <label
+                ><span data-i18n="ads.slotLabel">Top page banner</span>
+                <select id="slot-select"></select>
+              </label>
+              <div id="slot-preview" class="slot-preview empty">
+                <span data-i18n="ads.slotEmpty">No creative assigned to this placement.</span>
+              </div>
+            </section>
+          </div>
+
+          <div class="card" style="margin-top: 1rem" aria-labelledby="stats-heading">
+            <div class="card-head">
+              <h2 id="stats-heading" data-i18n="ads.statsTitle">How it’s going</h2>
+            </div>
+            <div class="stats-grid">
+              <div class="stat">
+                <div class="num" id="stats-views">0</div>
+                <div class="lbl" data-i18n="ads.statsViews">Views</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="stats-clicks">0</div>
+                <div class="lbl" data-i18n="ads.statsClicks">Clicks</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="stats-ctr">0%</div>
+                <div class="lbl" data-i18n="ads.statsCtr">Click rate</div>
+              </div>
+            </div>
+            <p class="hint">
+              <span data-i18n="ads.statsAnnoyance">Annoyance score</span>:
+              <strong id="stats-annoyance">0</strong>
+            </p>
+            <div id="stats-spark" aria-hidden="true"></div>
+            <table id="stats-table">
+              <thead>
+                <tr>
+                  <th data-i18n="ads.statsDay">Day</th>
+                  <th data-i18n="ads.statsViews">Views</th>
+                  <th data-i18n="ads.statsClicks">Clicks</th>
+                </tr>
+              </thead>
+              <tbody id="stats-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card" style="margin-top: 1rem" aria-label="Campaign actions">
+            <div class="action-bar">
+              <button
+                type="button"
+                id="slot-discard-btn"
+                class="btn-secondary"
+                data-i18n="ads.discard"
+              >
+                Discard changes
+              </button>
+              <button
+                type="button"
+                id="slot-save-btn"
+                class="btn-secondary"
+                data-i18n="ads.saveCampaign"
+              >
+                Save campaign
+              </button>
+              <button
+                type="button"
+                id="close-campaign-btn"
+                class="btn-danger"
+                data-i18n="ads.closeCampaign"
+              >
+                Close campaign
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p id="site-stats" data-i18n="footer.baseline">
+        made with love by the Patates for the Patates
+      </p>
+      <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Language">
+        <span data-i18n="footer.languageLabel">Language:</span>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="fr">Français</button>
+        <button type="button" data-lang="ga">Gaeilge</button>
+      </div>
+    </footer>
+    <script src="/i18n.js"></script>
+    <script src="/app.js"></script>
+    <script src="/feedback.js"></script>
+    <script src="/ads.js"></script>
+    <script src="/advertiser.js"></script>
+  </body>
+</html>

@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { parseOtelEnv } from "./observability/env.js";
 
 export interface AppConfig {
@@ -14,10 +16,20 @@ export interface AppConfig {
   oidcClientSecret: string;
   oidcRedirectUri: string;
   oidcEnabled: boolean;
+  oidcKnightsGroup: string;
   trustProxy: boolean;
   logLevel: string;
   rateLimitGlobalMax: number;
   shutdownTimeoutMs: number;
+  adsEnabled: boolean;
+  adsMaxMediaMb: number;
+  adsMediaDir: string;
+  brickEnabled: boolean;
+  brickApiUrl: string;
+  brickApiResource: string;
+  brickClientId: string;
+  brickClientSecret: string;
+  watchdogIntervalMs: number;
   otelEndpoint: string;
   otelServiceName: string;
   otelEnvironment: string;
@@ -79,6 +91,32 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const appOrigin = appOriginRaw.replace(/\/+$/, "");
   const oidcRedirectUri = env.OIDC_REDIRECT_URI?.trim() || `${appOrigin}/api/auth/callback`;
   const oidcEnabled = Boolean(oidcIssuer && oidcClientId);
+  const oidcKnightsGroup =
+    (env.OIDC_KNIGHTS_GROUP ?? "Les Chevaliers de l'Amitié").trim() || "Les Chevaliers de l'Amitié";
+
+  // Sponsored prank ads (banner v1) + Brique shame payment.
+  const adsEnabled = (env.ADS_ENABLED ?? "true") !== "false";
+  const adsMaxMediaMb = parsePositiveInt(env.ADS_MAX_MEDIA_MB, 2, "ADS_MAX_MEDIA_MB");
+  const adsMediaDir =
+    (env.ADS_MEDIA_DIR ?? "").trim() ||
+    (databasePath === ":memory:"
+      ? `${os.tmpdir()}/secret-santa-ads`
+      : `${path.dirname(databasePath)}/ads`);
+  const brickEnabled = (env.BRICK_ENABLED ?? "false") === "true";
+  const brickApiUrl = (env.BRICK_API_URL ?? "").trim().replace(/\/+$/, "");
+  const brickApiResource = (env.BRICK_API_RESOURCE ?? "https://brique.patates.club").trim();
+  const brickClientId = (env.BRICK_CLIENT_ID ?? "").trim();
+  const brickClientSecret = (env.BRICK_CLIENT_SECRET ?? "").trim();
+  const watchdogIntervalMs = parsePositiveInt(
+    env.WATCHDOG_INTERVAL_MS,
+    300000,
+    "WATCHDOG_INTERVAL_MS",
+  );
+  if (brickEnabled && (!brickApiUrl || !brickClientId || !brickClientSecret)) {
+    throw new Error(
+      "Invalid config: BRICK_ENABLED=true requires BRICK_API_URL, BRICK_CLIENT_ID and BRICK_CLIENT_SECRET.",
+    );
+  }
 
   // Fail fast on malformed public origin / OIDC values.
   if (env.OIDC_ISSUER !== undefined && env.OIDC_ISSUER.trim() !== "") {
@@ -175,10 +213,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     oidcClientSecret,
     oidcRedirectUri,
     oidcEnabled,
+    oidcKnightsGroup,
     trustProxy: (env.TRUST_PROXY ?? "true") === "true",
     logLevel: parseLogLevel(env.LOG_LEVEL),
     rateLimitGlobalMax: parsePositiveInt(env.RATE_LIMIT_GLOBAL_MAX, 600, "RATE_LIMIT_GLOBAL_MAX"),
     shutdownTimeoutMs: parsePositiveInt(env.SHUTDOWN_TIMEOUT_MS, 9000, "SHUTDOWN_TIMEOUT_MS"),
+    adsEnabled,
+    adsMaxMediaMb,
+    adsMediaDir,
+    brickEnabled,
+    brickApiUrl,
+    brickApiResource,
+    brickClientId,
+    brickClientSecret,
+    watchdogIntervalMs,
     otelEndpoint: otel.endpoint,
     otelServiceName: otel.serviceName,
     otelEnvironment: otel.environment,
