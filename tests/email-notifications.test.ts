@@ -115,16 +115,25 @@ describe("publish email notifications", () => {
     expect(isValidEmail(null)).toBe(false);
     const content = buildPublishEmail({
       eventId: "ev1",
-      eventName: "Friends 2026",
-      budgetAmount: 25,
-      budgetCurrency: "EUR",
+      eventName: "Noël en famille",
       recipientDisplayName: "Alice",
       appOrigin: "http://localhost:32299",
     });
-    expect(content.subject).toContain("Friends 2026");
+    expect(content.subject).toContain("Noël en famille");
     expect(content.text).toContain("http://localhost:32299/event.html?id=ev1");
-    expect(content.text).toContain("25 EUR");
+    expect(content.text).toContain("Salut Alice !");
+    expect(content.text).toContain("Joyeuses fêtes");
+    expect(content.text).not.toMatch(/\bEUR\b|\bbudget\b/i);
     expect(content.html).toContain("event.html");
+    expect(content.html).toContain("Découvrir mon destinataire");
+    expect(content.html).toContain("ne pas y répondre");
+    expect(content.html).not.toMatch(/\bEUR\b|\bbudget\b/i);
+    // Design system (DESIGN.md — Deep Evergreen & Warm Paper), inlined.
+    expect(content.html).toContain("#1D5C3A"); // primary evergreen header
+    expect(content.html).toContain("#EC635E"); // secondary coral pill CTA
+    expect(content.html).toContain("#D6F0DF"); // primary-container drawn pill
+    expect(content.html).toContain("#FAF6E9"); // warm paper background
+    expect(content.html).toContain("Gelasio"); // display stack
   });
 
   it("publish sends one email per participant and records the trail", async () => {

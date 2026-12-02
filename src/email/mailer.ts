@@ -59,36 +59,78 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Publish ("draw is done, come see your giftee") email content. Caller sets `to`. */
+/** Inline design tokens for the publish email, mirroring DESIGN.md
+ * ("Deep Evergreen & Warm Paper", Stitch Evergreen Refresh). Email clients
+ * ignore external stylesheets and CSS variables, so every rule below is
+ * inlined from these tokens. Token names follow the DESIGN.md table. */
+const EMAIL_DESIGN = {
+  background: "#FAF6E9", // background — warm paper page
+  surface: "#FFFFFF", // surface — card
+  primary: "#1D5C3A", // primary — deep evergreen header
+  onPrimary: "#FFFFFF", // on-primary — text on header
+  primaryContainer: "#D6F0DF", // primary-container — drawn mint pill (.badge-drawn)
+  onPrimaryContainer: "#103B24", // on-primary-container — text on mint
+  secondary: "#EC635E", // secondary — party coral pill CTA (.btn-primary)
+  onSecondary: "#410004", // on-secondary — text on coral
+  onSurface: "#16241B", // on-surface — body text
+  onSurfaceVariant: "#47574C", // on-surface-variant — secondary text
+  outlineVariant: "#D3DCD5", // outline-variant — card border, dividers
+  displayFont: "Gelasio,Georgia,'Times New Roman',serif", // display + system fallback
+  bodyFont: "Lato,system-ui,-apple-system,'Segoe UI',sans-serif", // body + system fallback
+} as const;
+/** Publish ("draw is done, come see your giftee") email content. Caller sets `to`.
+ * French-only for now (single-language template, no i18n negotiation yet).
+ * Layout mirrors the app design system: evergreen header bar (.site-header),
+ * mint drawn pill (.badge-drawn), coral pill CTA (.btn-primary), card on
+ * warm paper — all rules inlined from EMAIL_DESIGN above. */
 export function buildPublishEmail(args: {
   eventId: string;
   eventName: string;
-  budgetAmount: number;
-  budgetCurrency: string;
   recipientDisplayName: string | null;
   appOrigin: string;
 }): Omit<EmailMessage, "to"> {
-  const { eventId, eventName, budgetAmount, budgetCurrency, recipientDisplayName, appOrigin } =
-    args;
+  const { eventId, eventName, recipientDisplayName, appOrigin } = args;
   const origin = appOrigin.replace(/\/+$/, "");
   const link = `${origin}/event.html?id=${encodeURIComponent(eventId)}`;
-  const hello = recipientDisplayName ? `Hi ${recipientDisplayName},` : "Hi,";
-  const subject = `🎄 Secret Santa: "${eventName}" is drawn!`;
+  const name = recipientDisplayName?.trim() ? recipientDisplayName.trim() : null;
+  const hello = name ? `Salut ${name} !` : "Salut !";
+  const subject = `🎄 Secret Santa : le tirage de « ${eventName} » est fait !`;
   const text =
     `${hello}\n\n` +
-    `The draw for "${eventName}" is done. ` +
-    `Your giftee is waiting — open the event to reveal who you are gifting ` +
-    `(budget: ${budgetAmount} ${budgetCurrency}).\n\n` +
+    `Le tirage au sort de « ${eventName} » vient d’avoir lieu. 🎁\n\n` +
+    `Découvre qui tu vas gâter en ouvrant la page de l’événement :\n` +
     `${link}\n\n` +
-    `Please keep it secret — the organiser cannot see assignments either.\n\n` +
-    `Happy gifting! 🎁`;
+    `Chut, c’est un secret — même l’organisateur ne voit pas les attributions.\n\n` +
+    `Joyeuses fêtes ! 🎄\n` +
+    `- Potato Santa\n\n` +
+    `---\n` +
+    `Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.`;
+  const safeName = escapeHtml(eventName);
+  const safeHello = escapeHtml(hello);
+  const safeLink = escapeHtml(link);
+  const d = EMAIL_DESIGN;
   const html =
-    `<p>${escapeHtml(hello)}</p>` +
-    `<p>The draw for <strong>${escapeHtml(eventName)}</strong> is done. ` +
-    `Your giftee is waiting — <a href="${escapeHtml(link)}">open the event</a> ` +
-    `to reveal who you are gifting (budget: ${escapeHtml(String(budgetAmount))} ${escapeHtml(budgetCurrency)}).</p>` +
-    `<p>Please keep it secret — the organiser cannot see assignments either.</p>` +
-    `<p>Happy gifting! 🎁</p>`;
+    `<div style="background-color:${d.background};padding:24px 12px;margin:0;">` +
+    `<div style="max-width:600px;margin:0 auto;background-color:${d.surface};border:1px solid ${d.outlineVariant};border-radius:12px;overflow:hidden;">` +
+    `<div style="background-color:${d.primary};color:${d.onPrimary};text-align:center;padding:24px 16px;font-family:${d.displayFont};font-size:22px;font-weight:bold;">🎄 Secret Santa</div>` +
+    `<div style="padding:20px 24px 0;text-align:center;">` +
+    `<span style="display:inline-block;background-color:${d.primaryContainer};color:${d.onPrimaryContainer};border-radius:9999px;padding:4px 14px;font-family:${d.bodyFont};font-size:13px;font-weight:bold;">Le tirage est fait !</span>` +
+    `</div>` +
+    `<div style="padding:12px 24px 24px;font-family:${d.bodyFont};color:${d.onSurface};font-size:16px;line-height:1.6;">` +
+    `<p style="margin:0 0 12px;">${safeHello}</p>` +
+    `<p style="margin:0 0 12px;">Le tirage au sort de <strong>« ${safeName} »</strong> vient d’avoir lieu. 🎁<br />` +
+    `Ton destinataire t’attend — à toi de jouer !</p>` +
+    `<div style="text-align:center;margin:28px 0 20px;">` +
+    `<a href="${safeLink}" style="display:inline-block;background-color:${d.secondary};color:${d.onSecondary};text-decoration:none;font-weight:bold;font-size:16px;font-family:${d.bodyFont};padding:14px 28px;border-radius:9999px;">Découvrir mon destinataire</a>` +
+    `</div>` +
+    `<p style="margin:0 0 12px;font-size:13px;color:${d.onSurfaceVariant};text-align:center;">Lien direct :<br /><a href="${safeLink}" style="color:${d.primary};word-break:break-all;">${safeLink}</a></p>` +
+    `<hr style="border:none;border-top:1px solid ${d.outlineVariant};margin:20px 0;" />` +
+    `<p style="margin:0 0 12px;font-size:14px;">🤫 Chut, c’est un secret — même l’organisateur ne voit pas les attributions.</p>` +
+    `<p style="margin:0;font-size:16px;">Joyeuses fêtes ! 🎄<br />- Potato Santa</p>` +
+    `</div>` +
+    `<div style="padding:0 24px 20px;text-align:center;font-family:${d.bodyFont};font-size:12px;color:${d.onSurfaceVariant};">Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.</div>` +
+    `</div>` +
+    `</div>`;
   return { subject, text, html };
 }
 
@@ -314,10 +356,8 @@ export async function sendPublishNotifications(
   eventId: string,
   opts: { appOrigin: string; log?: Logger },
 ): Promise<PublishNotifySummary> {
-  const ev = sqlite
-    .prepare(`SELECT id, name, budget_amount, budget_currency FROM events WHERE id = ?`)
-    .get(eventId) as
-    { id: string; name: string; budget_amount: number; budget_currency: string } | undefined;
+  const ev = sqlite.prepare(`SELECT id, name FROM events WHERE id = ?`).get(eventId) as
+    { id: string; name: string } | undefined;
   if (!ev) throw new Error("event not found");
   const rows = sqlite
     .prepare(
@@ -344,8 +384,6 @@ export async function sendPublishNotifications(
     const content = buildPublishEmail({
       eventId,
       eventName: ev.name,
-      budgetAmount: ev.budget_amount,
-      budgetCurrency: ev.budget_currency,
       recipientDisplayName: r.display_name,
       appOrigin: opts.appOrigin,
     });
