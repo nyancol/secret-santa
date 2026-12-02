@@ -59,6 +59,14 @@ services:
       # Christmas playlist: operator-managed host dir (normal/ + metal/
       # subdirs), mounted read-only. Missing/empty = empty playlist.
       PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"
+      # Publish email notifications via Resend SMTP (unset = log transport only).
+      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_SECURE: "${SMTP_SECURE:-false}"
+      SMTP_FROM: "${SMTP_FROM:-}"
     volumes:
       - secret-santa-data:/data
       - ${PLAYLIST_HOST_DIR:-./empty-playlist}:${PLAYLIST_DIR:-/data/playlist}:ro

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Publish email notifications: organiser `POST /api/v1/events/:id/publish` (and `draw` alias) sends one email per addressable participant linking to the event page, summarised on the response as `notifications: { attempted, sent, skipped, failed }`. Addresses come from the OIDC provider (`email` claim persisted to `users.email`; dev-login synthesises `<name>@example.test`). Transport is endpoint-gated: unset `SMTP_HOST` = log transport + in-memory outbox (dev/test), set `SMTP_HOST` (+ `SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`SMTP_SECURE`/`SMTP_FROM`) = real SMTP delivery (prod zero-dep client). Failures never fail the publish; outcomes are audited in `event_notifications`, readable organiser-only via `GET /api/v1/events/:id/notifications`. `GET /api/auth/me` now also returns the caller's `email`.
+
 ## [0.10.0] - 2026-11-30
 
 ### Added

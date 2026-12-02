@@ -6,6 +6,8 @@ import { getEvent, requireMember, requireOrganiser } from "./authz.js";
 import { listExclusions } from "./exclusions.routes.js";
 import { withSpan } from "../observability/trace.js";
 import { getSqlite, requireUserId } from "../db/access.js";
+import { sendPublishNotifications } from "../email/mailer.js";
+import type { AppConfig } from "../config.js";
 
 /** Pure draw runner (testable without HTTP): assigns + persists in a txn. */
 export async function doPublish(sqlite: Database.Database, id: string) {
@@ -73,7 +75,12 @@ export async function doPublish(sqlite: Database.Database, id: string) {
   };
 }
 
-async function publishHandler(req: FastifyRequest, reply: FastifyReply, app: FastifyInstance) {
+async function publishHandler(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  app: FastifyInstance,
+  config: AppConfig,
+) {
   const sqlite = getSqlite(app);
   const userId = requireUserId(req);
   const { id } = req.params as { id: string };
@@ -84,12 +91,28 @@ async function publishHandler(req: FastifyRequest, reply: FastifyReply, app: Fas
   if (ev.status !== "draft") return reply.code(409).send({ error: "already_drawn" });
   const res = await doPublish(sqlite, id);
   if (res.error) return reply.code(res.status).send(res.error);
-  return res.body;
+  // Email notifications: fire-and-log. A mail failure must never roll back
+  // or fail the draw — per-recipient outcomes are recorded in
+  // event_notifications and summarised on the response.
+  let notifications = { attempted: 0, sent: 0, skipped: 0, failed: 0 };
+  try {
+    notifications = await withSpan("santa.notify_publish", { "event.id": id }, async () =>
+      sendPublishNotifications(sqlite, app.mailer, id, {
+        appOrigin: config.appOrigin,
+        log: req.log,
+      }),
+    );
+  } catch (err) {
+    req.log.error({ err, eventId: id }, "email.publish_notify failed");
+  }
+  return { ...res.body, notifications };
 }
 
-export function registerDrawRoutes(app: FastifyInstance): void {
+export function registerDrawRoutes(app: FastifyInstance, deps?: { config: AppConfig }): void {
+  const config = deps?.config ?? ({ appOrigin: "http://localhost:3000" } as AppConfig);
   // ── Publish & draw (organiser, draft -> drawn). Legacy POST .../draw kept as alias. ──
-  const handler = (req: FastifyRequest, reply: FastifyReply) => publishHandler(req, reply, app);
+  const handler = (req: FastifyRequest, reply: FastifyReply) =>
+    publishHandler(req, reply, app, config);
   app.post("/api/v1/events/:id/publish", handler);
   app.post("/api/v1/events/:id/draw", handler);
 

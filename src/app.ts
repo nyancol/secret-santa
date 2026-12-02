@@ -18,6 +18,7 @@ import { buildPinoOptions } from "./observability/logger.js";
 import { packageVersion } from "./observability/env.js";
 import { registerSecurity } from "./security.js";
 import { HttpError } from "./http/errors.js";
+import { createMailer } from "./email/mailer.js";
 
 const PUBLIC_PATHS = new Set([
   "/api/health",
@@ -42,6 +43,12 @@ export async function buildApp(
   runMigrations(sqlite);
   app.decorate("db", db);
   app.decorate("sqlite", sqlite);
+  // Publish email notifications: log transport when SMTP_HOST is unset
+  // (dev/test default), real SMTP when configured (prod). The outbox is
+  // always populated for audit + test inspection.
+  const mailer = createMailer(config, app.log);
+  app.decorate("mailer", mailer);
+  app.decorate("mailOutbox", mailer.outbox);
   app.addHook("onClose", async () => {
     try {
       sqlite.close();
@@ -113,7 +120,7 @@ export async function buildApp(
     return reply.code(status).send({ error: "bad_request" });
   });
 
-  registerEventRoutes(app);
+  registerEventRoutes(app, { config });
   registerAddressRoutes(app);
   registerProfileRoutes(app);
   registerChristmasRoutes(app, { config });

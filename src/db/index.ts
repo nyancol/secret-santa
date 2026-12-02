@@ -96,6 +96,23 @@ export const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS idx_wishlist_owner ON wishlist_items(event_id, user_id, position);
     `,
   },
+  {
+    version: 3,
+    name: "email notifications",
+    sql: `
+      ALTER TABLE users ADD COLUMN email TEXT;
+      CREATE TABLE IF NOT EXISTS event_notifications (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'publish',
+        status TEXT NOT NULL CHECK (status IN ('sent','skipped','failed')),
+        recipient_email TEXT,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_notifications_event ON event_notifications(event_id);
+    `,
+  },
 ];
 
 export interface DbHandle {

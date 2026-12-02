@@ -158,6 +158,36 @@ an alias with identical behaviour. Unsatisfiable exclusion sets SHALL fail with
 - **WHEN** a non-organiser triggers publish or draw
 - **THEN** the response is 403.
 
+### Requirement: Publish email notifications
+
+The system SHALL send an email notification to every participant with a known
+address when the organiser publishes (draws) an event. Addresses come from the
+OIDC provider: the login callback persists the `email` claim to `users.email`
+(null when the provider withholds it). Transport is endpoint-gated: unset
+`SMTP_HOST` records to the in-memory outbox + structured log (dev/test
+default); set `SMTP_HOST` delivers via SMTP (prod zero-dep client). Email
+failures SHALL never fail or roll back the publish: per-recipient outcomes
+(`sent` / `skipped` for missing address / `failed`) are recorded in
+`event_notifications` and summarised on the publish response as
+`notifications: { attempted, sent, skipped, failed }`. The audit trail is
+organiser-only via `GET /api/v1/events/:id/notifications` (addresses must
+never leak to other participants or the user directory).
+
+#### Scenario: Publish notifies all participants
+
+- **WHEN** the organiser POSTs `/api/v1/events/:id/publish` on a valid draft event
+- **THEN** the response is 200 with `notifications: { attempted, sent, skipped, failed }`, one email per addressable participant linking to the event page, and the organiser can read the trail via `GET /api/v1/events/:id/notifications`.
+
+#### Scenario: Missing address is skipped without failing publish
+
+- **WHEN** a participant has no stored email (provider withheld the claim)
+- **THEN** the publish still succeeds with that recipient recorded as `skipped`.
+
+#### Scenario: Notification trail is organiser-only
+
+- **WHEN** a non-organiser GETs `/api/v1/events/:id/notifications`
+- **THEN** the response is 403 (members included); the user directory still exposes no emails.
+
 #### Scenario: Double publish rejected
 
 - **WHEN** publish or draw is triggered on an already `drawn` event
