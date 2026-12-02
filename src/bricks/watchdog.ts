@@ -1,18 +1,21 @@
 import type { FastifyInstance } from "fastify";
 import { getSqlite } from "../db/access.js";
 import { getBrickHolders } from "./client.js";
+import { findSantaUserForBriqueHolder, resolveBriqueUserId } from "./resolve.js";
 import { withSpan } from "../observability/trace.js";
 import type { AppConfig } from "../config.js";
 
 export interface WatchdogResult {
   checked: boolean;
   match: boolean | null;
-  action: "ok" | "revoke" | "unreachable" | "no-marketer" | "disabled";
+  action: "ok" | "revoke" | "unreachable" | "no-marketer" | "promote" | "disabled";
 }
 
 /**
- * Compare the local marketer against Brique blue holder. Mismatch revokes
- * marketer (knight kept) and auto-closes the active campaign. Single-flight
+ * Compare the local marketer against Brique blue holder. Brique is the source
+ * of truth both ways: mismatch revokes marketer (knight kept) and auto-closes
+ * the active campaign; a blue holder with no local marketer is promoted when
+ * they map to a Santa knight (brick taken in the Brique app). Single-flight
  * via module flag; Brique unreachable keeps state and records unreachable.
  */
 let running = false;
@@ -41,11 +44,39 @@ export async function checkMarketerOnce(
         return { checked: true, match: null, action: "unreachable" as const };
       }
       const blueId = holders.blue?.holderId ?? null;
+      const blueName = holders.blue?.holderName ?? null;
       const local = sqlite
         .prepare(`SELECT id, brique_user_id FROM users WHERE is_marketer = 1 LIMIT 1`)
         .get() as { id: string; brique_user_id: number | null } | undefined;
       const now = Date.now();
       if (!local) {
+        // No local marketer: promote the blue holder when they map to a
+        // Santa knight (brick taken directly in the Brique app).
+        if (blueId != null) {
+          try {
+            const santa = findSantaUserForBriqueHolder(sqlite, blueId, blueName);
+            if (santa) {
+              sqlite.transaction(() => {
+                sqlite.prepare(`UPDATE users SET is_marketer = 0 WHERE is_marketer = 1`).run();
+                sqlite
+                  .prepare(
+                    `UPDATE users SET is_marketer = 1, brick_hold = 'blue', brick_sync = 'ok',
+                     brique_user_id = COALESCE(?, brique_user_id), updated_at = ? WHERE id = ?`,
+                  )
+                  .run(blueId, now, santa.id);
+                sqlite
+                  .prepare(
+                    `INSERT INTO marketer_checks (checked_at, blue_holder_brique_id, match, action, created_at)
+                     VALUES (?, ?, 1, 'promote', ?)`,
+                  )
+                  .run(now, blueId, now);
+              })();
+              return { checked: true, match: true, action: "promote" as const };
+            }
+          } catch {
+            // Fall through to the no-marketer audit below.
+          }
+        }
         sqlite
           .prepare(
             `INSERT INTO marketer_checks (checked_at, blue_holder_brique_id, match, action, created_at)
@@ -62,6 +93,25 @@ export async function checkMarketerOnce(
           )
           .run(now, blueId, now);
         return { checked: true, match: true, action: "ok" as const };
+      }
+      // Stored Brique id may be missing/stale (marketer granted while Brique
+      // was off, or identity never cached): re-resolve before revoking so a
+      // true holder isn't kicked on a bookkeeping mismatch.
+      if (blueId != null) {
+        try {
+          const resolved = await resolveBriqueUserId(config, sqlite, local.id);
+          if (resolved != null && resolved === blueId) {
+            sqlite
+              .prepare(
+                `INSERT INTO marketer_checks (checked_at, blue_holder_brique_id, match, action, created_at)
+                 VALUES (?, ?, 1, 'ok', ?)`,
+              )
+              .run(now, blueId, now);
+            return { checked: true, match: true, action: "ok" as const };
+          }
+        } catch {
+          // Fall through to handoff handling below.
+        }
       }
       // Handoff: revoke marketer (keep knight), auto-close active campaign.
       const txn = sqlite.transaction(() => {

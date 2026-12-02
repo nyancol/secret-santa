@@ -4,70 +4,9 @@ import { getSqlite, requireUserId } from "../db/access.js";
 import { HttpError } from "../http/errors.js";
 import { rateLimitPresets } from "../security.js";
 import { getAdsUser, knightRequired, marketerRequired } from "./guards.js";
-import {
-  getBrickHolders,
-  getBrickTransfers,
-  getBriqueUserBySub,
-  transferBrick,
-} from "../bricks/client.js";
+import { getBrickHolders, transferBrick } from "../bricks/client.js";
+import { resolveBriqueUserId } from "../bricks/resolve.js";
 import type { AppConfig } from "../config.js";
-
-/**
- * Resolve a Santa user to their Brique user id WITHOUT requiring a Brique
- * login: the service user does the lookup. Order: stored id → exact OIDC
- * `sub` match (`GET /api/users/by-sub`) → displayName match on holders →
- * displayName match on transfer history. Cached on the user row on any hit.
- * Returns null when unresolvable (unknown name/sub or Brique unreachable).
- */
-async function resolveBriqueUserId(
-  config: AppConfig,
-  sqlite: ReturnType<typeof getSqlite>,
-  santaUserId: string,
-): Promise<number | null> {
-  const row = sqlite
-    .prepare(`SELECT brique_user_id, display_name, sub FROM users WHERE id = ?`)
-    .get(santaUserId) as
-    { brique_user_id: number | null; display_name: string | null; sub: string | null } | undefined;
-  if (row?.brique_user_id != null) return row.brique_user_id;
-  if (!config.brickEnabled) return null;
-  const store = (id: number) => {
-    sqlite.prepare(`UPDATE users SET brique_user_id = ? WHERE id = ?`).run(id, santaUserId);
-    return id;
-  };
-  // Exact match on the shared OIDC sub (same PocketID issuer both apps).
-  // Missing endpoint (404) falls through to name matching.
-  if (row?.sub) {
-    try {
-      const hit = await getBriqueUserBySub(config, row.sub);
-      if (hit) return store(hit.id);
-    } catch {
-      return null;
-    }
-  }
-  const displayName = row?.display_name?.trim();
-  if (!displayName) return null;
-  const needle = displayName.toLowerCase();
-  try {
-    const holders = await getBrickHolders(config);
-    const candidates: Array<{ id: number; name: string }> = [];
-    if (holders.blue) candidates.push({ id: holders.blue.holderId, name: holders.blue.holderName });
-    if (holders.red) candidates.push({ id: holders.red.holderId, name: holders.red.holderName });
-    const hit = candidates.find((n) => n.name.toLowerCase() === needle);
-    if (hit) return store(hit.id);
-  } catch {
-    return null;
-  }
-  try {
-    const transfers = await getBrickTransfers(config);
-    for (const tr of transfers) {
-      if (tr.toName?.toLowerCase() === needle) return store(tr.toId);
-      if (tr.fromName?.toLowerCase() === needle && tr.fromId != null) return store(tr.fromId);
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
 
 function toCampaignJson(row: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -84,12 +23,38 @@ function toCampaignJson(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function registerAdsRoutes(app: FastifyInstance, config: AppConfig): void {
-  // ── Marketer status ──
+  // ── Marketer status (reconciled with Brique ground truth) ──
   app.get("/api/v1/marketer/me", async (req) => {
     const sqlite = getSqlite(app);
     const userId = requireUserId(req);
-    const u = getAdsUser(sqlite, userId);
+    let u = getAdsUser(sqlite, userId);
     if (!u) throw new HttpError(401, "unauthorized");
+    // Brique is the source of truth for who holds blue. A knight holding
+    // blue outside Santa (seized / handed over in the Brique app) must read
+    // as marketer without having to "take" a brick they already own.
+    if (u.isKnight && !u.isMarketer && config.brickEnabled) {
+      try {
+        const briqueUserId = await resolveBriqueUserId(config, sqlite, u.id);
+        if (briqueUserId != null) {
+          const holders = await getBrickHolders(config);
+          if (holders.blue?.holderId === briqueUserId) {
+            const now = Date.now();
+            sqlite.transaction(() => {
+              sqlite.prepare(`UPDATE users SET is_marketer = 0 WHERE is_marketer = 1`).run();
+              sqlite
+                .prepare(
+                  `UPDATE users SET is_marketer = 1, brick_hold = 'blue', brick_sync = 'ok',
+                   brique_user_id = COALESCE(?, brique_user_id), updated_at = ? WHERE id = ?`,
+                )
+                .run(briqueUserId, now, u!.id);
+            })();
+            u = getAdsUser(sqlite, userId) ?? u;
+          }
+        }
+      } catch {
+        // Brique unreachable: keep local state, served as unverified below.
+      }
+    }
     const last = sqlite
       .prepare(`SELECT match FROM marketer_checks ORDER BY checked_at DESC LIMIT 1`)
       .get() as { match: number } | undefined;
