@@ -544,3 +544,143 @@ describe("marketer request while already holding blue", () => {
     }
   });
 });
+
+describe("blue holder recognized without take (regression: owner offered takeover)", () => {
+  async function stubBlueHolder() {
+    const { createServer } = await import("node:http");
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        if (req.url === "/api/oidc/token") {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ access_token: "stub-at", expires_in: 3600 }));
+        } else if (req.url === "/api/bricks") {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify([{ color: "blue", holderId: 9, holderName: "Yann" }]));
+        } else if (req.url === "/api/transfers") {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify([]));
+        } else {
+          res.writeHead(404);
+          res.end("{}");
+        }
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    return server;
+  }
+
+  async function bootWithBricks(port: number) {
+    const { buildApp } = await import("../src/app.js");
+    const { loadConfig } = await import("../src/config.js");
+    const { app } = await buildApp({
+      config: loadConfig({
+        ...process.env,
+        NODE_ENV: "test",
+        PORT: "32309",
+        APP_ORIGIN: "http://localhost:32309",
+        DATABASE_PATH: ":memory:",
+        SESSION_SECRET: "test-only-secret-32-chars-minimum!!",
+        BRICK_ENABLED: "true",
+        BRICK_API_URL: `http://127.0.0.1:${port}`,
+        OIDC_ISSUER: `http://127.0.0.1:${port}`,
+        BRICK_CLIENT_ID: "x",
+        BRICK_CLIENT_SECRET: "y",
+        BRICK_API_RESOURCE: "https://brique.patates.club",
+        DEV_LOGIN: "true",
+      } as NodeJS.ProcessEnv),
+      skipOidcDiscovery: true,
+    });
+    return app;
+  }
+
+  it("GET /marketer/me auto-promotes the knight holding blue (no take click)", async () => {
+    const server = await stubBlueHolder();
+    try {
+      const port = (server.address() as { port: number }).port;
+      const app = await bootWithBricks(port);
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/auth/dev-login",
+        payload: { user: "yann" },
+      });
+      const setCookie = login.headers["set-cookie"];
+      const cookie = (Array.isArray(setCookie) ? setCookie[0] : (setCookie as string)).split(
+        ";",
+      )[0];
+      const sqlite = app.sqlite as import("better-sqlite3").Database;
+      const me = await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie } });
+      sqlite
+        .prepare(`UPDATE users SET is_knight = 1, display_name = 'Yann' WHERE id = ?`)
+        .run(me.json().id as string);
+      const status = await app.inject({
+        method: "GET",
+        url: "/api/v1/marketer/me",
+        headers: { cookie },
+      });
+      expect(status.statusCode).toBe(200);
+      expect(status.json().isMarketer).toBe(true);
+      expect(status.json().brickHold).toBe("blue");
+      await app.close();
+    } finally {
+      server.close();
+    }
+  });
+
+  it("watchdog promotes the blue holder when no local marketer exists", async () => {
+    const server = await stubBlueHolder();
+    try {
+      const port = (server.address() as { port: number }).port;
+      const app = await bootWithBricks(port);
+      const { checkMarketerOnce, __resetWatchdogForTests } =
+        await import("../src/bricks/watchdog.js");
+      __resetWatchdogForTests();
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/auth/dev-login",
+        payload: { user: "yann" },
+      });
+      const setCookie = login.headers["set-cookie"];
+      const cookie = (Array.isArray(setCookie) ? setCookie[0] : (setCookie as string)).split(
+        ";",
+      )[0];
+      const sqlite = app.sqlite as import("better-sqlite3").Database;
+      const me = await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie } });
+      // Knight known only by display name: no cached brique_user_id, never
+      // clicked "take" — the exact state from the bug report.
+      sqlite
+        .prepare(
+          `UPDATE users SET is_knight = 1, is_marketer = 0, brique_user_id = NULL, display_name = 'Yann' WHERE id = ?`,
+        )
+        .run(me.json().id as string);
+      const { loadConfig } = await import("../src/config.js");
+      const cfg = loadConfig({
+        ...process.env,
+        NODE_ENV: "test",
+        PORT: "32309",
+        APP_ORIGIN: "http://localhost:32309",
+        DATABASE_PATH: ":memory:",
+        SESSION_SECRET: "test-only-secret-32-chars-minimum!!",
+        BRICK_ENABLED: "true",
+        BRICK_API_URL: `http://127.0.0.1:${port}`,
+        OIDC_ISSUER: `http://127.0.0.1:${port}`,
+        BRICK_CLIENT_ID: "x",
+        BRICK_CLIENT_SECRET: "y",
+        BRICK_API_RESOURCE: "https://brique.patates.club",
+        DEV_LOGIN: "true",
+      } as NodeJS.ProcessEnv);
+      const r = await checkMarketerOnce(app, cfg);
+      expect(r.action).toBe("promote");
+      const status = await app.inject({
+        method: "GET",
+        url: "/api/v1/marketer/me",
+        headers: { cookie },
+      });
+      expect(status.json().isMarketer).toBe(true);
+      await app.close();
+    } finally {
+      server.close();
+    }
+  });
+});
