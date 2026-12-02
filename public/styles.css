@@ -884,6 +884,75 @@ dd {
   }
 }
 
+/* Sponsored top-header banner (banner v1, 1200x120 stretched). Hidden unless ads.js fills it. */
+#top-ad-banner {
+  position: relative;
+  width: 100%;
+  height: 72px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  margin: 1rem 0 0;
+}
+@media (min-width: 640px) {
+  #top-ad-banner {
+    height: 110px;
+  }
+}
+#top-ad-banner[hidden] {
+  display: none;
+}
+#top-ad-banner .ad-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  text-decoration: none;
+  color: inherit;
+}
+#top-ad-banner .ad-media,
+#top-ad-banner canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+/* Session identity (avatar + marketing) inside the deep-green header. */
+#session-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--on-primary);
+  color: var(--on-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex: none;
+  padding: 0;
+}
+#session-avatar:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+#session-username[hidden] {
+  display: none;
+}
+#marketing-btn {
+  border: 1px solid var(--on-primary);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+#marketing-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
 /* ---- Christmas music toggle + hardcore metal theme (Secret Satan) ---- */
 .site-header nav {
   display: flex;

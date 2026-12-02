@@ -65,7 +65,11 @@ export function registerDevLoginRoute(
         return reply.code(400).send({ error: "invalid_email" });
       }
       const sub = `dev:${name.toLowerCase()}`;
-      const userId = await findOrCreateUserBySub(db, sub, name, email);
+      // Dev identities are knights by default so the marketing studio and
+      // other knight-gated flows can be exercised without OIDC groups.
+      // The synthetic address mirrors the OIDC `email` claim path so publish
+      // notifications can be exercised in tests/dev.
+      const userId = await findOrCreateUserBySub(db, sub, name, email, { isKnight: true });
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
         httpOnly: true,

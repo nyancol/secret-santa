@@ -844,10 +844,13 @@
   </head>
   <body>
     <header class="site-header">
-      <nav><a href="/" data-i18n="brand">Secret Santa</a></nav>
+      <nav>
+        <a href="/" data-i18n="brand">Secret Santa</a>
+      </nav>
       <div id="session"><span data-i18n="header.checking">Checking session…</span></div>
     </header>
     <main>
+      <div id="top-ad-banner" hidden></div>
       <div class="top-doodles" aria-hidden="true">
         <img src="/ui-visuals/flower.png" alt="" />
         <img src="/ui-visuals/swiggle_1.png" alt="" class="doodle-wide" />
@@ -1190,6 +1193,7 @@
     <script src="/app.js"></script>
     <script src="/feedback.js"></script>
     <script src="/address.js"></script>
+    <script src="/ads.js"></script>
     <script src="/music.js"></script>
     <script type="module" src="/event/main.js"></script>
   </body>

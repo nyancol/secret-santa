@@ -22,12 +22,15 @@ function cleanEmail(value: unknown): string | null {
  * callback passes the `email` claim through and it is persisted to
  * users.email (null when the provider withholds it). An explicit `undefined`
  * email leaves the stored address untouched; an explicit `null` clears it.
+ * Knight membership is cumulative: granted on sight via `opts.isKnight`,
+ * never auto-revoked from login.
  */
 export async function findOrCreateUserBySub(
   db: Db,
   sub: string,
   displayName: string | null,
   email: string | null | undefined = undefined,
+  opts: { isKnight?: boolean } = {},
 ): Promise<string> {
   const now = Date.now();
   const existing = await db.select().from(users).where(eq(users.sub, sub)).limit(1);
@@ -38,17 +41,25 @@ export async function findOrCreateUserBySub(
       sub,
       displayName,
       email: email === undefined ? null : cleanEmail(email),
+      isKnight: opts.isKnight ? 1 : 0,
       createdAt: now,
       updatedAt: now,
     });
     return userId;
   }
-  const userId = existing[0].id;
-  const patch: { displayName: string | null; updatedAt: number; email?: string | null } = {
+  const row = existing[0];
+  const patch: Partial<{
+    displayName: string | null;
+    updatedAt: number;
+    email: string | null;
+    isKnight: number;
+  }> = {
     displayName,
     updatedAt: now,
   };
   if (email !== undefined) patch.email = cleanEmail(email);
-  await db.update(users).set(patch).where(eq(users.id, userId));
-  return userId;
+  // Cumulative knight role: grant on sight, never auto-revoke from login.
+  if (opts.isKnight && !row.isKnight) patch.isKnight = 1;
+  await db.update(users).set(patch).where(eq(users.id, row.id));
+  return row.id;
 }

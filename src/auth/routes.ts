@@ -89,7 +89,7 @@ export function registerAuthRoutes(
     pkceSet(state, verifier);
     const url = client.buildAuthorizationUrl(oidc, {
       redirect_uri: config.oidcRedirectUri,
-      scope: "openid profile email",
+      scope: "openid profile email groups",
       code_challenge: challenge,
       code_challenge_method: "S256",
       state,
@@ -121,9 +121,17 @@ export function registerAuthRoutes(
         preferred_username: string;
         name: string;
         email: string;
+        groups: unknown;
       }>;
       const displayName =
         oidcClaims.preferred_username ?? oidcClaims.name ?? oidcClaims.email ?? null;
+      const groupsRaw = oidcClaims.groups;
+      const groups = Array.isArray(groupsRaw)
+        ? groupsRaw.filter((g): g is string => typeof g === "string")
+        : typeof groupsRaw === "string"
+          ? [groupsRaw]
+          : [];
+      const isKnight = config.oidcKnightsGroup !== "" && groups.includes(config.oidcKnightsGroup);
       // The OIDC provider is the source of truth for the email address:
       // persist the `email` claim so publish notifications can reach
       // participants. Missing/invalid claim => null (notification skipped).
@@ -131,7 +139,7 @@ export function registerAuthRoutes(
         typeof oidcClaims.email === "string" && oidcClaims.email.includes("@")
           ? oidcClaims.email.trim()
           : null;
-      const userId = await findOrCreateUserBySub(db, sub, displayName, email);
+      const userId = await findOrCreateUserBySub(db, sub, displayName, email, { isKnight });
       if (state) pkceStore.delete(state);
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
@@ -163,6 +171,13 @@ export function registerAuthRoutes(
     if (!userId) return reply.code(401).send({ error: "unauthorized" });
     const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (rows.length === 0) return reply.code(401).send({ error: "unauthorized" });
-    return { id: rows[0].id, displayName: rows[0].displayName, email: rows[0].email ?? null };
+    const r = rows[0];
+    return {
+      id: r.id,
+      displayName: r.displayName,
+      email: r.email ?? null,
+      isKnight: Boolean(r.isKnight ?? 0),
+      isMarketer: Boolean(r.isMarketer ?? 0),
+    };
   });
 }

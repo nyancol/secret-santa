@@ -35,6 +35,14 @@ const SantaApp = (() => {
 
   const ERROR_MESSAGES = {
     validation_error: "Invalid input — please check the highlighted fields.",
+    knight_required: "Knights only — this area is for members of the Friendship.",
+    brique_identity_unresolved:
+      "Could not find you in the brick app — open it once so your knight account exists.",
+    campaign_active: "A campaign is already live.",
+    assigned: "This item is assigned — unassign it first.",
+    not_clickable: "This banner has no link.",
+    wrong_shape: "Unsupported format for this placement.",
+    bad_state: "That action is not allowed in the current state.",
     draw_impossible:
       "No valid draw with the current roster/exclusions. Adjust the roster or exclusions and try again.",
     already_drawn: "This event was already drawn. Refreshing…",
@@ -57,6 +65,13 @@ const SantaApp = (() => {
 
   const ERROR_CODES = [
     "validation_error",
+    "knight_required",
+    "brique_identity_unresolved",
+    "campaign_active",
+    "assigned",
+    "not_clickable",
+    "wrong_shape",
+    "bad_state",
     "draw_impossible",
     "already_drawn",
     "event_locked",
@@ -148,6 +163,13 @@ const SantaApp = (() => {
     }
     const who = me.data.displayName || me.data.id || "you";
     const whoText = String(who);
+    if (me.data.isKnight) {
+      const marketing = el("a", tt("nav.marketing", null, "Marketing"), {
+        href: "/advertiser.html",
+        id: "marketing-btn",
+      });
+      slot.appendChild(marketing);
+    }
     const signedInAs = tt("header.signedInAs", { who }, `Signed in as ${who} `);
     const whoSpan = el("span", signedInAs, {
       class: "session-who",
@@ -156,6 +178,7 @@ const SantaApp = (() => {
     const initial = ([...whoText.trim()][0] || "?").toUpperCase();
     const avatar = el("button", initial, {
       type: "button",
+      id: "session-avatar",
       class: "session-avatar",
       title: whoText,
       "aria-label": tt("header.displayName", { who }, `Display name: ${who}`),

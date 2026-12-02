@@ -78,7 +78,12 @@ export async function buildApp(
   await app.register(swagger, {
     openapi: {
       openapi: "3.0.3",
-      info: { title: "Secret Santa API", version: packageVersion() },
+      info: {
+        title: "Secret Santa API",
+        description:
+          "Secret Santa events + sponsored prank ads (banner v1). Blue-brick hold: activating a campaign transfers the blue brick of shame via the Brique API to the marketer (fail-open pending_sync when Brique is down); losing blue revokes marketer and auto-closes the campaign via the watchdog.",
+        version: packageVersion(),
+      },
     },
   });
 
@@ -135,6 +140,14 @@ export async function buildApp(
   registerProfileRoutes(app);
   registerChristmasRoutes(app, { config });
   registerFeedbackRoutes(app, { config });
+  const { registerAdsRoutes } = await import("./ads/routes.js");
+  registerAdsRoutes(app, config);
+  const { registerLibraryRoutes } = await import("./ads/library.routes.js");
+  registerLibraryRoutes(app, config);
+  const { registerServeRoutes } = await import("./ads/serve.routes.js");
+  registerServeRoutes(app, config);
+  const { startBrickWatchdog } = await import("./bricks/watchdog.js");
+  startBrickWatchdog(app, config);
 
   // OIDC discovery (fail fast on bad issuer unless skipped for tests).
   let oidcConfig: Awaited<ReturnType<typeof discoverOidc>> = null;

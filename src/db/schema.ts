@@ -25,6 +25,12 @@ export const users = sqliteTable("users", {
   // withholds it). Used for publish notifications; never exposed in the
   // public user directory.
   email: text("email"),
+  isKnight: integer("is_knight").notNull().default(0),
+  isMarketer: integer("is_marketer").notNull().default(0),
+  brickHold: text("brick_hold"),
+  brickSync: text("brick_sync").notNull().default("ok"),
+  briqueUserId: integer("brique_user_id"),
+  briqueTransferId: text("brique_transfer_id"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -174,6 +180,44 @@ export const wishlistItems = sqliteTable(
 );
 
 export type WishlistItemRow = typeof wishlistItems.$inferSelect;
+
+// --- sponsored-prank-ads banner v1 (mirror of MIGRATIONS v4) ---
+
+export const campaigns = sqliteTable("campaigns", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  name: text("name").notNull(),
+  status: text("status").notNull().default("draft"),
+  brickHold: text("brick_hold"),
+  briqueTransferId: text("brique_transfer_id"),
+  rejectReason: text("reject_reason"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type CampaignRow = typeof campaigns.$inferSelect;
+
+export const adLibrary = sqliteTable("ad_library", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  format: text("format").notNull().default("banner-1200x120"),
+  mediaUrl: text("media_url").notNull(),
+  mediaMime: text("media_mime"),
+  mediaW: integer("media_w"),
+  mediaH: integer("media_h"),
+  mediaAlt: text("media_alt").notNull(),
+  linkUrl: text("link_url"),
+  createdAt: integer("created_at").notNull(),
+});
+
+export type LibraryItemRow = typeof adLibrary.$inferSelect;
+
+export const campaignSlots = sqliteTable("campaign_slots", {
+  campaignId: text("campaign_id").notNull(),
+  placement: text("placement").notNull().default("top-header"),
+  libraryId: text("library_id").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
 
 export const eventNotifications = sqliteTable(
   "event_notifications",
