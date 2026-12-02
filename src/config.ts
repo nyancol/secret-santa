@@ -40,6 +40,17 @@ export interface AppConfig {
   feedbackGithubInstallationId: string;
   feedbackGithubRepo: string;
   feedbackEnabled: boolean;
+  playlistDir: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPass: string;
+  smtpSecure: boolean;
+  smtpFrom: string;
+  emailEnabled: boolean;
+  /** Email delivery mode: log (dev default, never sends), smtp (fail fast
+   * without SMTP_HOST — preprod/prod), auto (send iff SMTP_HOST is set). */
+  emailMode: "log" | "smtp" | "auto";
 }
 
 function trimmed(value: string | undefined): string {
@@ -198,6 +209,46 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("Invalid config: FEEDBACK_GITHUB_INSTALLATION_ID must be numeric.");
   }
 
+  // Email notifications on publish (draw). OIDC provides the address: the
+  // login callback persists the `email` claim to users.email. Transport is
+  // endpoint-gated like OTEL: SMTP_HOST unset = log transport (dev default,
+  // always recorded to the in-memory outbox for tests/preprod inspection);
+  // SMTP_HOST set = real SMTP delivery (prod) via the zero-dep client in
+  // src/email/mailer.ts. Publish never fails because of email: per-recipient
+  // failures are logged + recorded as failed/skipped in event_notifications.
+  const smtpHost = (env.SMTP_HOST ?? "").trim();
+  const smtpPort = parsePositiveInt(env.SMTP_PORT, 587, "SMTP_PORT");
+  const smtpUser = (env.SMTP_USER ?? "").trim();
+  const smtpPass = (env.SMTP_PASS ?? "").trim();
+  const smtpSecure = (env.SMTP_SECURE ?? "false") === "true";
+  let smtpFrom = (env.SMTP_FROM ?? "").trim();
+  if (!smtpFrom) {
+    try {
+      smtpFrom = `Secret Santa <noreply@${new URL(appOrigin).hostname}>`;
+    } catch {
+      smtpFrom = "Secret Santa <noreply@example.com>";
+    }
+  }
+
+  // Explicit delivery mode per phase. Dev stays log-only (never sends, even
+  // if SMTP creds leak into the shell); preprod/prod pin `smtp` so a missing
+  // SMTP_HOST fails fast at boot instead of silently not sending. `auto`
+  // (non-dev default) sends iff SMTP_HOST is set — handy for one-off checks.
+  const rawEmailMode = (env.EMAIL_MODE ?? "").trim().toLowerCase();
+  if (
+    rawEmailMode !== "" &&
+    rawEmailMode !== "log" &&
+    rawEmailMode !== "smtp" &&
+    rawEmailMode !== "auto"
+  ) {
+    throw new Error(`Invalid config: EMAIL_MODE must be log/smtp/auto (got "${env.EMAIL_MODE}").`);
+  }
+  const emailMode = (rawEmailMode || (nodeEnv === "development" ? "log" : "auto")) as
+    "log" | "smtp" | "auto";
+  if (emailMode === "smtp" && !smtpHost) {
+    throw new Error("Invalid config: EMAIL_MODE=smtp requires SMTP_HOST to be set.");
+  }
+
   return {
     port,
     host: env.HOST ?? "0.0.0.0",
@@ -237,5 +288,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     feedbackGithubInstallationId,
     feedbackGithubRepo,
     feedbackEnabled: feedbackSome,
+    // Christmas playlist: host directory holding normal/ + metal/ subdirs.
+    // PLAYLIST_DIR wins when set (container path via compose); otherwise the
+    // host path PLAYLIST_HOST_DIR is used directly (dev/preprod checkouts);
+    // missing/empty at runtime = empty playlist (UI hides the toggle).
+    playlistDir: env.PLAYLIST_DIR?.trim() || env.PLAYLIST_HOST_DIR?.trim() || "/data/playlist",
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPass,
+    smtpSecure,
+    smtpFrom,
+    emailEnabled: emailMode !== "log" && Boolean(smtpHost),
+    emailMode,
   };
 }

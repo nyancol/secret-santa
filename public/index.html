@@ -72,6 +72,29 @@
       .events-head h1 { color: var(--primary); margin: 0; }
       .events-title { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
       .events-logo { display: block; width: 64px; max-width: 20vw; height: auto; flex: none; }
+      /* Santa "wiiii" easter egg: unstyled button keeps the logo layout
+         identical; the spin runs on the button itself. */
+      .santa-wiii {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .santa-wiii img { display: block; width: 100%; height: auto; }
+      .santa-wiii:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+        border-radius: 12px;
+      }
+      @keyframes santa-wiiii-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      .santa-wiii.spin { animation: santa-wiiii-spin 0.55s ease-in-out; }
+      @media (prefers-reduced-motion: reduce) {
+        .santa-wiii.spin { animation: none; }
+      }
       .badge {
         display: inline-block;
         border: 1px solid var(--outline);
@@ -214,7 +237,9 @@
     <main>
       <div id="top-ad-banner" hidden></div>
       <section id="login-prompt" class="login-hero" hidden aria-labelledby="login-heading">
-        <img class="brand-logo" src="/santa.png" alt="Secret Santa logo" width="180" height="161" />
+        <button type="button" class="brand-logo santa-wiii" data-i18n-aria="santa.wiii" aria-label="Santa says wiiii — click for a spin">
+          <img src="/santa.png" alt="" aria-hidden="true" width="180" height="161" />
+        </button>
         <h1 id="login-heading" data-i18n="login.title">Secret Santa</h1>
         <p class="tagline" data-i18n="login.tagline">Please log in to see your events.</p>
         <div class="login-doodles" aria-hidden="true">
@@ -228,7 +253,9 @@
       <section id="events-section" hidden aria-labelledby="events-heading">
         <div class="events-head">
           <span class="events-title">
-            <img class="events-logo" src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
+            <button type="button" class="events-logo santa-wiii" data-i18n-aria="santa.wiii" aria-label="Santa says wiiii — click for a spin">
+              <img src="/santa.png" alt="" aria-hidden="true" width="64" height="57" />
+            </button>
             <h1 id="events-heading" data-i18n="events.heading">My events</h1>
           </span>
         </div>
@@ -248,6 +275,7 @@
                 <label><span data-i18n="create.budgetAmount">Budget amount (in euro)</span> <input name="budgetAmount" type="number" min="0" step="any" required value="30" /></label>
               </div>
               <p><button class="btn-primary btn-block" type="submit" data-i18n="create.submit">Create event</button></p>
+              <p class="hint" data-i18n="create.emailNote">Every participant will receive an email when you publish the event.</p>
             </form>
             <p id="create-error" role="alert" hidden></p>
           </section>
@@ -269,6 +297,22 @@
       <img class="login-deco login-deco-left" src="/presents.png" alt="" aria-hidden="true" />
       <img class="login-deco login-deco-right" src="/presents.png" alt="" aria-hidden="true" />
       <p id="site-stats" data-i18n="footer.baseline">made with love by the Patates for the Patates</p>
+      <a
+        class="github-link"
+        href="https://github.com/nyancol/secret-santa"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-i18n-aria="footer.github"
+        data-i18n-title="footer.github"
+        aria-label="View the project on GitHub"
+        title="View the project on GitHub"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path
+            d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.68-.88 3.68-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.66-.21-2.2.82-.6-.17-1.23-.25-1.87-.25-.64 0-1.27.08-1.87.25-1.54-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.89 3.75 3.68 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+          />
+        </svg>
+      </a>
       <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Language">
         <span data-i18n="footer.languageLabel">Language:</span>
         <button type="button" data-lang="en">English</button>
@@ -280,6 +324,8 @@
     <script src="/app.js"></script>
     <script src="/feedback.js"></script>
     <script src="/ads.js"></script>
+    <script src="/wiii.js"></script>
+    <script src="/music.js"></script>
     <script src="/index.js"></script>
   </body>
 </html>

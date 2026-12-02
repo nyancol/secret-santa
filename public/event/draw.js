@@ -41,6 +41,12 @@ export function renderDraw() {
         null,
         ". Publishing generates the matches and reveals the event to participants.",
       );
+      msg += " ";
+      msg += t(
+        "draw.emailNote",
+        null,
+        "Every participant will receive an email with a link to reveal their giftee.",
+      );
     }
     SantaApp.clear(status);
     status.hidden = false;
@@ -91,11 +97,19 @@ export function applyPublishedPhoneOrder() {
 
 export async function onDraw(refresh) {
   const err = document.getElementById("draw-error");
+  const n = (state.event.roster || []).length;
+  if (
+    !window.confirm(
+      t("draw.confirm", { n }, `Publish now? Each of the ${n} participants will receive an email.`),
+    )
+  )
+    return;
   const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}/publish`, {
     method: "POST",
   });
   if (res.ok) {
     SantaApp.setAlert(err, null);
+    showPublishResult(res.data?.notifications);
     await refresh(); // status flips to drawn; roster/invite/exclusions/publish hide
     return;
   }
@@ -118,6 +132,27 @@ export async function onDraw(refresh) {
   }
   // Other errors: banner, stay on draft.
   SantaApp.setAlert(err, SantaApp.errorMessage(code));
+}
+
+/** Post-publish email summary banner (hero card; survives the re-render). */
+export function showPublishResult(notifications) {
+  const box = document.getElementById("publish-result");
+  if (!box) return;
+  const sent = notifications?.sent ?? 0;
+  const skipped = notifications?.skipped ?? 0;
+  const failed = notifications?.failed ?? 0;
+  SantaApp.clear(box);
+  box.hidden = false;
+  box.className = failed > 0 ? "banner-warn" : "banner-success";
+  box.appendChild(
+    document.createTextNode(
+      t(
+        "draw.published",
+        { sent, skipped, failed },
+        `Published! ${sent} email(s) sent, ${skipped} skipped (no address), ${failed} failed.`,
+      ),
+    ),
+  );
 }
 
 /** Human-readable explanation of a 422 draw_impossible payload. */

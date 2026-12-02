@@ -21,6 +21,10 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(), // local user id (uuid)
   sub: text("sub").notNull().unique(), // OIDC subject
   displayName: text("display_name"),
+  // Email address from the OIDC `email` claim (null when the provider
+  // withholds it). Used for publish notifications; never exposed in the
+  // public user directory.
+  email: text("email"),
   isKnight: integer("is_knight").notNull().default(0),
   isMarketer: integer("is_marketer").notNull().default(0),
   brickHold: text("brick_hold"),
@@ -177,7 +181,7 @@ export const wishlistItems = sqliteTable(
 
 export type WishlistItemRow = typeof wishlistItems.$inferSelect;
 
-// --- sponsored-prank-ads banner v1 (mirror of MIGRATIONS v3) ---
+// --- sponsored-prank-ads banner v1 (mirror of MIGRATIONS v4) ---
 
 export const campaigns = sqliteTable("campaigns", {
   id: text("id").primaryKey(),
@@ -214,3 +218,21 @@ export const campaignSlots = sqliteTable("campaign_slots", {
   libraryId: text("library_id").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
+
+export const eventNotifications = sqliteTable(
+  "event_notifications",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    type: text("type").notNull().default("publish"),
+    status: text("status").notNull(),
+    recipientEmail: text("recipient_email"),
+    createdAt: integer("created_at").notNull(),
+  },
+  () => [check("notifications_status_check", sql`status IN ('sent','skipped','failed')`)],
+);
+
+export type EventNotificationRow = typeof eventNotifications.$inferSelect;

@@ -42,6 +42,33 @@
     local("Lato Bold"),
     url("fonts/lato-700.woff2") format("woff2");
 }
+@font-face {
+  font-family: "You Murderer";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("You Murderer"),
+    url("fonts/youmurderer-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("Overpass"),
+    url("fonts/overpass-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    local("Overpass Bold"),
+    url("fonts/overpass-700.woff2") format("woff2");
+}
 
 :root {
   --background: #faf6e9;
@@ -180,6 +207,16 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+/* Compact session avatar (phone one-row header): hidden on desktop, where
+   the full "Signed in as X" text row stays. */
+.session-avatar {
+  display: none;
+}
+
+.session-popover {
+  display: none;
 }
 
 /* ---- forms (legacy selectors) ---- */
@@ -548,6 +585,25 @@ dd {
   color: var(--on-primary);
 }
 
+/* GitHub icon link (footer; inline SVG, CSP-safe, no external assets) */
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.5rem;
+  color: var(--on-surface-variant);
+}
+
+.github-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  color: var(--primary);
+}
+
 /* ---- feedback (footer entry + dialog, CSP-safe, no external assets) ---- */
 .feedback-link {
   border: none;
@@ -691,24 +747,107 @@ dd {
   }
 
   .site-header {
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.85rem max(0.75rem, calc((100vw - 64rem) / 2 + 0.75rem));
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.6rem max(0.75rem, calc((100vw - 64rem) / 2 + 0.75rem));
+  }
+
+  .site-header nav {
+    flex: none;
+    min-width: 0;
   }
 
   .site-header nav a {
     font-size: 1.05rem;
+    white-space: nowrap;
   }
 
   #session {
-    width: 100%;
+    width: auto;
+    margin-left: auto;
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
     font-size: 0.9rem;
+    position: relative;
+  }
+
+  /* Error/dev states must shrink + wrap instead of clipping off-screen. */
+  #session > span {
+    min-width: 0;
+  }
+
+  /* One compact row: brand + initial avatar + logout. The full
+     "Signed in as X" text lives in the tap popover instead. */
+  #session .session-who {
+    display: none;
+  }
+
+  #session .session-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--on-primary);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0;
+    min-height: 0;
+  }
+
+  #session .session-popover:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 30;
+    background: var(--surface);
+    color: var(--on-surface);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    max-width: 70vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Logged-out dev-login probe stays usable in the single row. */
+  #dev-login-form {
+    flex-wrap: wrap;
+  }
+
+  #dev-login-form input {
+    max-width: 5.5rem;
   }
 
   #logout-btn,
   #session button {
     padding: 0.45rem 1rem;
     min-height: 2.5rem;
+  }
+
+  /* Phone: the header is already crammed (brand + session wrap) — the toggle
+     is relocated into the footer next to the language selector (see
+     buildToggle in music.js). Styled like the language pills; the id in
+     the selector wins over the base rule regardless of source order. */
+  .site-footer #music-toggle {
+    align-self: center;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 0.8rem;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    color: var(--on-surface-variant);
   }
 
   dl {
@@ -812,4 +951,141 @@ dd {
 }
 #marketing-btn:hover {
   background: rgba(255, 255, 255, 0.15);
+}
+
+/* ---- Christmas music toggle + hardcore metal theme (Secret Satan) ---- */
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#music-toggle {
+  align-self: center;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0.3rem 0.45rem;
+  color: var(--on-primary);
+  transition: transform 0.12s ease-out;
+  /* Hold-to-activate control: never let a long-press select the icon text
+     or trigger the iOS callout (scroll itself stays available — a hold
+     without movement never becomes a scroll gesture). */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#music-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+#music-toggle.holding {
+  transform: scale(1.2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+body.metal .santa-wiii {
+  position: relative;
+}
+
+.satan-horns {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Hardcore theme tokens (Stitch metal-satanic system, You Murderer display). */
+body.metal {
+  /* Stacking-context root: the z-index:-1 pentagram backdrop then layers
+     above body's own background and below content regardless of how html's
+     background propagates to the canvas. */
+  isolation: isolate;
+  --background: #0b0909;
+  --surface: #161311;
+  --surface-container-low: #1e1b19;
+  --surface-container: #221f1d;
+  --surface-container-high: #2d2927;
+  --primary: #b91c1c;
+  --on-primary: #ffffff;
+  --primary-container: #410002;
+  --on-primary-container: #ffb4ab;
+  --secondary: #7f1d1d;
+  --on-secondary: #ffffff;
+  --secondary-container: #2b1613;
+  --on-secondary-container: #e4beb9;
+  --tertiary: #991b1b;
+  --on-tertiary: #ffffff;
+  --error: #ffb3ad;
+  --error-container: #930013;
+  --error-text: #ffdad7;
+  --success-container: #410002;
+  --gold-detail: #5b403d;
+  --gold-container: #2b1613;
+  --on-gold-container: #e4beb9;
+  --on-surface: #e9e1dd;
+  --on-surface-variant: #e4beb9;
+  --outline: #ab8985;
+  --outline-variant: #5b403d;
+  --font-display: "You Murderer", "Gelasio", georgia, "Times New Roman", serif;
+  --font-body: "Overpass", "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Page-scoped tokens (index.html / event.html inline :root blocks). */
+  --bg: #0b0909;
+  --text: #e9e1dd;
+  --muted: #e4beb9;
+  --gold: #5b403d;
+  --error: #ffb3ad;
+  --error-container: #930013;
+  --on-error-container: #ffdad7;
+  --success-container: #410002;
+}
+
+body.metal h1,
+body.metal h2 {
+  text-shadow:
+    0 0 8px rgba(220, 38, 38, 0.85),
+    0 2px 0 #410002;
+}
+
+/* Metal wordmark: brand ("Secret Satan") +30% in the header. */
+body.metal .site-header nav a {
+  font-size: 1.56rem;
+}
+
+@media (max-width: 640px) {
+  body.metal .site-header nav a {
+    font-size: 1.365rem;
+  }
+}
+
+/* Inverted-pentagram backdrop: injected by music.js only while metal mode
+   is active (body.metal). Fixed, centered, behind the content
+   (body.metal sets isolation, so z-index:-1 stays above the page
+   background and below everything else). */
+body.metal .metal-pentagram {
+  display: block;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(78vmin, 560px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
 }

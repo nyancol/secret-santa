@@ -6,6 +6,18 @@ import { rateLimitPresets } from "../security.js";
 import { findOrCreateUserBySub } from "./users.js";
 
 const NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const EMAIL_MAX = 254;
+
+function cleanEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const t = value.trim();
+  if (t.length < 3 || t.length > EMAIL_MAX || t.includes(" ")) return null;
+  const at = t.indexOf("@");
+  if (at <= 0 || at !== t.lastIndexOf("@") || at === t.length - 1) return null;
+  const domain = t.slice(at + 1);
+  if (!domain.includes(".") || domain.startsWith(".") || domain.endsWith(".")) return null;
+  return t;
+}
 
 /**
  * Dev-only stub login. The caller MUST double-gate registration:
@@ -16,6 +28,9 @@ const NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
  * (users upsert by `sub`, jose-signed cookie) so everything downstream
  * (owner scoping, 403s) behaves identically. Stub identities use
  * `sub = "dev:<name>"` so they are distinguishable from OIDC users.
+ * The dev identity gets a synthetic `<name>@example.test` address unless
+ * an explicit `email` is provided (mirrors the OIDC `email` claim path so
+ * publish notifications can be exercised in tests/dev).
  */
 export function registerDevLoginRoute(
   app: FastifyInstance,
@@ -34,19 +49,27 @@ export function registerDevLoginRoute(
       schema: {
         body: {
           type: "object",
-          properties: { user: { type: "string" } },
+          properties: { user: { type: "string" }, email: { type: "string" } },
         },
       },
     },
     async (req, reply) => {
-      const name = ((req.body as { user?: string } | undefined)?.user ?? "dev").trim() || "dev";
+      const body = (req.body as { user?: string; email?: string } | undefined) ?? {};
+      const name = (body.user ?? "dev").trim() || "dev";
       if (!NAME_RE.test(name)) {
         return reply.code(400).send({ error: "invalid_user_name" });
+      }
+      const email =
+        body.email !== undefined ? cleanEmail(body.email) : `${name.toLowerCase()}@example.test`;
+      if (body.email !== undefined && email === null) {
+        return reply.code(400).send({ error: "invalid_email" });
       }
       const sub = `dev:${name.toLowerCase()}`;
       // Dev identities are knights by default so the marketing studio and
       // other knight-gated flows can be exercised without OIDC groups.
-      const userId = await findOrCreateUserBySub(db, sub, name, { isKnight: true });
+      // The synthetic address mirrors the OIDC `email` claim path so publish
+      // notifications can be exercised in tests/dev.
+      const userId = await findOrCreateUserBySub(db, sub, name, email, { isKnight: true });
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
         httpOnly: true,
@@ -59,7 +82,7 @@ export function registerDevLoginRoute(
         { sub, userId },
         "DEV_LOGIN used — test identity only, never enable in production",
       );
-      return { id: userId, displayName: name };
+      return { id: userId, displayName: name, email };
     },
   );
 }

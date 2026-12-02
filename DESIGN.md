@@ -123,6 +123,7 @@ overrides with the same values plus component rules.
 | `.hint`                    | `0.85rem`, `on-surface-variant`                                                                                         |
 | `.site-header`             | Deep-green bar: bg `primary`, text `on-primary`, sticky, hairline light border                                          |
 | `.site-footer`             | Centered muted count line, top border `outline-variant`                                                                 |
+| `.github-link`             | Inline GitHub icon link under the footer line (`1.25rem` mark, `on-surface-variant`, hover `primary`)                   |
 | `.badge-count-soft`        | Soft numeric pill: bg `surface-container`, text `on-surface` (directory headcount)                                      |
 | `.badge-organiser-outline` | Outline organiser pill: bg `surface`, text/border `primary`                                                             |
 | `.avatar-lg` + variant     | 2.75rem initial avatars cycling mint/warm/berry fills (`primary/gold/secondary-container`)                              |
