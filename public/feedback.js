@@ -6,6 +6,7 @@ const SantaFeedback = (() => {
   const FIELD_MAX = 1000;
   let type = "bug";
   let opened = false;
+  let sent = false;
 
   function t(key, vars, fallback) {
     try {
@@ -86,13 +87,18 @@ const SantaFeedback = (() => {
     if (q("feedback-done-label"))
       q("feedback-done-label").textContent = t("feedback.done", null, "Done looks like");
     if (q("feedback-cancel"))
-      q("feedback-cancel").textContent = t("feedback.cancel", null, "Cancel");
+      q("feedback-cancel").textContent = sent
+        ? t("feedback.close", null, "Close")
+        : t("feedback.cancel", null, "Cancel");
     if (q("feedback-submit"))
-      q("feedback-submit").textContent = t("feedback.submit", null, "Send feedback");
+      q("feedback-submit").textContent = sent
+        ? t("feedback.sent", null, "Sent ✓")
+        : t("feedback.submit", null, "Send feedback");
     updateCounts();
   }
 
   function setType(next) {
+    if (sent) return;
     type = next;
     const dlg = ensureDialog();
     dlg.querySelector("#feedback-bug-fields").hidden = type !== "bug";
@@ -112,8 +118,50 @@ const SantaFeedback = (() => {
       );
   }
 
+  function clearForm() {
+    sent = false;
+    const ids = [
+      "feedback-title-input",
+      "feedback-observed",
+      "feedback-expected",
+      "feedback-repro",
+      "feedback-problem",
+      "feedback-done",
+    ];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    }
+  }
+
+  function setFormLocked(locked) {
+    const dlg = document.getElementById("feedback-dialog");
+    const card = dlg ? dlg.querySelector(".feedback-card") : null;
+    if (card) card.classList.toggle("is-sent", locked);
+    const ids = [
+      "feedback-title-input",
+      "feedback-observed",
+      "feedback-expected",
+      "feedback-repro",
+      "feedback-problem",
+      "feedback-done",
+      "feedback-tab-bug",
+      "feedback-tab-idea",
+      "feedback-submit",
+    ];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = locked;
+    }
+    // Cancel/Close always stays enabled so the user can dismiss the dialog.
+    const cancel = document.getElementById("feedback-cancel");
+    if (cancel) cancel.disabled = false;
+  }
+
   function open() {
     const dlg = ensureDialog();
+    if (sent) clearForm();
+    setFormLocked(false);
     applyTexts();
     setType(type);
     clearStatus();
@@ -209,11 +257,14 @@ const SantaFeedback = (() => {
         body: JSON.stringify(payload),
       });
       if (res.ok && res.data && typeof res.data.number === "number") {
+        sent = true;
         setStatus({
           text: t("feedback.success", null, "Thanks! Issue created:"),
           url: res.data.url,
           label: `#${res.data.number}`,
         });
+        setFormLocked(true);
+        applyTexts();
         return;
       }
       const code = res.data && res.data.error;
@@ -221,8 +272,10 @@ const SantaFeedback = (() => {
     } catch {
       setError(errorFor(null));
     } finally {
-      btn.disabled = false;
-      btn.textContent = orig;
+      if (!sent) {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
     }
   }
 

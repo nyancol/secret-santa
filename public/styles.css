@@ -723,6 +723,21 @@ dd {
   cursor: not-allowed;
 }
 
+.feedback-card.is-sent input:disabled,
+.feedback-card.is-sent textarea:disabled {
+  opacity: 0.6;
+  background: var(--surface-container-low);
+}
+
+.feedback-card.is-sent .feedback-toggle button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#feedback-status {
+  font-weight: 600;
+}
+
 .feedback-card .feedback-cancel {
   border: 1px solid var(--outline-variant);
   background: var(--surface);
