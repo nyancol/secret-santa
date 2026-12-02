@@ -56,6 +56,18 @@ services:
       FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
       FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
       FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-nyancol/secret-santa}"
+      # Sponsored prank ads (banner v1) + blue-brick shame payment.
+      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
+      # BRICK_ENABLED=true requires BRICK_API_URL + service-user credentials;
+      # unset/false = local-only marketer (no Brique calls, watchdog disabled).
+      ADS_ENABLED: "${ADS_ENABLED:-true}"
+      ADS_MAX_MEDIA_MB: "${ADS_MAX_MEDIA_MB:-2}"
+      BRICK_ENABLED: "${BRICK_ENABLED:-false}"
+      BRICK_API_URL: "${BRICK_API_URL:-}"
+      BRICK_API_RESOURCE: "${BRICK_API_RESOURCE:-https://brique.patates.club}"
+      BRICK_CLIENT_ID: "${BRICK_CLIENT_ID:-}"
+      BRICK_CLIENT_SECRET: "${BRICK_CLIENT_SECRET:-}"
+      WATCHDOG_INTERVAL_MS: "${WATCHDOG_INTERVAL_MS:-300000}"
       # Christmas playlist: operator-managed host dir (normal/ + metal/
       # subdirs), mounted read-only. Missing/empty = empty playlist.
       PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"
