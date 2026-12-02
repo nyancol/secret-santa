@@ -36,6 +36,9 @@ export interface AppConfig {
   smtpSecure: boolean;
   smtpFrom: string;
   emailEnabled: boolean;
+  /** Email delivery mode: log (dev default, never sends), smtp (fail fast
+   * without SMTP_HOST — preprod/prod), auto (send iff SMTP_HOST is set). */
+  emailMode: "log" | "smtp" | "auto";
 }
 
 function trimmed(value: string | undefined): string {
@@ -189,6 +192,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }
   }
 
+  // Explicit delivery mode per phase. Dev stays log-only (never sends, even
+  // if SMTP creds leak into the shell); preprod/prod pin `smtp` so a missing
+  // SMTP_HOST fails fast at boot instead of silently not sending. `auto`
+  // (non-dev default) sends iff SMTP_HOST is set — handy for one-off checks.
+  const rawEmailMode = (env.EMAIL_MODE ?? "").trim().toLowerCase();
+  if (
+    rawEmailMode !== "" &&
+    rawEmailMode !== "log" &&
+    rawEmailMode !== "smtp" &&
+    rawEmailMode !== "auto"
+  ) {
+    throw new Error(`Invalid config: EMAIL_MODE must be log/smtp/auto (got "${env.EMAIL_MODE}").`);
+  }
+  const emailMode = (rawEmailMode || (nodeEnv === "development" ? "log" : "auto")) as
+    "log" | "smtp" | "auto";
+  if (emailMode === "smtp" && !smtpHost) {
+    throw new Error("Invalid config: EMAIL_MODE=smtp requires SMTP_HOST to be set.");
+  }
+
   return {
     port,
     host: env.HOST ?? "0.0.0.0",
@@ -229,6 +251,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     smtpPass,
     smtpSecure,
     smtpFrom,
-    emailEnabled: Boolean(smtpHost),
+    emailEnabled: emailMode !== "log" && Boolean(smtpHost),
+    emailMode,
   };
 }

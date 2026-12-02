@@ -43,6 +43,52 @@ async function loginAs(app: any, name: string, email?: string) {
   return { cookie, id: me.json().id as string, email: me.json().email as string | null };
 }
 
+describe("email delivery modes", () => {
+  it("defaults: log in development, auto otherwise", () => {
+    expect(testConfig({ NODE_ENV: "development" }).emailMode).toBe("log");
+    expect(testConfig({ NODE_ENV: "test" }).emailMode).toBe("auto");
+    expect(testConfig({ NODE_ENV: "production" }).emailMode).toBe("auto");
+    expect(testConfig({ EMAIL_MODE: "log" }).emailMode).toBe("log");
+    expect(testConfig({ EMAIL_MODE: "smtp", SMTP_HOST: "smtp.resend.com" }).emailMode).toBe("smtp");
+  });
+
+  it("rejects invalid modes and smtp without a host (fail fast)", () => {
+    expect(() => testConfig({ EMAIL_MODE: "pigeon" })).toThrow(/EMAIL_MODE/);
+    expect(() => testConfig({ EMAIL_MODE: "smtp" })).toThrow(/SMTP_HOST/);
+  });
+
+  it("log mode never touches SMTP even when a host is configured", async () => {
+    const app = await boot({ EMAIL_MODE: "log", SMTP_HOST: "127.0.0.1", SMTP_PORT: "9" });
+    try {
+      const alice = await loginAs(app, "alice");
+      const bob = await loginAs(app, "bob");
+      const created = await app.inject({
+        method: "POST",
+        url: "/api/v1/events",
+        headers: { cookie: alice.cookie },
+        payload: { name: "Log mode", budgetAmount: 10 },
+      });
+      const eventId = created.json().id as string;
+      await app.inject({
+        method: "POST",
+        url: `/api/v1/events/${eventId}/participants`,
+        headers: { cookie: alice.cookie },
+        payload: { userId: bob.id },
+      });
+      // Port 9 is closed: any real SMTP attempt would fail and record `failed`.
+      const pub = await app.inject({
+        method: "POST",
+        url: `/api/v1/events/${eventId}/publish`,
+        headers: { cookie: alice.cookie },
+      });
+      expect(pub.statusCode).toBe(200);
+      expect(pub.json().notifications).toMatchObject({ attempted: 2, sent: 2, failed: 0 });
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("publish email notifications", () => {
   it("dev-login captures OIDC-style email addresses", async () => {
     const app = await boot();

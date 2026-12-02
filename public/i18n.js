@@ -51,6 +51,7 @@ const SantaI18n = (() => {
       "create.descriptionPh": "Optional details",
       "create.budgetAmount": "Budget amount (in euro)",
       "create.submit": "Create event",
+      "create.emailNote": "Every participant will receive an email when you publish the event.",
       "footer.baseline": "made with love by the Patates for the Patates",
       "footer.count.one": "Secret Santa — {n} event",
       "footer.count.other": "Secret Santa — {n} events",
@@ -102,7 +103,7 @@ const SantaI18n = (() => {
         "Someone cannot be excluded with themselves — nobody ever gifts themselves.",
       "draw.heading": "Publish & draw",
       "draw.hint":
-        "Publishing generates the matches and reveals the event to participants. Roster and exclusions lock after publish.",
+        "Publishing generates the matches and reveals the event to participants. Roster and exclusions lock after publish. Every participant will receive an email with a link to reveal their giftee.",
       "draw.submit": "Publish & draw",
       "draw.needTwo":
         "Add at least 2 participants to publish — currently {n}. Publish is disabled until then.",
@@ -110,6 +111,11 @@ const SantaI18n = (() => {
       "draw.readyExcl.one": " and {x} exclusion",
       "draw.readyExcl.other": " and {x} exclusions",
       "draw.readyTail": ". Publishing generates the matches and reveals the event to participants.",
+      "draw.emailNote":
+        "Every participant will receive an email with a link to reveal their giftee.",
+      "draw.confirm": "Publish now? Each of the {n} participants will receive an email.",
+      "draw.published":
+        "Published! {sent} email(s) sent, {skipped} skipped (no address), {failed} failed.",
       "draw.impossibleShort": "No valid draw with {n} participants",
       "draw.impossibleShortNoN": "No valid draw",
       "draw.impossibleGiven": " given these exclusions: {list}",
@@ -276,6 +282,8 @@ const SantaI18n = (() => {
       "create.descriptionPh": "Détails facultatifs",
       "create.budgetAmount": "Montant du budget (en euros)",
       "create.submit": "Créer l’événement",
+      "create.emailNote":
+        "Chaque participant recevra un e-mail lorsque vous publierez l’événement.",
       "footer.baseline": "fait avec amour par les Patates pour les Patates",
       "footer.count.one": "Secret Santa — {n} événement",
       "footer.count.other": "Secret Santa — {n} événements",
@@ -327,7 +335,7 @@ const SantaI18n = (() => {
         "On ne peut pas exclure quelqu’un avec soi-même — personne ne s’offre jamais à soi-même.",
       "draw.heading": "Publier et tirer",
       "draw.hint":
-        "La publication génère les attributions et révèle l’événement aux participants. La liste et les exclusions sont verrouillées après publication.",
+        "La publication génère les attributions et révèle l’événement aux participants. La liste et les exclusions sont verrouillées après publication. Chaque participant recevra un e-mail avec un lien pour révéler son destinataire.",
       "draw.submit": "Publier et tirer",
       "draw.needTwo":
         "Ajoutez au moins 2 participants pour publier — actuellement {n}. La publication est désactivée jusque-là.",
@@ -336,6 +344,11 @@ const SantaI18n = (() => {
       "draw.readyExcl.other": " et {x} exclusions",
       "draw.readyTail":
         ". La publication génère les attributions et révèle l’événement aux participants.",
+      "draw.emailNote":
+        "Chaque participant recevra un e-mail avec un lien pour révéler son destinataire.",
+      "draw.confirm": "Publier maintenant ? Un e-mail sera envoyé à chacun des {n} participants.",
+      "draw.published":
+        "Publié ! {sent} e-mail(s) envoyé(s), {skipped} ignoré(s) (adresse manquante), {failed} en échec.",
       "draw.impossibleShort": "Aucun tirage possible avec {n} participants",
       "draw.impossibleShortNoN": "Aucun tirage possible",
       "draw.impossibleGiven": " avec ces exclusions : {list}",
@@ -502,6 +515,8 @@ const SantaI18n = (() => {
       "create.descriptionPh": "Sonraí roghnacha",
       "create.budgetAmount": "Méid an bhuiséid (in euro)",
       "create.submit": "Cruthaigh imeacht",
+      "create.emailNote":
+        "Seolfar ríomhphost chuig gach rannpháirtí nuair a fhoilseoidh tú an t-imeacht.",
       "footer.baseline": "déanta le grá ag na Patates do na Patates",
       "footer.count.one": "Secret Santa — {n} imeacht",
       "footer.count.other": "Secret Santa — {n} imeacht",
@@ -553,7 +568,7 @@ const SantaI18n = (() => {
         "Ní féidir éinne a eisiamh leis/léi féin — ní thugann éinne bronntanas dó/di féin riamh.",
       "draw.heading": "Foilsiú & tarraingt",
       "draw.hint":
-        "Cruthaíonn foilsiú na meaitseanna agus nochtann sé an t-imeacht do rannpháirtithe. Glasáiltear an liosta agus na heisiaimh tar éis foilsithe.",
+        "Cruthaíonn foilsiú na meaitseanna agus nochtann sé an t-imeacht do rannpháirtithe. Glasáiltear an liosta agus na heisiaimh tar éis foilsithe. Seolfar ríomhphost chuig gach rannpháirtí le nasc chun a bhfaighteoir a nochtadh.",
       "draw.submit": "Foilsiú & tarraingt",
       "draw.needTwo":
         "Cuir 2 rannpháirtí ar a laghad leis le foilsiú — {n} faoi láthair. Tá foilsiú díchumasaithe go dtí sin.",
@@ -562,6 +577,12 @@ const SantaI18n = (() => {
       "draw.readyExcl.other": " agus {x} eisiamh",
       "draw.readyTail":
         ". Cruthaíonn foilsiú na meaitseanna agus nochtann sé an t-imeacht do rannpháirtithe.",
+      "draw.emailNote":
+        "Seolfar ríomhphost chuig gach rannpháirtí le nasc chun a bhfaighteoir a nochtadh.",
+      "draw.confirm":
+        "An bhfoilseoidh tú anois? Seolfar ríomhphost chuig gach ceann de na {n} rannpháirtí.",
+      "draw.published":
+        "Foilsithe! Seoladh {sent} ríomhphost, {skipped} ar iarraidh (gan seoladh), theip ar {failed}.",
       "draw.impossibleShort": "Níl tarraingt bhailí ann le {n} rannpháirtí",
       "draw.impossibleShortNoN": "Níl tarraingt bhailí ann",
       "draw.impossibleGiven": " leis na heisiaimh seo: {list}",

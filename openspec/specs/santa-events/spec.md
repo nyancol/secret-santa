@@ -163,12 +163,14 @@ an alias with identical behaviour. Unsatisfiable exclusion sets SHALL fail with
 The system SHALL send an email notification to every participant with a known
 address when the organiser publishes (draws) an event. Addresses come from the
 OIDC provider: the login callback persists the `email` claim to `users.email`
-(null when the provider withholds it). Transport is endpoint-gated: unset
-`SMTP_HOST` records to the in-memory outbox + structured log (dev/test
-default); set `SMTP_HOST` delivers via SMTP (prod zero-dep client). Email
-failures SHALL never fail or roll back the publish: per-recipient outcomes
-(`sent` / `skipped` for missing address / `failed`) are recorded in
-`event_notifications` and summarised on the publish response as
+(null when the provider withholds it). Delivery mode is explicit per phase via
+`EMAIL_MODE`: `log` (development default — records to the in-memory outbox +
+structured log, never sends, even if `SMTP_HOST` is set), `smtp` (pinned in
+testing/preprod/prod — real SMTP delivery via Resend, boot fails fast when
+`SMTP_HOST` is unset), `auto` (default outside development — sends iff
+`SMTP_HOST` is set). Email failures SHALL never fail or roll back the publish:
+per-recipient outcomes (`sent` / `skipped` for missing address / `failed`) are
+recorded in `event_notifications` and summarised on the publish response as
 `notifications: { attempted, sent, skipped, failed }`. The audit trail is
 organiser-only via `GET /api/v1/events/:id/notifications` (addresses must
 never leak to other participants or the user directory).

@@ -117,12 +117,17 @@ The UI SHALL let the organiser add/remove giver-cannot-gift-recipient pairs, def
 
 ### Requirement: Publish and draw with error display
 
-The UI SHALL offer a Publish & draw card to organisers of draft events (with a participant-validity hint) and surface publish failures. Publish calls `POST .../publish` (`POST .../draw` is the legacy alias).
+The UI SHALL offer a Publish & draw card to organisers of draft events (with a participant-validity hint) and surface publish failures. Publish calls `POST .../publish` (`POST .../draw` is the legacy alias). Email notifications are explicit: the create form notes that participants are emailed on publish, the publish card states that every participant receives an email, publishing asks for confirmation naming the recipient count, and a successful publish shows the email outcome summary (`sent`/`skipped`/`failed`).
 
 #### Scenario: Successful publish
 
 - **WHEN** the organiser triggers `POST .../publish` on a draft event and it returns 200
-- **THEN** the UI shows the `drawn` status and hides further roster/exclusion/publish editing.
+- **THEN** the UI shows the `drawn` status, hides further roster/exclusion/publish editing, and shows the email outcome summary from the response `notifications` field.
+
+#### Scenario: Publish confirmation names email recipients
+
+- **WHEN** the organiser clicks Publish & draw on a draft event with N participants
+- **THEN** the UI asks for confirmation stating that each of the N participants will receive an email, and aborts when dismissed.
 
 #### Scenario: Impossible draw error
 
