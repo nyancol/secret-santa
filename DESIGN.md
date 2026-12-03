@@ -26,6 +26,8 @@ Constraint: **no CDN** — no Tailwind CDN, no Google Fonts CDN. CSP in
 | Directory (participants/wishlists/shipping, current) | node_3295501105018041314  | `.stitch/santa/node_3295501105018041314.html`  |
 | Directory (mobile)                                   | node_2523083559760702465  | `.stitch/santa/node_2523083559760702465.html`  |
 | Directory (legacy)                                   | node_1849584804507569251  | `.stitch/santa/node_1849584804507569251.html`  |
+| Marketing Studio (current)                           | node_9158332669299308241  | project `7496089910055259337`                  |
+| Marketing Studio (Mobile, current)                   | node_10512290372952813029 | project `7496089910055259337`                  |
 
 ## Tokens (from Stitch tailwind.config)
 
@@ -162,6 +164,18 @@ Desktop doodles are kept on phones in compact form instead of `display: none`:
   with the tree on top (`148px`, overlapping `-18px`) followed by a tidy
   trio of presents (`sp6–sp8`, 72–96px); the full 8-pile slope stays
   desktop-only. Brand logo shrinks to `132px`, events logo to `44px`.
+  The audio toggle (`#music-toggle`, Feather-style inline SVG speaker icons,
+  circular outlined button, mint fill while playing) always stays
+  in the header next to the brand — including phone widths — so the music
+  can be muted quickly. Music is enabled by default (autoplay attempted on
+  load, resumed on first gesture if the browser blocks it); each click
+  advances normal → muted → metal → normal, and metal mode is always
+  musical (entering or leaving it unmutes). Phone logout is a circular
+  coral icon-only `#logout-btn`
+  (accessible name kept via `aria-label`; door/arrow glyph per the mobile
+  mockup); desktop keeps the text pill.
+  Knights get a `#marketing-section` page card ("Marketing management" +
+  coral "Open Marketing →" CTA, matching the Studio Save pill) instead of a header button.
 - `public/event.html` — `.top-doodles` shrink to `28px`/`19px` with `1rem`
   gap; `.split-visual img` cap at `11rem` centered; a mobile-only
   `.section-divider` (flower + `swiggle_2` + flower, 26px/20px) closes the
