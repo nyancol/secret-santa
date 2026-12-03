@@ -163,13 +163,8 @@ const SantaApp = (() => {
     }
     const who = me.data.displayName || me.data.id || "you";
     const whoText = String(who);
-    if (me.data.isKnight) {
-      const marketing = el("a", tt("nav.marketing", null, "Marketing"), {
-        href: "/advertiser.html",
-        id: "marketing-btn",
-      });
-      slot.appendChild(marketing);
-    }
+    // NOTE: the marketing entry point no longer lives in the header — knights
+    // get a dedicated studio section on the My Events page instead.
     const signedInAs = tt("header.signedInAs", { who }, `Signed in as ${who} `);
     const whoSpan = el("span", signedInAs, {
       class: "session-who",
@@ -223,10 +218,25 @@ const SantaApp = (() => {
     );
     slot.appendChild(avatar);
     slot.appendChild(pop);
-    const btn = el("button", tt("header.logout", null, "Logout"), {
+    const logoutLabel = tt("header.logout", null, "Logout");
+    const btn = el("button", null, {
       type: "button",
       id: "logout-btn",
     });
+    // Keep the accessible name on the button itself so the phone icon-only
+    // variant still announces "Logout".
+    btn.setAttribute("aria-label", logoutLabel);
+    btn.setAttribute("title", logoutLabel);
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "logout-icon";
+    iconWrap.setAttribute("aria-hidden", "true");
+    // Door + arrow glyph: inline SVG, no external asset (CSP-safe).
+    iconWrap.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>';
+    const labelWrap = el("span", logoutLabel, { class: "logout-label" });
+    labelWrap.setAttribute("aria-hidden", "true");
+    btn.appendChild(iconWrap);
+    btn.appendChild(labelWrap);
     btn.addEventListener("click", async () => {
       await api("/api/auth/logout", { method: "POST" });
       window.location.reload();

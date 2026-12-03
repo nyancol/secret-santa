@@ -28,6 +28,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   const section = document.getElementById("events-section");
   section.hidden = false;
+  // Knights get the marketing studio entry point as a page section (the
+  // header no longer carries a Marketing button).
+  if (me && me.isKnight) {
+    const marketing = document.getElementById("marketing-section");
+    if (marketing) marketing.hidden = false;
+  }
   await loadEvents();
 
   document.getElementById("create-form").addEventListener("submit", async (ev) => {

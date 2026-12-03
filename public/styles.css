@@ -166,6 +166,7 @@ html {
   font-size: 1.2rem;
   color: var(--on-primary);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 #session {
@@ -850,19 +851,42 @@ dd {
     min-height: 2.5rem;
   }
 
-  /* Phone: the header is already crammed (brand + session wrap) — the toggle
-     is relocated into the footer next to the language selector (see
-     buildToggle in music.js). Styled like the language pills; the id in
-     the selector wins over the base rule regardless of source order. */
-  .site-footer #music-toggle {
-    align-self: center;
-    border: 1px solid var(--outline-variant);
-    background: var(--surface);
-    border-radius: var(--radius-pill);
-    padding: 0.25rem 0.8rem;
-    font-size: 1.1rem;
-    line-height: 1.4;
-    color: var(--on-surface-variant);
+  /* Phone: logout collapses to a circular icon-only button (mockup: coral
+     circle) so the header fits brand + audio toggle + avatar + logout.
+     NOTE: #session-qualified selectors outrank the base icon/label rules
+     further down this file regardless of source order. */
+  #session #logout-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #session #logout-btn .logout-label {
+    display: none;
+  }
+
+  #session #logout-btn .logout-icon {
+    display: inline-flex;
+  }
+
+  /* Phone: the audio toggle stays in the header (no footer slot), matching
+     the mockup's smaller circle. */
+  .site-header nav #music-toggle {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .marketing-card-body {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .marketing-open {
+    text-align: center;
   }
 
   dl {
@@ -934,7 +958,64 @@ dd {
   display: block;
 }
 
-/* Session identity (avatar + marketing) inside the deep-green header. */
+/* Logout: text pill on desktop, icon-only button on phone. The accessible
+   name stays on the button itself (aria-label), so hiding the label span
+   on small screens loses no information for assistive tech. */
+#logout-btn .logout-icon {
+  display: none;
+}
+
+#logout-btn .logout-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+  display: block;
+}
+
+#logout-btn .logout-label {
+  display: inline;
+}
+
+/* Marketing studio entry point: page-level container card (knights only).
+   Replaces the former header Marketing button. */
+.marketing-card {
+  margin: 1rem 0 0;
+  border-left: 4px solid var(--primary);
+}
+
+.marketing-card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.marketing-card .hint {
+  margin: 0;
+}
+
+.marketing-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.marketing-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+  border: 1px solid var(--secondary);
+  color: var(--on-secondary);
+  border-radius: var(--radius-pill);
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.marketing-open:hover {
+  filter: brightness(0.95);
+}
 #session-avatar {
   display: inline-flex;
   align-items: center;
@@ -957,15 +1038,7 @@ dd {
   display: none;
 }
 #marketing-btn {
-  border: 1px solid var(--on-primary);
-  border-radius: var(--radius-pill);
-  padding: 0.3rem 0.9rem;
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-decoration: none;
-}
-#marketing-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
+  display: none;
 }
 
 /* ---- Christmas music toggle + hardcore metal theme (Secret Satan) ---- */
@@ -978,29 +1051,37 @@ dd {
 #music-toggle {
   align-self: center;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  flex: none;
   background: transparent;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: var(--radius-pill);
-  font-size: 1.3rem;
-  line-height: 1;
-  padding: 0.3rem 0.45rem;
   color: var(--on-primary);
   transition: transform 0.12s ease-out;
-  /* Hold-to-activate control: never let a long-press select the icon text
-     or trigger the iOS callout (scroll itself stays available — a hold
-     without movement never becomes a scroll gesture). */
   -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
-#music-toggle:hover {
-  border-color: rgba(255, 255, 255, 0.4);
+#music-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  display: block;
 }
 
-#music-toggle.holding {
-  transform: scale(1.2);
+#music-toggle.playing {
+  background: var(--primary-container);
+  border-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+#music-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.7);
 }
 
 .visually-hidden {
@@ -1077,7 +1158,9 @@ body.metal h2 {
     0 2px 0 #410002;
 }
 
-/* Metal wordmark: brand ("Secret Satan") +30% in the header. */
+/* Metal wordmark: brand ("Secret Satan") +30% in the header. The box is
+   pre-pinned to this width by lockBrandWidth() in music.js, so the swap
+   never reflows the header. */
 body.metal .site-header nav a {
   font-size: 1.56rem;
 }

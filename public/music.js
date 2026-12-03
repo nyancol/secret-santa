@@ -1,13 +1,13 @@
-/* Christmas playlist player: header toggle, autoplay, long-press metal mode.
- * Same-origin only, no deps. Hidden when logged out or the playlist is empty.
- * Mute state (santa-muted) and metal state (santa-metal) persist in localStorage.
+/* Christmas playlist player: header toggle, enabled by default, click-cycle
+ * normal → muted → metal → normal. Same-origin only, no deps. Hidden when
+ * logged out or the playlist is empty. Metal state (santa-metal) persists
+ * in localStorage; metal mode is always musical (never muted).
  */
 "use strict";
 
 (() => {
   const PLAYLIST_URL = "/api/v1/playlist";
   const METAL_KEY = "santa-metal";
-  const LONG_PRESS_MS = 2000;
   const BRAND_SATAN = "Secret Satan";
   const PENTAGRAM_SRC = "/ui-visuals/inverted-pentagram.svg";
 
@@ -17,7 +17,6 @@
     audio: null,
     muted: false,
     metal: false,
-    pressTimer: null,
     failStreak: 0,
   };
 
@@ -74,6 +73,31 @@
     });
   }
 
+  // Inline SVG icons (CSP-safe, no emoji): Feather-style speaker with waves
+  // when playing, speaker with a cross when muted, speaker with a star for
+  // metal mode. Matches the Stitch My Events (Evergreen/Mobile) mockups.
+  const SVG_OPEN =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+  const SVG_CLOSE = "</svg>";
+  const SPEAKER_POLY = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>';
+  const ICON_ON =
+    SVG_OPEN +
+    SPEAKER_POLY +
+    '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>' +
+    '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' +
+    SVG_CLOSE;
+  const ICON_OFF =
+    SVG_OPEN +
+    SPEAKER_POLY +
+    '<line x1="23" y1="9" x2="17" y2="15"/>' +
+    '<line x1="17" y1="9" x2="23" y2="15"/>' +
+    SVG_CLOSE;
+  const ICON_METAL =
+    SVG_OPEN +
+    SPEAKER_POLY +
+    '<path d="M16 4l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5-3 1.5.5-3.5L14 7.5l3.5-.5L16 4z"/>' +
+    SVG_CLOSE;
+
   function refreshToggle() {
     const btn = document.getElementById("music-toggle");
     if (!btn) return;
@@ -81,17 +105,20 @@
     let icon;
     if (state.metal) {
       label = t("music.metalOn", "Metal mode on — activate to return to normal");
-      icon = "🤘";
+      icon = ICON_METAL;
     } else if (state.muted) {
-      label = t("music.muted", "Christmas music muted — activate to unmute");
-      icon = "🔇";
+      label = t("music.muted", "Christmas music muted — activate for metal mode");
+      icon = ICON_OFF;
     } else {
       label = t("music.playing", "Christmas music on — activate to mute");
-      icon = "🔊";
+      icon = ICON_ON;
     }
-    btn.textContent = icon;
+    btn.innerHTML = icon;
     btn.setAttribute("aria-label", label);
     btn.setAttribute("aria-pressed", state.metal || state.muted ? "true" : "false");
+    // Playing state gets the filled mint treatment from the mockups
+    // (base button stays the outlined circle).
+    btn.classList.toggle("playing", !state.muted);
   }
 
   function syncPentagram() {
@@ -109,6 +136,74 @@
     } else if (!state.metal && sigil) {
       sigil.remove();
     }
+  }
+
+  function lockSessionWidths() {
+    // Same treatment for the session identity ("Signed in as …" + logout):
+    // the metal theme swaps the body font, so pin each text-bearing box to
+    // its widest rendering to keep the whole right side of the header still.
+    // No-op on phone (identity text hidden; logout is a fixed circle) and
+    // when logged out (no session nodes yet — the slot observer retries).
+    const slot = document.getElementById("session");
+    if (!slot) return;
+    const boxes = [...slot.querySelectorAll(".session-who, #logout-btn")].filter(
+      (el) => el.offsetParent,
+    );
+    if (!boxes.length) return;
+    const wasMetal = document.body.classList.contains("metal");
+    boxes.forEach((el) => {
+      el.style.minWidth = "";
+    });
+    let w = 0;
+    const widths = new Map();
+    for (const metal of [false, true]) {
+      document.body.classList.toggle("metal", metal);
+      boxes.forEach((el) => {
+        const key = el.id || el.className;
+        widths.set(key, Math.max(widths.get(key) || 0, el.offsetWidth));
+      });
+    }
+    document.body.classList.toggle("metal", wasMetal);
+    boxes.forEach((el) => {
+      const key = el.id || el.className;
+      el.style.minWidth = `${Math.ceil(widths.get(key) + 1)}px`;
+    });
+  }
+
+  function lockHeaderWidths() {
+    lockBrandWidth();
+    lockSessionWidths();
+  }
+
+  function lockBrandWidth() {
+    // Reserve the widest brand rendering up front so toggling the wordmark
+    // never reflows the header: measure every (text, size) combination —
+    // normal/metal text each at normal/metal size — synchronously (no paint
+    // happens mid-measure), then pin the max as min-width. Either side can
+    // win depending on the loaded fonts (e.g. metal is narrower when the
+    // display webfont falls back). Re-run when fonts arrive or the viewport
+    // crosses the phone breakpoint (different metal sizes each side).
+    const anchors = document.querySelectorAll('.site-header nav [data-i18n="brand"]');
+    if (!anchors.length) return;
+    const wasMetal = document.body.classList.contains("metal");
+    let w = 0;
+    anchors.forEach((a) => {
+      const prev = a.textContent;
+      a.style.minWidth = ""; // drop any earlier pin so it can't inflate this measure
+      const texts = [...new Set([prev, a.dataset.brandNormal, BRAND_SATAN].filter(Boolean))];
+      for (const metal of [false, true]) {
+        document.body.classList.toggle("metal", metal);
+        for (const text of texts) {
+          a.textContent = text;
+          w = Math.max(w, a.offsetWidth);
+        }
+      }
+      a.textContent = prev;
+    });
+    document.body.classList.toggle("metal", wasMetal);
+    anchors.forEach((a) => {
+      a.style.minWidth = `${Math.ceil(w + 1)}px`;
+    });
   }
 
   function applyTheme() {
@@ -149,14 +244,15 @@
     } catch (_e) {
       /* private mode — metal state simply won't persist */
     }
-    const pos = state.audio ? state.audio.currentTime : 0;
-    const wasPaused = !state.audio || state.audio.paused;
     applyTheme();
-    refreshToggle();
-    if (track) {
-      playCurrent(pos);
-      if (wasPaused && state.audio) state.audio.pause();
+    // Metal is always musical: entering or leaving metal mode unmutes.
+    state.muted = false;
+    if (state.audio) {
+      state.audio.muted = false;
+      if (track) playCurrent(state.audio.currentTime || 0);
+      else state.audio.play().catch(() => {});
     }
+    refreshToggle();
     announce(
       on
         ? t("music.status.metalOn", "Metal mode on")
@@ -178,11 +274,14 @@
     refreshToggle();
   }
 
-  function shortPress() {
+  function advanceCycle() {
+    // Toggle cycle: normal music → muted → metal (always musical) → normal.
     if (state.metal) {
       setMetal(false);
+    } else if (state.muted) {
+      if (!setMetal(true)) setMuted(false); // no metal stream: fall back to sound
     } else {
-      setMuted(!state.muted);
+      setMuted(true);
     }
   }
 
@@ -199,63 +298,15 @@
     btn.setAttribute("aria-pressed", "false");
     brand.after(btn);
 
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      btn.classList.add("holding");
-      state.pressTimer = window.setTimeout(() => {
-        state.pressTimer = null;
-        btn.classList.remove("holding");
-        setMetal(true);
-      }, LONG_PRESS_MS);
-    });
-    const dropHold = () => {
-      // Aborted gesture (pointer left the button, or the touch browser
-      // cancelled it): stop the timer silently, never as a short-press.
-      if (state.pressTimer) {
-        window.clearTimeout(state.pressTimer);
-        state.pressTimer = null;
-      }
-      btn.classList.remove("holding");
-    };
-    const cancelHold = () => {
-      // pointerup: releasing the button is a tap — mute toggle (or metal exit).
-      const tapped = state.pressTimer !== null;
-      dropHold();
-      if (tapped) shortPress();
-    };
-    btn.addEventListener("pointerup", cancelHold);
-    btn.addEventListener("pointerleave", dropHold);
-    // Touch browsers may pre-empt the gesture (e.g. scroll takeover).
-    btn.addEventListener("pointercancel", dropHold);
-    // Belt-and-braces against the iOS long-press text-selection/callout
-    // (CSS user-select/touch-callout already deny it).
-    btn.addEventListener("selectstart", (e) => e.preventDefault());
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
-
-    // Keyboard fallback: Enter/Space fire click with detail 0. Pointer taps
-    // already acted on pointerup and arrive here with detail > 0, so this
-    // never double-fires.
-    btn.addEventListener("click", (e) => {
-      if (e.detail === 0) shortPress();
+    // Single click/tap advances the cycle (keyboard Enter/Space fire click
+    // too) — no long-press gesture anymore.
+    btn.addEventListener("click", () => {
+      advanceCycle();
     });
 
-    // Phone mode: the header is too crammed — relocate the toggle into the
-    // footer next to the language selector (as its sibling, not inside the
-    // role="group" so screen readers don't file it under "Language").
-    // Desktop keeps it in the header next to the brand. Re-evaluated live
-    // on viewport changes.
-    const phoneMq = window.matchMedia("(max-width: 640px)");
-    const placeToggle = () => {
-      const slot = document.getElementById("lang-switcher");
-      if (phoneMq.matches && slot) slot.after(btn);
-      else brand.after(btn);
-    };
-    placeToggle();
-    if (typeof phoneMq.addEventListener === "function") {
-      phoneMq.addEventListener("change", placeToggle);
-    } else if (typeof phoneMq.addListener === "function") {
-      phoneMq.addListener(placeToggle);
-    }
+    // The toggle always lives in the header next to the brand (desktop and
+    // phone): the top bar keeps it reachable so the music can be stopped
+    // quickly. No footer relocation.
     refreshToggle();
   }
 
@@ -266,9 +317,8 @@
     } catch (_e) {
       /* private mode — defaults apply */
     }
-    // Audio always starts muted: the user must actively enable it.
-    // (preload stays "none" so nothing is fetched before the first click.)
-    state.muted = true;
+    // Music is enabled by default: the user cycles out of it explicitly.
+    state.muted = false;
     state.metal = storedMetal === "1";
 
     let tracks = [];
@@ -284,14 +334,23 @@
     state.tracks = tracks;
 
     state.audio = new Audio();
-    state.audio.preload = "none";
-    state.audio.muted = true;
+    state.audio.preload = "auto";
+    state.audio.muted = false;
     state.audio.addEventListener("ended", () => {
       state.index = (state.index + 1) % state.tracks.length;
       playCurrent(0);
     });
+    // Browsers block autoplay before the first user gesture: retry on the
+    // first pointer/key interaction, then drop the listeners once playing.
+    const resumeOnGesture = () => {
+      if (state.audio && !state.muted) state.audio.play().catch(() => {});
+    };
+    window.addEventListener("pointerdown", resumeOnGesture);
+    window.addEventListener("keydown", resumeOnGesture);
     state.audio.addEventListener("playing", () => {
       state.failStreak = 0;
+      window.removeEventListener("pointerdown", resumeOnGesture);
+      window.removeEventListener("keydown", resumeOnGesture);
     });
     state.audio.addEventListener("error", () => {
       // Skip dead files, but stop after a full cycle of failures instead of
@@ -310,12 +369,37 @@
     if (state.metal && !currentTrack().metalStreamUrl) state.metal = false;
     applyTheme();
     refreshToggle();
+    // Enabled by default: start right away when the browser allows it
+    // (otherwise resumeOnGesture above picks it up on first interaction).
+    playCurrent(0);
+    // Pin the header boxes to their widest renderings so theme swaps never
+    // reflow the header; re-pin once webfonts arrive and on resize.
+    // The session identity is populated asynchronously by initHeader, so
+    // watch the slot and pin it whenever it (re)builds, as well as trying
+    // once directly (it may already be built).
+    lockHeaderWidths();
+    try {
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(lockHeaderWidths).catch(() => {});
+      }
+    } catch (_e) {
+      /* older browsers — initial pin stands */
+    }
+    window.addEventListener("resize", lockHeaderWidths);
+    try {
+      const slot = document.getElementById("session");
+      if (slot && typeof MutationObserver === "function") {
+        new MutationObserver(lockSessionWidths).observe(slot, { childList: true });
+      }
+    } catch (_e) {
+      /* observer unavailable — initial pin stands */
+    }
 
     document.addEventListener("keydown", (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || "";
       if ((e.key === "m" || e.key === "M") && tag !== "INPUT" && tag !== "TEXTAREA") {
-        setMetal(!state.metal);
+        advanceCycle();
       }
     });
   }
