@@ -6,10 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
 ### Added
 
 - Publish email notifications: organiser `POST /api/v1/events/:id/publish` (and `draw` alias) sends one email per addressable participant linking to the event page, summarised on the response as `notifications: { attempted, sent, skipped, failed }`. Addresses come from the OIDC provider (`email` claim persisted to `users.email`; dev-login synthesises `<name>@example.test`). Delivery is explicit per phase via `EMAIL_MODE`: `log` (dev default, never sends), `smtp` (testing/preprod/prod — real Resend SMTP, boot fails fast without `SMTP_HOST`), `auto` (send iff `SMTP_HOST` is set). Failures never fail the publish; outcomes are audited in `event_notifications`, readable organiser-only via `GET /api/v1/events/:id/notifications`. `GET /api/auth/me` now also returns the caller's `email`.
 - Publish UI makes emails explicit: the create form notes participants are emailed on publish, the publish card states every participant receives an email, publishing asks for confirmation naming the recipient count, and success shows the email outcome summary (en/fr/ga).
+- Advertiser "studio": sponsored prank banner feature with a blue-brick marketer role (My Events page studio entry, FR/EN/GA translations; `ADS_*`/`BRICK_*` deploy env).
+- Music toggle v2: click-cycle toggle with autoplay and inline SVG icons, plus My Events "studio" entry translations/styles.
+- Compact one-row phone header: user-initial avatar button between brand and Logout; tapping it reveals the display name.
+
+### Fixed
+
+- Hardcore "Secret Satan" metal theme now actually ships: inverted-pentagram sigil and self-hosted 'You Murderer'/Overpass fonts (previously missing assets).
+- Feedback dialog locked after a successful send to prevent duplicate reports.
+- Knight role matched against the PocketID technical group name.
+- Ads fixes: blue-brick holder recognized as marketer without a take click; `ADS_*`/`BRICK_*` env passed into the container.
 
 ## [0.10.0] - 2026-11-30
 
