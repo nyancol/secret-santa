@@ -43,6 +43,9 @@
         border: 1px solid var(--outline-variant);
         border-radius: 12px;
         padding: 1.5rem;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
       }
       .card-head {
         border-bottom: 1px solid var(--outline-variant);
@@ -83,9 +86,12 @@
         color: var(--on-secondary);
         border: 1px solid var(--secondary);
         border-radius: 9999px;
-        padding: 0.6rem 1.2rem;
+        padding: 0.6rem 1.4rem;
         font-weight: 700;
         cursor: pointer;
+      }
+      .btn-coral:hover {
+        filter: brightness(0.95);
       }
       .btn-primary {
         background: var(--primary);
@@ -161,6 +167,15 @@
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
         gap: 1rem;
         align-items: start;
+        width: 100%;
+      }
+      .studio-grid > * {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #state-studio {
+        min-width: 0;
+        width: 100%;
       }
       @media (max-width: 900px) {
         .studio-grid {
@@ -187,6 +202,8 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
+        min-width: 0;
+        max-width: 100%;
       }
       .lib-id {
         display: flex;
@@ -226,16 +243,18 @@
         flex: none;
       }
       .lib-delete {
-        border: none;
-        background: none;
-        color: var(--error);
-        font-weight: 700;
+        border: 1px solid var(--outline-variant);
+        background: var(--background, var(--surface));
+        color: var(--on-secondary-container, var(--on-error-container));
+        font-weight: 600;
+        font-size: 0.8rem;
+        border-radius: 4px;
         cursor: pointer;
-        padding: 0.25rem 0.5rem;
+        padding: 0.25rem 0.6rem;
         flex: none;
       }
       .lib-delete:hover {
-        text-decoration: underline;
+        background: var(--surface-container-low);
       }
       .slot-preview {
         border: 1px solid var(--primary);
@@ -246,9 +265,11 @@
         font-size: 0.9rem;
         margin-top: 0.75rem;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
+        flex-direction: column;
+        align-items: stretch;
         gap: 0.5rem;
+        min-width: 0;
+        max-width: 100%;
       }
       .slot-preview.empty {
         border-color: var(--outline-variant);
@@ -258,12 +279,17 @@
       }
       .slot-preview img {
         width: 100%;
+        max-width: 100%;
         aspect-ratio: 10 / 1;
         object-fit: fill;
         border-radius: 2px;
         border: 1px solid currentColor;
         display: block;
-        margin-top: 0.5rem;
+      }
+      .slot-preview span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
       .stats-grid {
         display: grid;
@@ -276,6 +302,7 @@
         border-radius: 0.5rem;
         padding: 0.5rem 0.75rem;
         text-align: center;
+        min-width: 0;
       }
       .stat .num {
         font-size: 1.4rem;
@@ -294,7 +321,8 @@
         margin-top: 0.5rem;
       }
       #stats-spark span {
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
         background: var(--primary);
         border-radius: 2px 2px 0 0;
         min-height: 2px;
@@ -304,6 +332,10 @@
         border-collapse: collapse;
         font-size: 0.9rem;
         margin-top: 0.75rem;
+        font-variant-numeric: tabular-nums;
+      }
+      #stats-table thead tr {
+        background: var(--surface-container-low);
       }
       #stats-table th,
       #stats-table td {
@@ -349,15 +381,101 @@
         gap: 0.75rem;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: space-between;
+      }
+      .action-bar .action-primary {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-left: auto;
+      }
+      .upload-box {
+        background: var(--background, var(--surface-container-low));
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.5rem;
+        padding: 0.9rem;
+        max-width: none;
+        margin: 0;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      input,
+      select {
+        max-width: 100%;
+        min-width: 0;
+      }
+      .card-head > * {
+        min-width: 0;
+      }
+      .card-head h2 {
+        overflow-wrap: break-word;
+      }
+      #stats-table {
+        width: 100%;
+        max-width: 100%;
+      }
+      .table-scroll {
+        overflow-x: auto;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+      }
+      .slot-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .format-pill {
+        display: inline-block;
+        border-radius: 9999px;
+        padding: 0.1rem 0.6rem;
+        font-size: 0.75rem;
+        font-family: ui-monospace, monospace;
+        border: 1px solid var(--outline-variant);
+        background: var(--surface);
+        color: var(--muted);
+      }
+      .stats-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--outline-variant);
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.25rem;
+      }
+      .stats-head h2 {
+        margin: 0;
+      }
+      .mono-range {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .action-bar .action-primary {
+          margin-left: 0;
+        }
       }
       @media (max-width: 640px) {
+        .card {
+          padding: 1rem;
+        }
         .action-bar {
           flex-direction: column;
           align-items: stretch;
         }
         .action-bar button {
           width: 100%;
+        }
+        .action-bar .action-primary {
+          flex-direction: column;
+          align-items: stretch;
+          width: 100%;
+          margin-left: 0;
         }
       }
       .lang-switcher {
@@ -494,13 +612,19 @@
         <!-- Full studio -->
         <div id="state-studio" hidden>
           <div class="card" style="margin-bottom: 1rem">
-            <div class="card-head">
-              <h2 id="studio-campaign-name"></h2>
+            <div
+              class="card-head"
+              style="display: flex; align-items: center; justify-content: space-between; gap: 1rem"
+            >
+              <div>
+                <h2 id="studio-campaign-name" style="margin: 0"></h2>
+                <p class="hint" style="margin: 0.25rem 0 0">
+                  <span data-i18n="ads.marketerIs">Marketer</span>:
+                  <strong id="studio-marketer"></strong>
+                </p>
+              </div>
+              <span class="badge badge-active" data-i18n="ads.statusActive">active</span>
             </div>
-            <p class="hint">
-              <span data-i18n="ads.marketerIs">Marketer</span>:
-              <strong id="studio-marketer"></strong>
-            </p>
           </div>
 
           <div class="studio-grid">
@@ -509,7 +633,7 @@
                 <h2 id="library-heading" data-i18n="ads.libraryTitle">Creative library</h2>
                 <span class="badge badge-soft" id="library-count"></span>
               </div>
-              <form id="upload-form">
+              <form id="upload-form" class="upload-box">
                 <div class="form-grid">
                   <label class="full"
                     ><span data-i18n="ads.fileLabel">Image file</span>
@@ -569,8 +693,12 @@
                   >Campaign placements saved. Live banner updated.</span
                 >
               </div>
-              <label
-                ><span data-i18n="ads.slotLabel">Top page banner</span>
+              <div class="slot-row" style="margin-bottom: 0.5rem">
+                <span data-i18n="ads.slotLabel">Top page banner</span>
+                <span class="format-pill">1200×120</span>
+              </div>
+              <label style="margin: 0">
+                <span class="visually-hidden" data-i18n="ads.slotLabel">Top page banner</span>
                 <select id="slot-select"></select>
               </label>
               <div id="slot-preview" class="slot-preview empty">
@@ -580,8 +708,12 @@
           </div>
 
           <div class="card" style="margin-top: 1rem" aria-labelledby="stats-heading">
-            <div class="card-head">
+            <div
+              class="card-head stats-head"
+              style="border-bottom: 1px solid var(--outline-variant)"
+            >
               <h2 id="stats-heading" data-i18n="ads.statsTitle">How it’s going</h2>
+              <span class="mono-range" data-i18n="ads.last14Days">Last 14 days</span>
             </div>
             <div class="stats-grid">
               <div class="stat">
@@ -597,49 +729,41 @@
                 <div class="lbl" data-i18n="ads.statsCtr">Click rate</div>
               </div>
             </div>
-            <p class="hint">
-              <span data-i18n="ads.statsAnnoyance">Annoyance score</span>:
-              <strong id="stats-annoyance">0</strong>
-            </p>
             <div id="stats-spark" aria-hidden="true"></div>
-            <table id="stats-table">
-              <thead>
-                <tr>
-                  <th data-i18n="ads.statsDay">Day</th>
-                  <th data-i18n="ads.statsViews">Views</th>
-                  <th data-i18n="ads.statsClicks">Clicks</th>
-                </tr>
-              </thead>
-              <tbody id="stats-body"></tbody>
-            </table>
+            <div class="table-scroll">
+              <table id="stats-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="ads.statsDay">Day</th>
+                    <th data-i18n="ads.statsViews">Views</th>
+                    <th data-i18n="ads.statsClicks">Clicks</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-body"></tbody>
+              </table>
+            </div>
           </div>
 
           <div class="card" style="margin-top: 1rem" aria-label="Campaign actions">
             <div class="action-bar">
               <button
                 type="button"
-                id="slot-discard-btn"
-                class="btn-secondary"
-                data-i18n="ads.discard"
-              >
-                Discard changes
-              </button>
-              <button
-                type="button"
-                id="slot-save-btn"
-                class="btn-secondary"
-                data-i18n="ads.saveCampaign"
-              >
-                Save campaign
-              </button>
-              <button
-                type="button"
                 id="close-campaign-btn"
-                class="btn-danger"
+                class="btn-secondary"
                 data-i18n="ads.closeCampaign"
               >
                 Close campaign
               </button>
+              <div class="action-primary">
+                <button
+                  type="button"
+                  id="slot-save-btn"
+                  class="btn-coral"
+                  data-i18n="ads.saveCampaign"
+                >
+                  Save campaign
+                </button>
+              </div>
             </div>
           </div>
         </div>

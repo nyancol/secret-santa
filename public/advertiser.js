@@ -186,9 +186,6 @@
     $("stats-views").textContent = String(d.totals.impressions);
     $("stats-clicks").textContent = String(d.totals.clicks);
     $("stats-ctr").textContent = `${Math.round((d.ctr || 0) * 100)}%`;
-    const annoy =
-      (d.totals.clicks * 2 + (d.totals.dismissals || 0) * 3) / Math.max(1, d.totals.impressions);
-    $("stats-annoyance").textContent = annoy.toFixed(2);
     const spark = $("stats-spark");
     window.SantaApp.clear(spark);
     const max = Math.max(1, ...d.byDay.map((r) => r.views));
@@ -380,10 +377,6 @@
       await loadLibrary();
     });
     $("slot-select").addEventListener("change", renderPreview);
-    $("slot-discard-btn").addEventListener("click", async () => {
-      $("slot-saved").hidden = true;
-      await loadLibrary();
-    });
     $("slot-save-btn").addEventListener("click", async () => {
       clearFail();
       $("slot-saved").hidden = true;
@@ -405,6 +398,16 @@
     });
     $("close-campaign-btn").addEventListener("click", async () => {
       clearFail();
+      if (
+        !window.confirm(
+          t(
+            "ads.closeConfirm",
+            null,
+            "Close this campaign? The live banner will be removed immediately.",
+          ),
+        )
+      )
+        return;
       const res = await api(`/api/v1/campaigns/${encodeURIComponent(campaign.id)}/close`, {
         method: "POST",
       });
