@@ -25,13 +25,15 @@ export async function resolveBriqueUserId(
     return id;
   };
   // Exact match on the shared OIDC sub (same PocketID issuer both apps).
-  // Missing endpoint (404) falls through to name matching.
+  // Missing endpoint (404) falls through to name matching, as does any
+  // other service-call failure (e.g. bad service credentials): the public
+  // holders/transfers endpoints may still resolve the knight.
   if (row?.sub) {
     try {
       const hit = await getBriqueUserBySub(config, row.sub);
       if (hit) return store(hit.id);
     } catch {
-      return null;
+      /* fall through to name matching below */
     }
   }
   const displayName = row?.display_name?.trim();
