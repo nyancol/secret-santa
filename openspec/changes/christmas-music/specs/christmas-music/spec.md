@@ -18,7 +18,7 @@ The UI SHALL show a music toggle control (🔇 when muted, 🔊 when sound is on
 #### Scenario: User opts in
 
 - **WHEN** the user activates the toggle
-- **THEN** the current track loads and plays (🔊); a subsequent activation mutes again (🔇) without losing the track position.
+- **THEN** normal Christmas music loads and plays (🔊); a second activation switches to metal mode, and a third activation mutes again (🔇) without losing the track position.
 
 ### Requirement: Playlist listing endpoint
 
@@ -88,26 +88,26 @@ Each track `normal/<name>.<ext>` with a same-basename counterpart `metal/<name>.
 #### Scenario: Metal counterpart missing
 
 - **WHEN** a normal track has no same-basename file in `metal/`
-- **THEN** the track still plays normally and the long-press easter egg is a no-op for that track (toggle stays in normal mode).
+- **THEN** the track still plays normally and the metal step is skipped for that track (from normal, the cycle falls back to muted instead of entering metal).
 
-### Requirement: Long-press metal easter egg
+### Requirement: Click-cycle metal easter egg
 
-Holding the toggle pressed for 2–3 seconds SHALL switch playback to the metal counterpart (when the current track has one) and switch the UI into hardcore mode; a short press while metal mode is active SHALL exit metal mode and return to normal playback.
+Each click on the toggle SHALL advance a mute-first cycle — muted → normal → metal → muted. The metal step SHALL switch playback to the metal counterpart (when the current track has one) and switch the UI into hardcore mode; the next click SHALL exit metal mode, restore the standard theme, and land in muted.
 
 #### Scenario: Activating metal mode
 
-- **WHEN** the user holds the toggle for at least 2 seconds
+- **WHEN** the user clicks the toggle while normal music is playing
 - **THEN** playback switches to metal variants and the hardcore theme applies.
 
-#### Scenario: Short press in normal mode
+#### Scenario: Click in muted mode
 
-- **WHEN** the user presses the toggle for less than 2 seconds while metal mode is inactive
-- **THEN** only mute/unmute happens and the theme does not change.
+- **WHEN** the user clicks the toggle while muted
+- **THEN** normal Christmas music starts playing and the standard theme stays.
 
 #### Scenario: Exiting metal mode
 
-- **WHEN** the user short-presses the toggle while metal mode is active
-- **THEN** playback returns to the normal counterpart and the standard theme is restored.
+- **WHEN** the user clicks the toggle while metal mode is active
+- **THEN** playback stops, the standard theme is restored, and the toggle sits in muted.
 
 ### Requirement: Hardcore Secret Satan theme
 
