@@ -9,7 +9,7 @@
 ## 2. UI player and toggle
 
 - [ ] 2.1 Add the header music toggle next to the brand (starts muted 🔇, `aria-pressed`, hidden when playlist is empty) with sequential `<audio>` playback loading only on first user activation (`preload="none"`), and verify manually in a logged-in browser session plus `mise run check`.
-- [ ] 2.2 Add long-press detection (~2 s with progress indication, keyboard-accessible alternative, `localStorage` persistence for mute/metal state) switching between the normal and metal stream URLs of the current track, and verify short-press mutes while long-press switches counterpart without losing track position.
+- [ ] 2.2 Add click-cycle behavior (mute → normal → metal → mute, keyboard-accessible `M` key alternative, `localStorage` persistence for mute/metal state) switching between the normal and metal stream URLs of the current track, and verify each click advances the ring without losing track position.
 
 ## 3. Hardcore Secret Satan theme
 

@@ -41,10 +41,10 @@ New `src/christmas/` module with `routes.ts` registered like the other domain mo
 - Dockerfile: no audio copied; `.dockerignore` already excludes host data by construction (outside build context).
 - Alternative considered: baking a CC-licensed sample track into `public/sounds/` as fallback. Rejected for this change (licensing + repo bloat); empty-state hides the toggle instead.
 
-### 3. UI: header toggle + `<audio>` + long-press + `body.metal` theme
+### 3. UI: header toggle + `<audio>` + click-cycle + `body.metal` theme
 
 - Toggle button in `.site-header` (next to the brand, after it), `aria-pressed`, `aria-label`, 🔊/🔇 text swap. Starts muted with `preload="none"`: no audio is fetched or played until the user actively activates the toggle (audio autoplay policies would block it anyway).
-- Long-press: `pointerdown` starts a ~2 s timer (with a progress ring), `pointerup` before expiry = mute toggle (or exit metal mode when active); expiry = metal mode on. Metal state in `localStorage` (`santa-metal`), mute in `localStorage` (`santa-muted`).
+- Click-cycle: each click (or `M` key) advances muted → normal → metal → muted. Metal state in `localStorage` (`santa-metal`), mute in `localStorage` (`santa-muted`); each toggle label advertises the next step in the ring, and leaving metal restores the standard theme.
 - Hardcore theme: `body.metal` class overriding `:root` tokens with the Stitch `metal-satanic` system (source screens below): background `#0B0909`, surface `#161311`, surface-container `#221F1D`, primary/blood-red `#B91C1C`, crimson-glow `#DC2626`, dried-blood `#7F1D1D`, on-background `#E9E1DD`. Display face 'You Murderer' — deliberate owner override of the mockups' Nosifer — plus Overpass body, both self-hosted via `@font-face` (`public/fonts/youmurderer-400.woff2`, `overpass-400/700.woff2` expected; system fallback + `text-shadow` drip until they land — never a CDN, CSP `fontSrc 'self' data:`). Horned Santa logo (current `santa.png` artwork with two horns added, shipped as a derived asset, e.g. `public/satan.png`) with the wordmark swapped to `Secret Satan` (both FR/EN bundles); inverted-pentagram sigil ⛧ (U+26E7) as inline SVG in `public/ui-visuals/` style.
 - Alternative considered: separate `metal.css` stylesheet swap. Rejected: a single `body.metal` override block in `styles.css` keeps token overrides reviewable in one place.
 
@@ -58,7 +58,7 @@ Tracks currently provided by the operator in `~/Documents/santa-data/playlist` (
 | `metal/carol_of_the_bells.mp3` | Same-basename metal counterpart for metal mode |
 | `youmurderer-400.woff2`, `overpass-400.woff2`, `overpass-700.woff2` (→ `public/fonts/`) | 'You Murderer' display (owner override of mockup Nosifer) + Overpass body for the hardcore theme (NOT in playlist dir; ship with code like Gelasio/Lato once licensed — until then CSS fallback) |
 
-Counterparts pair 1:1 by basename across the two subdirectories. A normal track without a `metal/` counterpart plays normal-only (long-press no-op for that track).
+Counterparts pair 1:1 by basename across the two subdirectories. A normal track without a `metal/` counterpart plays normal-only (from normal, the cycle falls back to muted instead of entering metal for that track).
 
 ### 5. Telemetry
 
@@ -78,7 +78,7 @@ Alternate design system: `metal-satanic` (`design-systems/metal-satanic/tailwind
 - [Autoplay blocked before first gesture] → Mitigation: start muted-allowed attempt on load, resume on first `pointerdown`/`keydown` anywhere; toggle always reflects real state.
 - [Host dir missing on a fresh deploy] → Mitigation: endpoint returns `{ tracks: [] }`, UI hides toggle; compose documents the mount; health check unaffected.
 - [Large FLAC/WAV files streamed over slow links] → Mitigation: Range support lets the browser buffer progressively; operator guidance favors `.mp3`/`.m4a`/`.opus`.
-- [Long-press vs. accessibility] → Mitigation: keyboard-accessible alternative (e.g. `M` key or menu item) triggers metal mode; timer announced via `aria-live`.
+- [Click-cycle vs. accessibility] → Mitigation: keyboard-accessible alternative (`M` key) advances the same cycle; each transition announced via `aria-live`.
 - [Font licensing for 'You Murderer'/Overpass faces] → Mitigation: binaries ship only when licensed; CSS `text-shadow` drip fallback keeps the theme recognizable.
 
 ## Migration Plan

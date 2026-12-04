@@ -1,13 +1,15 @@
-/* Christmas playlist player: header toggle, enabled by default, click-cycle
- * normal → muted → metal → normal. Same-origin only, no deps. Hidden when
- * logged out or the playlist is empty. Metal state (santa-metal) persists
- * in localStorage; metal mode is always musical (never muted).
+/* Christmas playlist player: header toggle, muted by default, click-cycle
+ * muted → normal → metal → muted. Same-origin only, no deps. Hidden when
+ * logged out or the playlist is empty. Muted state (santa-muted) and metal
+ * state (santa-metal) persist in localStorage; metal mode is always musical
+ * (never muted), and leaving metal restores the standard theme.
  */
 "use strict";
 
 (() => {
   const PLAYLIST_URL = "/api/v1/playlist";
   const METAL_KEY = "santa-metal";
+  const MUTED_KEY = "santa-muted";
   const BRAND_SATAN = "Secret Satan";
   const PENTAGRAM_SRC = "/ui-visuals/inverted-pentagram.svg";
 
@@ -104,18 +106,18 @@
     let label;
     let icon;
     if (state.metal) {
-      label = t("music.metalOn", "Metal mode on — activate to return to normal");
+      label = t("music.metalOn", "Metal mode on — activate to mute");
       icon = ICON_METAL;
     } else if (state.muted) {
-      label = t("music.muted", "Christmas music muted — activate for metal mode");
+      label = t("music.muted", "Christmas music muted — activate for Christmas music");
       icon = ICON_OFF;
     } else {
-      label = t("music.playing", "Christmas music on — activate to mute");
+      label = t("music.playing", "Christmas music on — activate for metal mode");
       icon = ICON_ON;
     }
     btn.innerHTML = icon;
     btn.setAttribute("aria-label", label);
-    btn.setAttribute("aria-pressed", state.metal || state.muted ? "true" : "false");
+    btn.setAttribute("aria-pressed", state.muted ? "false" : "true");
     // Playing state gets the filled mint treatment from the mockups
     // (base button stays the outlined circle).
     btn.classList.toggle("playing", !state.muted);
@@ -234,6 +236,14 @@
     });
   }
 
+  function persistMuted(muted) {
+    try {
+      localStorage.setItem(MUTED_KEY, muted ? "1" : "0");
+    } catch (_e) {
+      /* private mode — muted state simply won't persist */
+    }
+  }
+
   function setMetal(on) {
     const track = currentTrack();
     if (on && !(track && track.metalStreamUrl)) return false;
@@ -245,24 +255,28 @@
       /* private mode — metal state simply won't persist */
     }
     applyTheme();
-    // Metal is always musical: entering or leaving metal mode unmutes.
-    state.muted = false;
-    if (state.audio) {
-      state.audio.muted = false;
-      if (track) playCurrent(state.audio.currentTime || 0);
-      else state.audio.play().catch(() => {});
-    }
     refreshToggle();
-    announce(
-      on
-        ? t("music.status.metalOn", "Metal mode on")
-        : t("music.status.metalOff", "Back to normal music"),
-    );
+    if (on) {
+      // Metal is always musical: entering metal mode unmutes.
+      state.muted = false;
+      persistMuted(false);
+      if (state.audio) {
+        state.audio.muted = false;
+        if (track) playCurrent(state.audio.currentTime || 0);
+        else state.audio.play().catch(() => {});
+      }
+      refreshToggle();
+      announce(t("music.status.metalOn", "Metal mode on"));
+    }
+    // Exiting metal only clears the metal flag and restores the standard
+    // theme — the caller (advanceCycle) decides the muted state, landing
+    // the toggle in muted with its own announcement.
     return true;
   }
 
   function setMuted(muted) {
     state.muted = muted;
+    persistMuted(muted);
     if (state.audio) {
       state.audio.muted = muted;
       if (!muted) {
@@ -272,16 +286,25 @@
       }
     }
     refreshToggle();
+    announce(
+      muted
+        ? t("music.status.muted", "Christmas music muted")
+        : t("music.status.normal", "Christmas music on"),
+    );
   }
 
   function advanceCycle() {
-    // Toggle cycle: normal music → muted → metal (always musical) → normal.
+    // Toggle cycle, starting muted: muted → normal → metal → muted.
+    // Leaving metal restores the standard theme (setMetal(false)) and
+    // lands in muted; from normal with no metal stream, fall back to
+    // muted instead of getting stuck.
     if (state.metal) {
       setMetal(false);
-    } else if (state.muted) {
-      if (!setMetal(true)) setMuted(false); // no metal stream: fall back to sound
-    } else {
       setMuted(true);
+    } else if (state.muted) {
+      setMuted(false);
+    } else {
+      if (!setMetal(true)) setMuted(true); // no metal stream: fall back to muted
     }
   }
 
@@ -312,14 +335,18 @@
 
   async function init() {
     let storedMetal = "0";
+    let storedMuted = null;
     try {
       storedMetal = localStorage.getItem(METAL_KEY) || "0";
+      storedMuted = localStorage.getItem(MUTED_KEY);
     } catch (_e) {
       /* private mode — defaults apply */
     }
-    // Music is enabled by default: the user cycles out of it explicitly.
-    state.muted = false;
+    // The cycle starts muted: a fresh visit (no stored preference) lands in
+    // muted and attempts no autoplay until the user opts in. Stored state
+    // wins: stored metal starts in metal, stored muted=true starts muted.
     state.metal = storedMetal === "1";
+    state.muted = state.metal ? false : storedMuted === null ? true : storedMuted === "1";
 
     let tracks = [];
     try {
@@ -335,7 +362,7 @@
 
     state.audio = new Audio();
     state.audio.preload = "auto";
-    state.audio.muted = false;
+    state.audio.muted = state.muted;
     state.audio.addEventListener("ended", () => {
       state.index = (state.index + 1) % state.tracks.length;
       playCurrent(0);
@@ -366,12 +393,22 @@
     });
 
     buildToggle();
-    if (state.metal && !currentTrack().metalStreamUrl) state.metal = false;
-    applyTheme();
+    if (state.metal && !currentTrack().metalStreamUrl) {
+      // Stored metal with no metal stream: sit in normal instead of metal.
+      state.metal = false;
+      state.muted = false;
+      try {
+        localStorage.setItem(METAL_KEY, "0");
+      } catch (_e) {
+        /* private mode — metal state simply won't persist */
+      }
+      persistMuted(false);
+      applyTheme();
+    }
     refreshToggle();
-    // Enabled by default: start right away when the browser allows it
-    // (otherwise resumeOnGesture above picks it up on first interaction).
-    playCurrent(0);
+    // Start muted: no autoplay attempt until the user opts in (the gesture
+    // listeners above only resume audible playback anyway).
+    if (!state.muted) playCurrent(0);
     // Pin the header boxes to their widest renderings so theme swaps never
     // reflow the header; re-pin once webfonts arrive and on resize.
     // The session identity is populated asynchronously by initHeader, so
