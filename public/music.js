@@ -255,7 +255,6 @@
       /* private mode — metal state simply won't persist */
     }
     applyTheme();
-    refreshToggle();
     if (on) {
       // Metal is always musical: entering metal mode unmutes.
       state.muted = false;
@@ -267,10 +266,17 @@
       }
       refreshToggle();
       announce(t("music.status.metalOn", "Metal mode on"));
+    } else {
+      // Exiting metal restores the standard theme (applied above) and swaps
+      // the audio source back to the normal stream at the same position, so
+      // a later unmute never plays the metal variant in normal mode. The
+      // caller (advanceCycle) decides the muted state, landing the toggle
+      // in muted with its own announcement.
+      if (state.audio && state.audio.src) {
+        playCurrent(state.audio.currentTime || 0);
+      }
+      refreshToggle();
     }
-    // Exiting metal only clears the metal flag and restores the standard
-    // theme — the caller (advanceCycle) decides the muted state, landing
-    // the toggle in muted with its own announcement.
     return true;
   }
 
@@ -344,9 +350,16 @@
     }
     // The cycle starts muted: a fresh visit (no stored preference) lands in
     // muted and attempts no autoplay until the user opts in. Stored state
-    // wins: stored metal starts in metal, stored muted=true starts muted.
+    // wins: stored metal starts in metal (always musical), otherwise the
+    // stored muted flag wins.
     state.metal = storedMetal === "1";
-    state.muted = state.metal ? false : storedMuted === null ? true : storedMuted === "1";
+    if (state.metal) {
+      state.muted = false;
+    } else if (storedMuted === null) {
+      state.muted = true;
+    } else {
+      state.muted = storedMuted === "1";
+    }
 
     let tracks = [];
     try {
@@ -403,8 +416,8 @@
         /* private mode — metal state simply won't persist */
       }
       persistMuted(false);
-      applyTheme();
     }
+    applyTheme();
     refreshToggle();
     // Start muted: no autoplay attempt until the user opts in (the gesture
     // listeners above only resume audible playback anyway).
