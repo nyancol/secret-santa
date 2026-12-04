@@ -47,6 +47,7 @@ describe("minimal UI shell", () => {
         expect(res.statusCode).toBe(200);
         expect(res.body).toContain('class="github-link"');
         expect(res.body).toContain('href="https://github.com/nyancol/secret-santa"');
+        expect(res.body).toContain('id="app-version"');
       }
     } finally {
       await app.close();
@@ -88,6 +89,7 @@ describe("minimal UI shell", () => {
       const res = await app.inject({ method: "GET", url: "/api/health" });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ status: "ok", service: "secret-santa", db: "ok" });
+      expect(typeof res.json().version).toBe("string");
     } finally {
       await app.close();
     }
