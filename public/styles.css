@@ -605,6 +605,22 @@ dd {
   color: var(--primary);
 }
 
+/* Deployed app version (footer; filled from GET /api/health by app.js).
+ * Quiet single line under the GitHub icon: muted token, no layout shift
+ * while loading (slot stays hidden until the version arrives). */
+.app-version {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-version[hidden] {
+  display: none;
+}
+
 /* ---- feedback (footer entry + dialog, CSP-safe, no external assets) ---- */
 .feedback-link {
   border: none;

@@ -286,7 +286,52 @@ const SantaApp = (() => {
     slot.appendChild(form);
   }
 
-  return { api, apiError, errorMessage, el, clear, setAlert, initHeader, loginLink };
+  /**
+   * Footer app version: fetches public GET /api/health and renders the
+   * deployed version as a small muted "vX.Y.Z" span. The slot starts hidden
+   * (see markup) so there is no placeholder flash; on failure (offline,
+   * non-200, missing version) it stays hidden and the footer is untouched.
+   */
+  async function initFooterVersion() {
+    const slot = document.getElementById("app-version");
+    if (!slot) return;
+    let res;
+    try {
+      res = await api("/api/health");
+    } catch {
+      return;
+    }
+    const raw = res?.data?.version;
+    if (!res?.ok || typeof raw !== "string") return;
+    const v = raw.trim();
+    if (!v || v === "unknown") return;
+    const text = v.startsWith("v") ? v : `v${v}`;
+    slot.textContent = text;
+    // Plain <span> is ARIA generic (aria-label would be ignored), so expose
+    // the translated string as a tooltip — same pattern as the GitHub link.
+    slot.title = tt("footer.version", { version: text }, `App version ${text}`);
+    slot.hidden = false;
+  }
+
+  return {
+    api,
+    apiError,
+    errorMessage,
+    el,
+    clear,
+    setAlert,
+    initHeader,
+    loginLink,
+    initFooterVersion,
+  };
 })();
 
-if (typeof window !== "undefined") window.SantaApp = SantaApp;
+if (typeof window !== "undefined") {
+  window.SantaApp = SantaApp;
+  document.addEventListener("DOMContentLoaded", () => {
+    // Async body is fully guarded; ignore the promise explicitly.
+    void SantaApp.initFooterVersion().catch(() => {
+      /* footer version is best-effort */
+    });
+  });
+}
