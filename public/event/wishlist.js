@@ -13,47 +13,134 @@ export function renderWishlist(refresh) {
         class: "wish-empty",
       }),
     );
-    return;
+  } else {
+    state.wishlist.forEach((item) => {
+      const editing = state.wishlistEditingId === item.id;
+      const li = SantaApp.el("li", null, { class: editing ? "wish-item editing" : "wish-item" });
+      const main = SantaApp.el("div", null, { class: "wish-main" });
+      const labelWrap = SantaApp.el("div", null, { class: "wish-label" });
+      labelWrap.appendChild(
+        SantaApp.el("span", item.label, { class: "wish-name", title: item.label }),
+      );
+      main.appendChild(labelWrap);
+
+      const actions = SantaApp.el("div", null, { class: "wish-actions" });
+      const link = wishlistUrlLink(item.url, item.label);
+      if (link) actions.appendChild(link);
+      const editBtn = SantaApp.el("button", t("wishlist.edit", null, "Edit"), {
+        type: "button",
+        class: editing ? "wish-btn active" : "wish-btn",
+      });
+      editBtn.addEventListener("click", () => {
+        state.wishlistEditingId = editing ? null : item.id;
+        renderWishlist(refresh);
+      });
+      const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
+        type: "button",
+        class: "wish-delete",
+      });
+      delBtn.addEventListener("click", () => onWishlistDelete(item, refresh));
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      main.appendChild(actions);
+      li.appendChild(main);
+
+      if (editing) li.appendChild(buildWishlistEditForm(item, refresh));
+      list.appendChild(li);
+    });
+    if (state.wishlistAdding) {
+      list.appendChild(buildWishlistDraftRow(refresh));
+      const input = document.getElementById("new-wish-label");
+      if (input) input.focus();
+    }
   }
-  state.wishlist.forEach((item) => {
-    const editing = state.wishlistEditingId === item.id;
-    const li = SantaApp.el("li", null, { class: editing ? "wish-item editing" : "wish-item" });
-    const main = SantaApp.el("div", null, { class: "wish-main" });
-    const labelWrap = SantaApp.el("div", null, { class: "wish-label" });
-    labelWrap.appendChild(
-      SantaApp.el("span", item.label, { class: "wish-name", title: item.label }),
-    );
-    main.appendChild(labelWrap);
+  renderSponsoredCard(refresh);
+}
 
-    const actions = SantaApp.el("div", null, { class: "wish-actions" });
-    const link = wishlistUrlLink(item.url, item.label);
-    if (link) actions.appendChild(link);
-    const editBtn = SantaApp.el("button", t("wishlist.edit", null, "Edit"), {
-      type: "button",
-      class: editing ? "wish-btn active" : "wish-btn",
-    });
-    editBtn.addEventListener("click", () => {
-      state.wishlistEditingId = editing ? null : item.id;
-      renderWishlist(refresh);
-    });
-    const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
-      type: "button",
-      class: "wish-delete",
-    });
-    delBtn.addEventListener("click", () => onWishlistDelete(item, refresh));
-    actions.appendChild(editBtn);
-    actions.appendChild(delBtn);
-    main.appendChild(actions);
-    li.appendChild(main);
+function sponsoredDomain(url) {
+  if (!url) return "";
+  try {
+    const u = new URL(url);
+    return u.hostname + (u.pathname !== "/" ? u.pathname : "");
+  } catch {
+    return url;
+  }
+}
 
-    if (editing) li.appendChild(buildWishlistEditForm(item, refresh));
-    list.appendChild(li);
+export function renderSponsoredCard(refresh) {
+  const section = document.getElementById("wishlist-section");
+  if (!section) return;
+  const existing = document.getElementById("sponsored-pick-card");
+  if (existing) existing.remove();
+  const pick = state.sponsoredPick;
+  if (!pick) return;
+  const addWrap = section.querySelector(".wish-add-wrap");
+  const card = SantaApp.el("div", null, { id: "sponsored-pick-card", class: "sponsored-card" });
+  const info = SantaApp.el("div", null, { class: "sponsored-info" });
+  const top = SantaApp.el("div", null, { class: "sponsored-top" });
+  top.appendChild(
+    SantaApp.el("span", t("wishlist.sponsoredBadge", null, "Sponsored"), {
+      class: "sponsored-pill",
+    }),
+  );
+  top.appendChild(
+    SantaApp.el("span", t("wishlist.sponsoredSub", null, "Partner gift pick"), {
+      class: "sponsored-sub",
+    }),
+  );
+  info.appendChild(top);
+  const main = SantaApp.el("div", null, { class: "sponsored-main" });
+  main.appendChild(
+    SantaApp.el("span", pick.label, { class: "sponsored-title", title: pick.label }),
+  );
+  if (pick.url) {
+    let domain = sponsoredDomain(pick.url);
+    let link = null;
+    try {
+      const u = new URL(pick.url);
+      if (u.protocol === "https:") {
+        link = document.createElement("a");
+        link.href = u.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.className = "sponsored-link";
+        link.textContent = `(${domain}) ↗`;
+        link.setAttribute(
+          "aria-label",
+          t("wishlist.openLink", { label: pick.label }, `Open link for ${pick.label}`),
+        );
+      }
+    } catch {
+      link = null;
+    }
+    if (link) main.appendChild(link);
+  }
+  info.appendChild(main);
+  card.appendChild(info);
+  const btn = SantaApp.el("button", t("wishlist.sponsoredAdd", null, "+ Add to wishlist"), {
+    type: "button",
+    class: "sponsored-add-btn",
   });
-  if (state.wishlistAdding) {
-    list.appendChild(buildWishlistDraftRow(refresh));
-    const input = document.getElementById("new-wish-label");
-    if (input) input.focus();
-  }
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    const err = document.getElementById("wishlist-error");
+    const res = await SantaApp.api(
+      `/api/v1/events/${encodeURIComponent(state.eventId)}/wishlist/from-sponsored/${encodeURIComponent(pick.id)}`,
+      { method: "POST" },
+    );
+    if (res.status !== 201) {
+      SantaApp.setAlert(err, SantaApp.errorMessage(SantaApp.apiError(res)));
+      btn.disabled = false;
+      return;
+    }
+    SantaApp.setAlert(err, null);
+    state.wishlistAdding = false;
+    state.wishlistEditingId = null;
+    await refresh();
+  });
+  card.appendChild(btn);
+  if (addWrap) section.insertBefore(card, addWrap);
+  else section.appendChild(card);
 }
 
 function buildWishlistEditForm(item, refresh) {

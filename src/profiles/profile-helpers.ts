@@ -15,6 +15,7 @@ export interface WishlistRow {
   url: string | null;
   position: number;
   user_id?: string;
+  sponsored_id?: string | null;
 }
 
 export const profileBodySchema = {
@@ -70,5 +71,6 @@ export function toItemJson(row: WishlistRow) {
     label: row.label,
     url: row.url ?? null,
     position: row.position,
+    sponsoredId: row.sponsored_id ?? null,
   };
 }

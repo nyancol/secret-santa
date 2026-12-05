@@ -707,6 +707,96 @@
             </section>
           </div>
 
+          <div class="card" style="margin-top: 1rem" aria-labelledby="pick-heading">
+            <div class="card-head">
+              <h2 id="pick-heading" data-i18n="ads.pickTitle">Sponsored wishlist pick</h2>
+              <span class="badge badge-soft" data-i18n="ads.pickSingle">Single global pick</span>
+            </div>
+            <p class="hint" data-i18n="ads.pickTagline">
+              Feature one global gift suggestion in every participant's wishlist as a one-click
+              opt-in add.
+            </p>
+            <div id="pick-no-campaign" class="banner-info" hidden>
+              <span data-i18n="ads.pickNoCampaignBody"
+                >A sponsored wishlist pick can only be set while a campaign is live.</span
+              >
+            </div>
+            <div id="pick-current-wrap" hidden>
+              <p>
+                <span class="badge badge-active" data-i18n="ads.pickLive">Live</span>
+                <span class="hint" id="pick-current-campaign"></span>
+              </p>
+              <p><strong id="pick-current-label"></strong></p>
+              <p class="hint" id="pick-current-url"></p>
+              <p>
+                <button
+                  type="button"
+                  id="pick-remove-btn"
+                  class="btn-secondary"
+                  data-i18n="ads.pickRemove"
+                >
+                  Remove pick
+                </button>
+              </p>
+              <div id="pick-remove-confirm" class="banner-error" hidden>
+                <p data-i18n="ads.pickRemoveConfirm">Hide this pick from all wishlists?</p>
+                <p>
+                  <button
+                    type="button"
+                    id="pick-confirm-remove-btn"
+                    class="btn-danger"
+                    data-i18n="ads.pickConfirmRemove"
+                  >
+                    Confirm remove
+                  </button>
+                  <button
+                    type="button"
+                    id="pick-cancel-remove-btn"
+                    class="btn-secondary"
+                    data-i18n="ads.pickCancel"
+                  >
+                    Cancel
+                  </button>
+                </p>
+              </div>
+            </div>
+            <div id="pick-empty" class="hint" hidden>
+              <span data-i18n="ads.pickEmptyBody">No sponsored pick is currently shown.</span>
+            </div>
+            <form id="pick-form">
+              <div class="form-grid">
+                <label class="full"
+                  ><span data-i18n="ads.pickLabel">Gift label</span>
+                  <input name="label" required maxlength="300" autocomplete="off" />
+                </label>
+                <label class="full"
+                  ><span data-i18n="ads.pickUrl"
+                    >Destination URL (optional, must start with https://)</span
+                  >
+                  <input
+                    name="url"
+                    type="url"
+                    inputmode="url"
+                    autocomplete="off"
+                    placeholder="https://…"
+                  />
+                </label>
+              </div>
+              <p class="hint" data-i18n="ads.pickReplaceNote">
+                Saving replaces the previous global pick immediately.
+              </p>
+              <p id="pick-error" role="alert" class="banner-error" hidden></p>
+              <p id="pick-saved" class="banner-success" role="status" hidden>
+                <span data-i18n="ads.pickSaved">Sponsored wishlist pick updated.</span>
+              </p>
+              <p>
+                <button class="btn-primary btn-block" type="submit" data-i18n="ads.pickSave">
+                  Save pick
+                </button>
+              </p>
+            </form>
+          </div>
+
           <div class="card" style="margin-top: 1rem" aria-labelledby="stats-heading">
             <div
               class="card-head stats-head"
