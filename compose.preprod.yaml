@@ -7,8 +7,11 @@
 # Canonical ports: dev API 3222; preprod host 5176 -> container 3000
 # (Caddy :8094); prod container 3000 (Caddy :8095), no host publication.
 
+# Service key must match compose.yaml (overlay merge) and must not be `santa`:
+# the service name becomes a DNS alias on every attached network (incl. the
+# shared caddy_public) — see the comment in compose.yaml.
 services:
-  santa:
+  santa-app:
     container_name: santa-staging
     ports:
       - "${HOST_PORT:-5176}:${PORT:-3000}"

@@ -12,8 +12,17 @@
 
 name: secret-santa
 
+# The service key MUST NOT be `santa`: Compose auto-registers the service name
+# as a DNS alias on every attached network — including the shared external
+# `caddy_public` — and preprod (compose.preprod.yaml) reuses this same service
+# key. With service key == container_name `santa`, prod AND staging both
+# answered to `santa` on caddy_public, so Caddy's `reverse_proxy santa:3000`
+# round-robined prod and staging (staging's APP_ORIGIN then sent the OIDC
+# callback to santa-staging.patates.club). Proxy routing must target container
+# names only — `santa:3000` (prod) / `santa-staging:3000` (preprod) — never the
+# shared service alias `santa-app`.
 services:
-  santa:
+  santa-app:
     build:
       context: .
       dockerfile: Dockerfile
