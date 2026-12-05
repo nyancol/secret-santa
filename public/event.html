@@ -779,6 +779,11 @@
         align-items: baseline;
         gap: 0.5rem;
       }
+      /* Author `display` rules (.dir-wishes li) beat the UA `[hidden]`
+         style, so re-assert hiding for the collapsed wishlist rows. */
+      .dir-wishes li[hidden] {
+        display: none;
+      }
       .dir-bullet {
         color: var(--gold-detail);
         flex: none;
