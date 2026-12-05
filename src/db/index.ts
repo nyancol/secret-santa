@@ -198,6 +198,13 @@ export const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS idx_wishlist_sponsored ON wishlist_items(sponsored_id);
     `,
   },
+  {
+    version: 6,
+    name: "pocketid profile avatars",
+    sql: `
+      ALTER TABLE users ADD COLUMN avatar_url TEXT;
+    `,
+  },
 ];
 
 export interface DbHandle {

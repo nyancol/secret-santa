@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- PocketID profile pictures replace the generic initials avatars wherever user icons are shown (session header, roster, invite picker, giftee banner, participant directory). The OIDC `picture` claim is persisted as a cleaned `avatar_url` on every login (migration v6, provider stays the source of truth), exposed via `/api/auth/me`, the invite picker, roster, directory and my-giftee payloads, and rendered as an overlay on the existing avatar shells — falling back to the initials avatar when a user has no picture or the image fails to load.
+
 ## [0.12.1] - 2026-12-05
 
 ### Fixed

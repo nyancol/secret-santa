@@ -58,7 +58,7 @@ export function registerEventCrudRoutes(app: FastifyInstance): void {
     if (!row) return reply.code(404).send({ error: "not_found" });
     const roster = sqlite
       .prepare(
-        `SELECT p.user_id AS id, u.display_name AS displayName FROM event_participants p
+        `SELECT p.user_id AS id, u.display_name AS displayName, u.avatar_url AS avatarUrl FROM event_participants p
          LEFT JOIN users u ON u.id = p.user_id WHERE p.event_id = ? ORDER BY p.created_at`,
       )
       .all(id);

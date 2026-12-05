@@ -16,22 +16,30 @@ export function registerUserDirectoryRoutes(app: FastifyInstance): void {
     async (req, _reply) => {
       const sqlite = getSqlite(app);
       const q = ((req.query as { search?: string } | undefined)?.search ?? "").trim();
-      let rows: { id: string; display_name: string | null }[];
+      interface UserRow {
+        id: string;
+        display_name: string | null;
+        avatar_url: string | null;
+      }
+      let rows: UserRow[];
       if (!q) {
         rows = sqlite
-          .prepare(`SELECT id, display_name FROM users ORDER BY created_at DESC LIMIT 50`)
-          .all() as unknown as { id: string; display_name: string | null }[];
+          .prepare(
+            `SELECT id, display_name, avatar_url FROM users ORDER BY created_at DESC LIMIT 50`,
+          )
+          .all() as unknown as UserRow[];
       } else {
         rows = sqlite
           .prepare(
-            `SELECT id, display_name FROM users WHERE display_name LIKE ? ESCAPE '\\' ORDER BY display_name LIMIT 50`,
+            `SELECT id, display_name, avatar_url FROM users WHERE display_name LIKE ? ESCAPE '\\' ORDER BY display_name LIMIT 50`,
           )
-          .all(`%${q.replace(/[\\%_]/g, (c: string) => `\\${c}`)}%`) as unknown as {
-          id: string;
-          display_name: string | null;
-        }[];
+          .all(`%${q.replace(/[\\%_]/g, (c: string) => `\\${c}`)}%`) as unknown as UserRow[];
       }
-      return rows.map((r) => ({ id: r.id, displayName: r.display_name ?? null }));
+      return rows.map((r) => ({
+        id: r.id,
+        displayName: r.display_name ?? null,
+        avatarUrl: r.avatar_url ?? null,
+      }));
     },
   );
 }

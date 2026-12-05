@@ -7,7 +7,7 @@ export function renderRoster(refresh) {
   SantaApp.clear(list);
   for (const m of state.event.roster || []) {
     const li = SantaApp.el("li", null, { class: "roster-item" });
-    li.appendChild(avatarFor(m.displayName || m.id));
+    li.appendChild(avatarFor(m.displayName || m.id, m.avatarUrl));
     li.appendChild(SantaApp.el("span", m.displayName || m.id));
     if (state.event.organiserId === m.id) {
       li.appendChild(document.createTextNode(" "));
@@ -69,7 +69,7 @@ export async function loadInviteList(q, refresh) {
   const onRoster = new Set((state.event.roster || []).map((r) => r.id));
   for (const u of res.data || []) {
     const li = SantaApp.el("li", null, { class: "roster-item" });
-    li.appendChild(avatarFor(u.displayName || u.id));
+    li.appendChild(avatarFor(u.displayName || u.id, u.avatarUrl));
     li.appendChild(SantaApp.el("span", u.displayName || u.id));
     if (!onRoster.has(u.id)) {
       li.appendChild(document.createTextNode(" "));

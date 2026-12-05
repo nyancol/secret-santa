@@ -18,7 +18,9 @@ const NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
  * `sub = "dev:<name>"` so they are distinguishable from OIDC users.
  * The dev identity gets a synthetic `<name>@example.test` address unless
  * an explicit `email` is provided (mirrors the OIDC `email` claim path so
- * publish notifications can be exercised in tests/dev).
+ * publish notifications can be exercised in tests/dev), and an optional
+ * `picture` mirrors the OIDC `picture` claim path so PocketID avatars can
+ * be exercised in tests/dev without a real provider.
  */
 export function registerDevLoginRoute(
   app: FastifyInstance,
@@ -37,12 +39,23 @@ export function registerDevLoginRoute(
       schema: {
         body: {
           type: "object",
-          properties: { user: { type: "string" }, email: { type: "string" } },
+          properties: {
+            user: { type: "string" },
+            email: { type: "string" },
+            picture: { type: "string" },
+          },
         },
       },
     },
     async (req, reply) => {
-      const body = (req.body as { user?: string; email?: string } | undefined) ?? {};
+      const body =
+        (req.body as
+          | {
+              user?: string;
+              email?: string;
+              picture?: string;
+            }
+          | undefined) ?? {};
       const name = (body.user ?? "dev").trim() || "dev";
       if (!NAME_RE.test(name)) {
         return reply.code(400).send({ error: "invalid_user_name" });
@@ -56,8 +69,14 @@ export function registerDevLoginRoute(
       // Dev identities are knights by default so the marketing studio and
       // other knight-gated flows can be exercised without OIDC groups.
       // The synthetic address mirrors the OIDC `email` claim path so publish
-      // notifications can be exercised in tests/dev.
-      const userId = await findOrCreateUserBySub(db, sub, name, email, { isKnight: true });
+      // notifications can be exercised in tests/dev. The optional `picture`
+      // mirrors the OIDC `picture` claim path (provider truth on explicit
+      // login, untouched when omitted).
+      const userId = await findOrCreateUserBySub(db, sub, name, email, {
+        isKnight: true,
+        // string -> persist (cleaned); undefined (claim withheld) -> keep.
+        avatarUrl: body.picture,
+      });
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
         httpOnly: true,

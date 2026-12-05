@@ -17,6 +17,10 @@ export const users = sqliteTable("users", {
   // withholds it). Used for publish notifications; never exposed in the
   // public user directory.
   email: text("email"),
+  // PocketID profile picture URL from the OIDC `picture` claim (cleaned to
+  // an http(s) URL; null when the provider withholds it). Rendered inside
+  // the avatar shells with an initials fallback.
+  avatarUrl: text("avatar_url"),
   isKnight: integer("is_knight").notNull().default(0),
   isMarketer: integer("is_marketer").notNull().default(0),
   brickHold: text("brick_hold"),

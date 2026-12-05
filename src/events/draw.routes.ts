@@ -137,12 +137,25 @@ export function registerDrawRoutes(app: FastifyInstance, deps?: { config: AppCon
     if (ev.status !== "drawn") return reply.code(404).send({ error: "not_drawn" });
     const row = sqlite
       .prepare(
-        `SELECT a.recipient_id AS gifteeId, u.display_name AS displayName
+        `SELECT a.recipient_id AS gifteeId, u.display_name AS displayName, u.avatar_url AS avatarUrl
          FROM event_assignments a LEFT JOIN users u ON u.id = a.recipient_id
          WHERE a.event_id = ? AND a.giver_id = ?`,
       )
-      .get(id, userId) as { gifteeId: string; displayName: string | null } | undefined;
+      .get(id, userId) as
+      | {
+          gifteeId: string;
+          displayName: string | null;
+          avatarUrl: string | null;
+        }
+      | undefined;
     if (!row) return reply.code(404).send({ error: "not_drawn" });
-    return { eventId: id, giftee: { id: row.gifteeId, displayName: row.displayName ?? null } };
+    return {
+      eventId: id,
+      giftee: {
+        id: row.gifteeId,
+        displayName: row.displayName ?? null,
+        avatarUrl: row.avatarUrl ?? null,
+      },
+    };
   });
 }

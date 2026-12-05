@@ -12,9 +12,23 @@ export function t(key, vars, fallback) {
   return fallback ?? key;
 }
 
-export function avatarFor(name) {
+/**
+ * Avatar shell: the initials span is the always-present fallback. When the
+ * user has a PocketID profile picture, an <img> is layered on top (absolute
+ * overlay, see .avatar-img CSS) and removed again on load error, so a 404,
+ * offline PocketID or blocked image degrades to the initials — never a
+ * broken-image icon.
+ */
+export function avatarFor(name, avatarUrl) {
   const initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
-  return SantaApp.el("span", initial, { class: "avatar", "aria-hidden": "true" });
+  const shell = SantaApp.el("span", initial, { class: "avatar", "aria-hidden": "true" });
+  if (avatarUrl) overlayAvatarImage(shell, avatarUrl);
+  return shell;
+}
+
+/** Delegates to the single overlay implementation on the SantaApp global. */
+export function overlayAvatarImage(shell, avatarUrl) {
+  return SantaApp.overlayAvatarImage(shell, avatarUrl);
 }
 
 /** Icon link opening a wishlist URL; null when absent or not http(s). */

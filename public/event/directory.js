@@ -3,6 +3,7 @@ import { state } from "./state.js";
 import {
   wishlistUrlLink,
   dirInitials,
+  overlayAvatarImage,
   DIR_AVATAR_VARIANTS,
   DIR_WISH_PREVIEW,
   t,
@@ -27,6 +28,9 @@ export function renderDirectory() {
       role: "img",
       "aria-label": name,
     });
+    // PocketID profile picture when the member has one; the initials behind
+    // it stay as the fallback (image removed on load error).
+    if (m.avatarUrl) overlayAvatarImage(avatar, m.avatarUrl);
     idWrap.appendChild(avatar);
     const nameWrap = SantaApp.el("div", null, {});
     nameWrap.appendChild(SantaApp.el("h3", name, { class: "dir-name" }));

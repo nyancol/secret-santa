@@ -196,7 +196,7 @@ export async function renderGiftee() {
   if (res.ok) {
     // Revealed state: festive centered card content.
     const gifteeName = res.data.giftee?.displayName || res.data.giftee?.id || "?";
-    text.appendChild(avatarFor(gifteeName));
+    text.appendChild(avatarFor(gifteeName, res.data.giftee?.avatarUrl));
     text.appendChild(
       document.createTextNode(
         t("giftee.yours", { name: gifteeName }, `Your giftee: ${gifteeName} 🎁`),

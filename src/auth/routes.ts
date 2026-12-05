@@ -121,10 +121,17 @@ export function registerAuthRoutes(
         preferred_username: string;
         name: string;
         email: string;
+        picture: string;
         groups: unknown;
       }>;
       const displayName =
         oidcClaims.preferred_username ?? oidcClaims.name ?? oidcClaims.email ?? null;
+      // PocketID releases the `picture` claim with the `profile` scope
+      // (built-in claim policy): the user's profile picture URL on the
+      // PocketID host, publicly servable. The provider is the source of
+      // truth, exactly like displayName/email: a missing claim clears the
+      // stored URL so the UI falls back to initials.
+      const avatarUrl = typeof oidcClaims.picture === "string" ? oidcClaims.picture : null;
       const groupsRaw = oidcClaims.groups;
       const groups = Array.isArray(groupsRaw)
         ? groupsRaw.filter((g): g is string => typeof g === "string")
@@ -144,7 +151,10 @@ export function registerAuthRoutes(
         typeof oidcClaims.email === "string" && oidcClaims.email.includes("@")
           ? oidcClaims.email.trim()
           : null;
-      const userId = await findOrCreateUserBySub(db, sub, displayName, email, { isKnight });
+      const userId = await findOrCreateUserBySub(db, sub, displayName, email, {
+        isKnight,
+        avatarUrl,
+      });
       if (state) pkceStore.delete(state);
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {
@@ -181,6 +191,7 @@ export function registerAuthRoutes(
       id: r.id,
       displayName: r.displayName,
       email: r.email ?? null,
+      avatarUrl: r.avatarUrl ?? null,
       isKnight: Boolean(r.isKnight ?? 0),
       isMarketer: Boolean(r.isMarketer ?? 0),
     };

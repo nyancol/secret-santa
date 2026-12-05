@@ -180,6 +180,9 @@ const SantaApp = (() => {
       "aria-expanded": "false",
       "aria-controls": "session-popover",
     });
+    // PocketID profile picture layered over the initial; on load error the
+    // img is removed and the initial shows again (never a broken image).
+    if (me.data.avatarUrl) overlayAvatarImage(avatar, me.data.avatarUrl);
     const pop = el("div", signedInAs, {
       class: "session-popover",
       role: "status",
@@ -313,6 +316,34 @@ const SantaApp = (() => {
     slot.hidden = false;
   }
 
+  /**
+   * PocketID picture layered inside an avatar shell; the initials behind it
+   * are the fallback. Only http(s) URLs are rendered (mirrors
+   * wishlistUrlLink's guard): anything else — or any load error (404,
+   * offline, blocked by CSP) — leaves/removes the img so the shell shows
+   * its initials. Single source of truth: /event/shared.js delegates here.
+   */
+  function overlayAvatarImage(shell, avatarUrl) {
+    let parsed = null;
+    try {
+      parsed = new URL(avatarUrl);
+    } catch {
+      return shell;
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return shell;
+    const img = document.createElement("img");
+    img.className = "avatar-img";
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.src = parsed.href;
+    // Any load failure (404, offline, mixed content) drops the picture back
+    // to the initials the shell already shows.
+    img.addEventListener("error", () => img.remove(), { once: true });
+    shell.appendChild(img);
+    return shell;
+  }
+
   return {
     api,
     apiError,
@@ -320,6 +351,7 @@ const SantaApp = (() => {
     el,
     clear,
     setAlert,
+    overlayAvatarImage,
     initHeader,
     loginLink,
     initFooterVersion,
