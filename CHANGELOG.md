@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Prod/staging alias collision on the shared `caddy_public` network: the Compose service name is auto-registered as a DNS alias on every attached network, so preprod (`compose.preprod.yaml` reuses the base service key `santa`) also answered to `santa` and Caddy's prod upstream `santa:3000` round-robined prod and staging. After a staging preview redeploy, `santa.patates.club` could be served by the staging container — the OIDC login then carried `redirect_uri=https://santa-staging.patates.club/api/auth/callback` and logged prod users into staging. The service key is now `santa-app` (container names `santa` / `santa-staging` unchanged, so the Caddyfile and all proxy targets stay valid); proxy routing must target container names only, never the shared service alias.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added
