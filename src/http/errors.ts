@@ -32,10 +32,6 @@ export class HttpError extends Error {
   }
 }
 
-export function httpError(statusCode: number, code: ErrorCode, details?: unknown): HttpError {
-  return new HttpError(statusCode, code, details);
-}
-
 export function unauthorized(details?: unknown): HttpError {
   return new HttpError(401, "unauthorized", details);
 }

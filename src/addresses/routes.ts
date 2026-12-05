@@ -3,8 +3,6 @@ import { rateLimitPresets } from "../security.js";
 import { normalizeCountry } from "./validation.js";
 import { addressCache, type AddressSuggestion } from "./cache.js";
 
-export type { AddressSuggestion } from "./cache.js";
-
 export { clearAddressCache } from "./cache.js";
 
 async function fetchJson(url: string, timeoutMs = 4000): Promise<unknown> {

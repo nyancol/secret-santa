@@ -1,6 +1,6 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyRequest } from "fastify";
 import type Database from "better-sqlite3";
-import { getSqlite, requireUserId } from "../db/access.js";
+import { requireUserId } from "../db/access.js";
 import { HttpError } from "../http/errors.js";
 
 export interface AdsUser {
@@ -53,8 +53,4 @@ export function marketerRequired(sqlite: Database.Database, req: FastifyRequest)
   const u = knightRequired(sqlite, req);
   if (!u.isMarketer) throw new HttpError(403, "forbidden");
   return u;
-}
-
-export function getApp(app: FastifyInstance): Database.Database {
-  return getSqlite(app);
 }

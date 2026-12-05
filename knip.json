@@ -1,10 +1,4 @@
 {
-  "$schema": "https://unpkg.com/knip@6/dist/schema.json",
-  "entry": ["src/index.ts"],
   "project": ["src/**/*.ts"],
-  "ignore": ["public/**", ".opencode/**", "empty-playlist/**"],
-  "ignoreDependencies": [],
-  "rules": {
-    "files": "warn"
-  }
+  "ignoreExportsUsedInFile": true
 }

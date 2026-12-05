@@ -15,6 +15,3 @@ export function registerEventRoutes(app: FastifyInstance, deps?: { config: AppCo
   registerDrawRoutes(app, deps);
   registerNotificationRoutes(app);
 }
-
-export { doPublish } from "./draw.routes.js";
-export { listExclusions } from "./exclusions.routes.js";

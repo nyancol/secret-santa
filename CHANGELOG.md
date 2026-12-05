@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Arch-review Pass 2/3 follow-ups:
+- Knip triage (output now clean):
+  - Removed dead code: `getApp` (guards), `TOP_HEADER_SIZE`/`TOP_HEADER_PLACEMENT` + `PlacementId`/`BannerFormat`/`AllowedBannerMime`/`AdMedia`/`AdLink`/`LibraryItem`/`SlotAssignment`/`BannerCreative` (shapes), `isOrganiser` (authz — `requireOrganiser` is the API), `httpError` factory (errors — siblings construct `HttpError` directly), stale `doPublish`/`listExclusions` barrel re-exports (events/routes), compat `AddressSuggestion` re-export (addresses/routes).
+  - Removed the stale drizzle mirror in `db/schema.ts` (all tables except `users` + all row types): raw SQL in MIGRATIONS is the source of truth and the mirror had already rotted (e.g. missing v5 `sponsored_id`). `knip.json` sets `ignoreExportsUsedInFile` to encode the in-file-use policy.
+  - Wired `buildMetricViews()` into the OTEL `NodeSDK` (`views:`): the HTTP attribute allowlist was defined but never applied, so high-cardinality attributes were exported unfiltered. Added the missing direct `@opentelemetry/sdk-metrics` dependency.
   - Mutual exclusion pairs are now written/deleted atomically (`sqlite.transaction()` in `src/events/exclusions.routes.ts`); shared pair helpers replace the duplicated POST/DELETE blocks.
   - `doPublish` no longer maps every transaction failure to 409: a lost publish race on a non-draft event still returns `already_drawn`, while a real DB failure on a still-draft event rethrows to a 500.
   - Ad-engagement tracking (`src/ads/serve.routes.ts`) returns 500 + logs on DB failure instead of masking it as `validation_error` (duplicate `view_token`s are still absorbed by `ON CONFLICT DO NOTHING`).
