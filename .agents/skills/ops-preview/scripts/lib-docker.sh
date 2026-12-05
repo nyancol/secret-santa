@@ -31,7 +31,7 @@ http_get() { # $1 = path, e.g. /api/health
   local path="$1" rc=0 _out=""
   if [ "${HEALTHCHECK_MODE:-host}" = "exec" ]; then
     # shellcheck disable=SC2086
-    if _out="$($COMPOSE exec -T santa node -e 'fetch("http://localhost:"+(process.env.PORT||3000)+process.argv[1],{redirect:"manual"}).then(async r=>{const t=await r.text();console.log(r.status);console.log(t)}).catch(e=>{console.error("CONNECT_FAIL "+e.message);process.exit(7)})' "$path" 2>&1)"; then rc=0; else rc=$?; fi
+    if _out="$($COMPOSE exec -T santa-app node -e 'fetch("http://localhost:"+(process.env.PORT||3000)+process.argv[1],{redirect:"manual"}).then(async r=>{const t=await r.text();console.log(r.status);console.log(t)}).catch(e=>{console.error("CONNECT_FAIL "+e.message);process.exit(7)})' "$path" 2>&1)"; then rc=0; else rc=$?; fi
     if [ "$rc" -ne 0 ]; then
       HTTP_CODE="000"; HTTP_BODY=""
       printf '%s\n' "$_out" >&2

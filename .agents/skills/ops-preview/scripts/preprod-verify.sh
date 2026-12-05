@@ -19,7 +19,7 @@ HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -
 HOST_PORT="${HOST_PORT:-5176}"
 
 # shellcheck disable=SC2086
-if PS_OUT="$($COMPOSE ps --format json santa 2>&1)"; then PS_RC=0; else PS_RC=$?; fi
+if PS_OUT="$($COMPOSE ps --format json santa-app 2>&1)"; then PS_RC=0; else PS_RC=$?; fi
 if [ "$PS_RC" -ne 0 ]; then
   cerr "docker check failed (exit $PS_RC): $PS_OUT"
   cerr "container state unknown — fix docker access (see DOCKER_SUDO) and re-run; not a red"
@@ -45,7 +45,7 @@ fi
 if http_get / 2>/dev/null && [ "${HTTP_CODE:-}" = "200" ] && printf '%s' "$HTTP_BODY" | grep -q "Secret Santa"; then pass "root serves UI (code 200, Secret Santa entry)"; else fail "root not serving UI (code ${HTTP_CODE:-?})"; fi
 
 # shellcheck disable=SC2086
-if LOGS="$($COMPOSE logs --no-log-prefix --tail 200 santa 2>&1)"; then LOGS_RC=0; else LOGS_RC=$?; fi
+if LOGS="$($COMPOSE logs --no-log-prefix --tail 200 santa-app 2>&1)"; then LOGS_RC=0; else LOGS_RC=$?; fi
 if [ "$LOGS_RC" -ne 0 ]; then
   cerr "docker logs check failed (exit $LOGS_RC): $LOGS"
 elif printf '%s' "$LOGS" | grep -q "Invalid config"; then

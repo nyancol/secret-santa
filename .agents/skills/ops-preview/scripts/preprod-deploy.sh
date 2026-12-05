@@ -56,7 +56,7 @@ until http_get /api/health >/dev/null 2>&1; do
   tries=$((tries + 1))
   if [ "$tries" -ge 30 ]; then
     echo "Timed out waiting for preprod health." >&2
-    $COMPOSE logs --tail 50 santa >&2 || true
+    $COMPOSE logs --tail 50 santa-app >&2 || true
     exit 1
   fi
   sleep 2
@@ -65,7 +65,7 @@ echo "App is reachable."
 
 if ! http_get /api/health; then
   echo "Preprod came up but /api/health is unreachable afterwards." >&2
-  $COMPOSE logs --tail 50 santa >&2 || true
+  $COMPOSE logs --tail 50 santa-app >&2 || true
   exit 1
 fi
 HEALTH="$HTTP_BODY"
