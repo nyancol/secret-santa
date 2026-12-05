@@ -533,6 +533,18 @@ dd {
   font-size: 0.8rem;
   font-weight: 700;
   flex: none;
+  position: relative;
+  overflow: hidden;
+}
+
+/* PocketID picture overlay inside the avatar shell; the initials behind it
+   are the fallback (img removed on load error). */
+.avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .grid-2 {
@@ -1046,6 +1058,8 @@ dd {
   font-weight: 700;
   flex: none;
   padding: 0;
+  position: relative;
+  overflow: hidden;
 }
 #session-avatar:hover {
   background: rgba(255, 255, 255, 0.28);

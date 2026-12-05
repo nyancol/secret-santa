@@ -180,6 +180,18 @@ const SantaApp = (() => {
       "aria-expanded": "false",
       "aria-controls": "session-popover",
     });
+    // PocketID profile picture layered over the initial; on load error the
+    // img is removed and the initial shows again (never a broken image).
+    if (me.data.avatarUrl) {
+      const pic = document.createElement("img");
+      pic.className = "avatar-img";
+      pic.alt = ""; // decorative: the button already carries the aria-label
+      pic.loading = "lazy";
+      pic.referrerPolicy = "no-referrer";
+      pic.src = me.data.avatarUrl;
+      pic.addEventListener("error", () => pic.remove(), { once: true });
+      avatar.appendChild(pic);
+    }
     const pop = el("div", signedInAs, {
       class: "session-popover",
       role: "status",

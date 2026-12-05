@@ -18,10 +18,11 @@ export function registerDirectoryRoutes(app: FastifyInstance): void {
     interface MemberRow extends ProfileRow {
       userId: string;
       displayName: string | null;
+      avatarUrl: string | null;
     }
     const members = sqlite
       .prepare(
-        `SELECT p.user_id AS userId, u.display_name AS displayName,
+        `SELECT p.user_id AS userId, u.display_name AS displayName, u.avatar_url AS avatarUrl,
                 pr.recipient_name, pr.address_line1, pr.address_line2, pr.city,
                 pr.postal_code, pr.country, pr.phone, pr.notes
          FROM event_participants p LEFT JOIN users u ON u.id = p.user_id
@@ -43,6 +44,7 @@ export function registerDirectoryRoutes(app: FastifyInstance): void {
     return members.map((m) => ({
       userId: m.userId,
       displayName: m.displayName ?? null,
+      avatarUrl: m.avatarUrl ?? null,
       profile: toProfileJson({
         recipient_name: m.recipient_name,
         address_line1: m.address_line1,
