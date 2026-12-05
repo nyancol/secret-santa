@@ -31,8 +31,10 @@ directory and invite pages instantly recognisable instead of a wall of identical
 
 - `auth`: `users` gains a nullable `avatar_url` column; the OIDC callback persists the
   cleaned `picture` claim there (provider is source of truth, like `displayName`/`email`).
-- `santa-events`: `GET /api/v1/users` also returns `avatarUrl` (still no `sub`, no emails).
+- `santa-events`: `GET /api/v1/users` also returns `avatarUrl` (still no `sub`, no emails);
+  `my-giftee` also returns the giftee's `avatarUrl`.
 - `santa-profiles`: the participant directory payload also carries `avatarUrl`.
+- `santa-ui-shell`: the session-header avatar shows the user's PocketID picture.
 - `santa-ui-events`: the invite picker renders each candidate's avatar picture.
 - `santa-ui-participation`: the participant directory renders each member's avatar
   picture with initials fallback.
@@ -44,10 +46,11 @@ directory and invite pages instantly recognisable instead of a wall of identical
   (`cleanPictureUrl` + `avatarUrl` option on the shared upsert), `src/auth/routes.ts`
   (picture claim), `src/auth/dev-routes.ts` (optional `picture`), `/api/auth/me`,
   `src/events/users.routes.ts`, `src/events/event-crud.routes.ts` (roster join),
-  `src/profiles/directory.routes.ts`.
+  `src/events/draw.routes.ts` (my-giftee), `src/profiles/directory.routes.ts`.
 - Frontend: `public/event/shared.js` (avatar helpers), `public/event/roster.js`,
   `public/event/draw.js`, `public/event/directory.js`, `public/app.js` (session avatar),
   `public/event.html` + `public/styles.css` (`.avatar-img` overlay styles).
+- Docs: `CHANGELOG.md` Unreleased entry.
 - Ops: additive only; no behavior change for users without a picture (identical UI).
   Rollback = revert; the new column is simply ignored by older code. No new endpoints, no
   telemetry changes. PocketID-side: none — the built-in claim policy already releases
