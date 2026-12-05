@@ -1,4 +1,12 @@
-import type { AddressSuggestion } from "./routes.js";
+/** Suggestion shape shared by the BAN/Photon mappers and the TTL cache. */
+export interface AddressSuggestion {
+  label: string;
+  street: string | null;
+  city: string | null;
+  postalCode: string | null;
+  country: string | null;
+  source: "ban" | "photon";
+}
 
 interface CacheEntry {
   expires: number;

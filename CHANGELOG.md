@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Arch-review Pass 2/3 follow-ups:
+- Knip triage (output now clean):
+  - Removed dead code: `getApp` (guards), `TOP_HEADER_SIZE`/`TOP_HEADER_PLACEMENT` + `PlacementId`/`BannerFormat`/`AllowedBannerMime`/`AdMedia`/`AdLink`/`LibraryItem`/`SlotAssignment`/`BannerCreative` (shapes), `isOrganiser` (authz — `requireOrganiser` is the API), `httpError` factory (errors — siblings construct `HttpError` directly), stale `doPublish`/`listExclusions` barrel re-exports (events/routes), compat `AddressSuggestion` re-export (addresses/routes).
+  - Removed the stale drizzle mirror in `db/schema.ts` (all tables except `users` + all row types): raw SQL in MIGRATIONS is the source of truth and the mirror had already rotted (e.g. missing v5 `sponsored_id`). `knip.json` sets `ignoreExportsUsedInFile` to encode the in-file-use policy.
+  - Wired `buildMetricViews()` into the OTEL `NodeSDK` (`views:`): the HTTP attribute allowlist was defined but never applied, so high-cardinality attributes were exported unfiltered. Added the missing direct `@opentelemetry/sdk-metrics` dependency.
+- Preprod scripts: replaced stale `santa` service name with `santa-app` (leftover from the 0.12.0 rename) in `exec` healthcheck (`lib-docker.sh`), failure log tails (`preprod-deploy.sh`), and `ps`/`logs` checks (`preprod-verify.sh`). In CI exec mode every probe failed with `no such service: santa`, so preprod health always timed out.
+  - Mutual exclusion pairs are now written/deleted atomically (`sqlite.transaction()` in `src/events/exclusions.routes.ts`); shared pair helpers replace the duplicated POST/DELETE blocks.
+  - `doPublish` no longer maps every transaction failure to 409: a lost publish race on a non-draft event still returns `already_drawn`, while a real DB failure on a still-draft event rethrows to a 500.
+  - Ad-engagement tracking (`src/ads/serve.routes.ts`) returns 500 + logs on DB failure instead of masking it as `validation_error` (duplicate `view_token`s are still absorbed by `ON CONFLICT DO NOTHING`).
+  - Removed a dead `readResponse` promise on the SMTP STARTTLS-upgraded socket (`void`ed promise left orphan listeners and an unhandled-rejection path on timeout).
+  - Broke the `addresses/cache.ts` ↔ `addresses/routes.ts` import cycle: `AddressSuggestion` now lives in `cache.ts`, re-exported from `routes.ts`.
+  - Deduplicated email validation: dev-login reuses `cleanEmail` from `src/auth/users.ts`.
+  - Fixed `src/fastify.d.ts` type import path (`./email/mailer.js`).
+- Deps: dropped unused `@opentelemetry/instrumentation-pino` / `instrumentation-runtime-node`, promoted `@opentelemetry/sdk-trace` (imported directly) to a direct dependency; added `knip.json` (`entry: src/index.ts`) so Knip no longer reports `public/` and `.opencode/skills` as dead code.
+
 ## [0.12.0] - 2026-12-05
 
 ### Added

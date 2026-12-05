@@ -9,6 +9,7 @@ import { BatchLogRecordProcessor, type LogRecordProcessor } from "@opentelemetry
 import {
   PeriodicExportingMetricReader,
   createAllowListAttributesProcessor,
+  type ViewOptions,
 } from "@opentelemetry/sdk-metrics";
 import {
   BatchSpanProcessor,
@@ -91,7 +92,7 @@ export const HTTP_ALLOWLIST = [
   "http.host",
 ];
 
-export function buildMetricViews(): unknown[] {
+export function buildMetricViews(): ViewOptions[] {
   return [
     {
       instrumentName: "http.server.*",
@@ -150,6 +151,7 @@ export function initObservability(config: OtelConfig): Observability {
       resource,
       traceExporter,
       spanProcessors: [spanProcessor as never],
+      views: buildMetricViews(),
       metricReader: new PeriodicExportingMetricReader({
         exporter: metricExporter,
         exportIntervalMillis: 60_000,

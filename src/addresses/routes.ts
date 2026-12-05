@@ -1,16 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { rateLimitPresets } from "../security.js";
 import { normalizeCountry } from "./validation.js";
-import { addressCache } from "./cache.js";
-
-export interface AddressSuggestion {
-  label: string;
-  street: string | null;
-  city: string | null;
-  postalCode: string | null;
-  country: string | null;
-  source: "ban" | "photon";
-}
+import { addressCache, type AddressSuggestion } from "./cache.js";
 
 export { clearAddressCache } from "./cache.js";
 

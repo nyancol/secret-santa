@@ -25,11 +25,6 @@ export function getEvent(sqlite: Sqlite, eventId: string): EventRecord | null {
   return row ?? null;
 }
 
-export function isOrganiser(sqlite: Sqlite, eventId: string, userId: string): boolean {
-  const ev = getEvent(sqlite, eventId);
-  return !!ev && ev.organiser_id === userId;
-}
-
 export function isMember(sqlite: Sqlite, eventId: string, userId: string): boolean {
   const row = sqlite
     .prepare(`SELECT 1 FROM event_participants WHERE event_id = ? AND user_id = ?`)

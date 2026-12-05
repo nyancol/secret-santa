@@ -3,21 +3,9 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type { AppConfig } from "../config.js";
 import { signSession, sessionCookieName, SESSION_MAX_AGE_SECONDS } from "./session.js";
 import { rateLimitPresets } from "../security.js";
-import { findOrCreateUserBySub } from "./users.js";
+import { findOrCreateUserBySub, cleanEmail } from "./users.js";
 
 const NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
-const EMAIL_MAX = 254;
-
-function cleanEmail(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const t = value.trim();
-  if (t.length < 3 || t.length > EMAIL_MAX || t.includes(" ")) return null;
-  const at = t.indexOf("@");
-  if (at <= 0 || at !== t.lastIndexOf("@") || at === t.length - 1) return null;
-  const domain = t.slice(at + 1);
-  if (!domain.includes(".") || domain.startsWith(".") || domain.endsWith(".")) return null;
-  return t;
-}
 
 /**
  * Dev-only stub login. The caller MUST double-gate registration:
