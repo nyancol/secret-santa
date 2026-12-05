@@ -181,6 +181,20 @@ export const wishlistItems = sqliteTable(
 
 export type WishlistItemRow = typeof wishlistItems.$inferSelect;
 
+// --- sponsored wishlist pick (mirror of MIGRATIONS v5) ---
+
+export const sponsoredItems = sqliteTable("sponsored_items", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  campaignId: text("campaign_id"),
+  label: text("label").notNull(),
+  url: text("url"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type SponsoredItemRow = typeof sponsoredItems.$inferSelect;
+
 // --- sponsored-prank-ads banner v1 (mirror of MIGRATIONS v4) ---
 
 export const campaigns = sqliteTable("campaigns", {

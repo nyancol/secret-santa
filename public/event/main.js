@@ -80,11 +80,12 @@ async function refresh() {
   SantaApp.setAlert(err, null);
   document.getElementById("event-section").hidden = false;
 
-  // Directory + wishlist + exclusions load alongside; failures render inline, not fatal.
-  const [dir, wish, excl] = await Promise.all([
+  // Directory + wishlist + exclusions + sponsored pick load alongside; failures render inline, not fatal.
+  const [dir, wish, excl, pick] = await Promise.all([
     SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}/participants`),
     SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}/wishlist`),
     SantaApp.api(`/api/v1/events/${encodeURIComponent(state.eventId)}/exclusions`),
+    SantaApp.api(`/api/v1/sponsored-items`),
   ]);
   state.directory = dir.ok ? dir.data || [] : [];
   if (!dir.ok) {
@@ -97,6 +98,10 @@ async function refresh() {
   }
   state.wishlist = wish.ok ? wish.data || [] : [];
   state.exclusions = excl.ok ? excl.data?.exclusions || [] : [];
+  state.sponsoredPick =
+    pick.ok && pick.data && Array.isArray(pick.data.items) && pick.data.items.length > 0
+      ? pick.data.items[0]
+      : null;
 
   renderFacts();
   renderEdit();

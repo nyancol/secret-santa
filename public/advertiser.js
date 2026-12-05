@@ -90,6 +90,51 @@
     $("studio-marketer").textContent = who.ok && who.data ? who.data.displayName || "" : "";
     await loadLibrary();
     await loadStats();
+    await loadPick();
+  }
+
+  let pick = null;
+
+  async function loadPick() {
+    const noCamp = $("pick-no-campaign");
+    const wrap = $("pick-current-wrap");
+    const empty = $("pick-empty");
+    const err = $("pick-error");
+    const saved = $("pick-saved");
+    if (err) err.hidden = true;
+    if (saved) saved.hidden = true;
+    if ($("pick-remove-confirm")) $("pick-remove-confirm").hidden = true;
+    if (!campaign) {
+      if (noCamp) noCamp.hidden = false;
+      if (wrap) wrap.hidden = true;
+      if (empty) empty.hidden = true;
+      return;
+    }
+    if (noCamp) noCamp.hidden = true;
+    const res = await api("/api/v1/sponsored-items");
+    pick =
+      res.ok && res.data && Array.isArray(res.data.items) && res.data.items.length > 0
+        ? res.data.items[0]
+        : null;
+    const form = $("pick-form");
+    if (pick) {
+      if (wrap) wrap.hidden = false;
+      if (empty) empty.hidden = true;
+      $("pick-current-label").textContent = pick.label || "";
+      $("pick-current-url").textContent = pick.url || t("ads.noUrl", null, "No URL");
+      $("pick-current-campaign").textContent = campaign.name || "";
+      if (form) {
+        form.elements.namedItem("label").value = pick.label || "";
+        form.elements.namedItem("url").value = pick.url || "";
+      }
+    } else {
+      if (wrap) wrap.hidden = true;
+      if (empty) empty.hidden = false;
+      if (form) {
+        form.elements.namedItem("label").value = "";
+        form.elements.namedItem("url").value = "";
+      }
+    }
   }
 
   async function loadLibrary() {
@@ -209,6 +254,20 @@
       tr.appendChild(tdV);
       tr.appendChild(tdC);
       body.appendChild(tr);
+    }
+    const sponsored = d.sponsored || { totals: { adds: 0 }, byDay: [] };
+    $("pick-stats-adds").textContent = String(sponsored.totals.adds ?? 0);
+    const pickBody = $("pick-stats-body");
+    window.SantaApp.clear(pickBody);
+    for (const row of sponsored.byDay || []) {
+      const tr = document.createElement("tr");
+      const tdDay = document.createElement("td");
+      tdDay.textContent = row.day;
+      const tdA = document.createElement("td");
+      tdA.textContent = String(row.adds);
+      tr.appendChild(tdDay);
+      tr.appendChild(tdA);
+      pickBody.appendChild(tr);
     }
   }
 
@@ -416,6 +475,68 @@
         return;
       }
       await refresh();
+    });
+    $("pick-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      clearFail();
+      const err = $("pick-error");
+      const saved = $("pick-saved");
+      err.hidden = true;
+      saved.hidden = true;
+      const form = ev.target;
+      const label = form.elements.namedItem("label").value.trim();
+      const url = form.elements.namedItem("url").value.trim();
+      if (label.length < 1 || label.length > 300) {
+        err.textContent = t(
+          "ads.pickNeedLabel",
+          null,
+          "Please enter a gift label between 1 and 300 characters.",
+        );
+        err.hidden = false;
+        return;
+      }
+      if (url && !/^https:\/\//.test(url)) {
+        err.textContent = t("ads.pickBadUrl", null, "Destination URL must start with https://");
+        err.hidden = false;
+        return;
+      }
+      const res = await api("/api/v1/sponsored-items", {
+        method: "POST",
+        body: JSON.stringify({ label, url: url || null }),
+      });
+      if (!res.ok) {
+        if (res.status === 409) {
+          err.textContent = t(
+            "ads.pickBadState",
+            null,
+            "Start an active campaign before setting a sponsored pick.",
+          );
+        } else {
+          err.textContent = window.SantaApp.errorMessage(window.SantaApp.apiError(res));
+        }
+        err.hidden = false;
+        return;
+      }
+      saved.hidden = false;
+      await loadPick();
+    });
+    $("pick-remove-btn").addEventListener("click", () => {
+      $("pick-remove-confirm").hidden = false;
+    });
+    $("pick-cancel-remove-btn").addEventListener("click", () => {
+      $("pick-remove-confirm").hidden = true;
+    });
+    $("pick-confirm-remove-btn").addEventListener("click", async () => {
+      clearFail();
+      if (!pick) return;
+      const res = await api(`/api/v1/sponsored-items/${encodeURIComponent(pick.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        fail(window.SantaApp.errorMessage(window.SantaApp.apiError(res)));
+        return;
+      }
+      await loadPick();
     });
   }
 

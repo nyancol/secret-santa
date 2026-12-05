@@ -8,6 +8,7 @@ export const state = {
   wishlist: [],
   wishlistEditingId: null, // item.id with its inline edit form open (single-open)
   wishlistAdding: false, // true while the "new entry" draft row is open
+  sponsoredPick: null, // live sponsored pick {id,label,url} or null
   profilePrefilled: false,
   profileEditing: false,
   // Exclusion pairs, loaded from GET .../exclusions on every refresh.

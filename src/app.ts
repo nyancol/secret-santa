@@ -146,6 +146,8 @@ export async function buildApp(
   registerLibraryRoutes(app, config);
   const { registerServeRoutes } = await import("./ads/serve.routes.js");
   registerServeRoutes(app, config);
+  const { registerSponsoredRoutes } = await import("./ads/sponsored.routes.js");
+  registerSponsoredRoutes(app);
   const { startBrickWatchdog } = await import("./bricks/watchdog.js");
   startBrickWatchdog(app, config);
 

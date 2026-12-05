@@ -179,6 +179,25 @@ export const MIGRATIONS = [
       );
     `,
   },
+  {
+    version: 5,
+    name: "sponsored wishlist pick",
+    sql: `
+      CREATE TABLE IF NOT EXISTS sponsored_items (
+        id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL REFERENCES users(id),
+        campaign_id TEXT REFERENCES campaigns(id) ON DELETE CASCADE,
+        label TEXT NOT NULL,
+        url TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS one_pick_per_campaign ON sponsored_items(campaign_id) WHERE campaign_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_sponsored_owner ON sponsored_items(owner_id);
+      ALTER TABLE wishlist_items ADD COLUMN sponsored_id TEXT REFERENCES sponsored_items(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_wishlist_sponsored ON wishlist_items(sponsored_id);
+    `,
+  },
 ];
 
 export interface DbHandle {
