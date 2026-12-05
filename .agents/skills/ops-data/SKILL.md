@@ -41,7 +41,7 @@ docker stop secret-santa
 docker start secret-santa
 # integrity + health:
 docker exec secret-santa node -e "const D=require('better-sqlite3');const db=D('/data/app.db',{readonly:true});console.log(db.prepare('PRAGMA integrity_check').get());db.close()"
-curl -sS https://secret-santa.patates.club/api/health  # want 200 {"status":"ok","db":"ok",...}
+curl -sS https://santa.patates.club/api/health  # want 200 {"status":"ok","db":"ok",...}
 ```
 
 - Rehearsal first (before trusting a new repo, yearly after): restore to an
