@@ -6,9 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-05
+
+### Added
+
+- Footer shows the app version (`v0.12.0`-style) fetched from `GET /api/health` — the displayed version identifies the last deployment.
+- Music toggle ring reordered to mute → normal → metal → mute, starting muted on fresh visits (opt-in audio), with toggle labels/statuses updated in en/fr/ga; no-metal-tracks edge case falls back cleanly.
+- Sponsored pick: single global sponsored wishlist pick with one-click add; studio gains group banner vs sponsored sections and wishlist-add metrics.
+
 ### Fixed
 
 - Prod/staging alias collision on the shared `caddy_public` network: the Compose service name is auto-registered as a DNS alias on every attached network, so preprod (`compose.preprod.yaml` reuses the base service key `santa`) also answered to `santa` and Caddy's prod upstream `santa:3000` round-robined prod and staging. After a staging preview redeploy, `santa.patates.club` could be served by the staging container — the OIDC login then carried `redirect_uri=https://santa-staging.patates.club/api/auth/callback` and logged prod users into staging. The service key is now `santa-app` (container names `santa` / `santa-staging` unchanged, so the Caddyfile and all proxy targets stay valid); proxy routing must target container names only, never the shared service alias.
+- Music: `applyTheme` on init, stream swap on metal exit, dead `musicOff` key dropped.
 
 ## [0.11.0] - 2026-12-03
 
