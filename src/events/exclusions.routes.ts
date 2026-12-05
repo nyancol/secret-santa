@@ -57,6 +57,45 @@ function checkExclusionPair(
   return !!(g && r);
 }
 
+/** Writes a (possibly mutual) exclusion pair atomically. */
+function insertExclusionPair(
+  sqlite: Database.Database,
+  eventId: string,
+  giverId: string,
+  recipientId: string,
+  mutual: boolean,
+  now: number,
+): { giverId: string; recipientId: string }[] {
+  const ins = sqlite.prepare(
+    `INSERT OR IGNORE INTO event_exclusions (event_id, giver_id, recipient_id, created_at) VALUES (?, ?, ?, ?)`,
+  );
+  sqlite.transaction(() => {
+    ins.run(eventId, giverId, recipientId, now);
+    if (mutual) ins.run(eventId, recipientId, giverId, now);
+  })();
+  const stored = [{ giverId, recipientId }];
+  if (mutual) stored.push({ giverId: recipientId, recipientId: giverId });
+  return stored;
+}
+
+/** Deletes a (possibly mutual) exclusion pair atomically. Returns rows removed. */
+function deleteExclusionPair(
+  sqlite: Database.Database,
+  eventId: string,
+  giverId: string,
+  recipientId: string,
+  mutual: boolean,
+): number {
+  const del = sqlite.prepare(
+    `DELETE FROM event_exclusions WHERE event_id = ? AND giver_id = ? AND recipient_id = ?`,
+  );
+  return sqlite.transaction(() => {
+    let removed = (del.run(eventId, giverId, recipientId).changes as number) ?? 0;
+    if (mutual) removed += (del.run(eventId, recipientId, giverId).changes as number) ?? 0;
+    return removed;
+  })();
+}
+
 export function registerExclusionRoutes(app: FastifyInstance): void {
   app.get("/api/v1/events/:id/exclusions", async (req, reply) => {
     const sqlite = getSqlite(app);
@@ -91,15 +130,7 @@ export function registerExclusionRoutes(app: FastifyInstance): void {
         return reply.code(422).send({ error: "validation_error" });
       }
       const now = Date.now();
-      const ins = sqlite.prepare(
-        `INSERT OR IGNORE INTO event_exclusions (event_id, giver_id, recipient_id, created_at) VALUES (?, ?, ?, ?)`,
-      );
-      ins.run(id, giverId, recipientId, now);
-      const stored = [{ giverId, recipientId }];
-      if (mutual) {
-        ins.run(id, recipientId, giverId, now);
-        stored.push({ giverId: recipientId, recipientId: giverId });
-      }
+      const stored = insertExclusionPair(sqlite, id, giverId, recipientId, mutual, now);
       return reply.code(201).send({ eventId: id, exclusions: stored });
     },
   );
@@ -125,19 +156,7 @@ export function registerExclusionRoutes(app: FastifyInstance): void {
         mutual?: boolean;
       };
       if (!giverId || !recipientId) return reply.code(422).send({ error: "validation_error" });
-      let removed = 0;
-      removed += sqlite
-        .prepare(
-          `DELETE FROM event_exclusions WHERE event_id = ? AND giver_id = ? AND recipient_id = ?`,
-        )
-        .run(id, giverId, recipientId).changes as number;
-      if (mutual) {
-        removed += sqlite
-          .prepare(
-            `DELETE FROM event_exclusions WHERE event_id = ? AND giver_id = ? AND recipient_id = ?`,
-          )
-          .run(id, recipientId, giverId).changes as number;
-      }
+      const removed = deleteExclusionPair(sqlite, id, giverId, recipientId, mutual);
       return { eventId: id, removed };
     },
   );

@@ -28,12 +28,11 @@
     "@opentelemetry/exporter-metrics-otlp-proto": "^0.301.2",
     "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
     "@opentelemetry/instrumentation-fastify": "^0.57.0",
-    "@opentelemetry/instrumentation-pino": "^0.71.0",
-    "@opentelemetry/instrumentation-runtime-node": "^0.38.0",
     "@opentelemetry/resources": "^3.1.1",
     "@opentelemetry/sdk-logs": "^3.1.1",
     "@opentelemetry/sdk-metrics": "^3.1.1",
     "@opentelemetry/sdk-node": "^0.301.2",
+    "@opentelemetry/sdk-trace": "^3.1.1",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
@@ -58,5 +57,10 @@
     "esbuild": "^0.28.2",
     "glob": "^14.0.2",
     "minimatch": "^11.0.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true
   }
 }

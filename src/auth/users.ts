@@ -5,7 +5,8 @@ import { users } from "../db/schema.js";
 
 type Db = BetterSQLite3Database;
 
-function cleanEmail(value: unknown): string | null {
+/** Minimal RFC-5322-ish email check (good enough for login claims + dev stub). */
+export function cleanEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const t = value.trim();
   if (t.length < 3 || t.length > 254 || t.includes(" ")) return null;

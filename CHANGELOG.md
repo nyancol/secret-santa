@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Arch-review Pass 2/3 follow-ups:
+  - Mutual exclusion pairs are now written/deleted atomically (`sqlite.transaction()` in `src/events/exclusions.routes.ts`); shared pair helpers replace the duplicated POST/DELETE blocks.
+  - `doPublish` no longer maps every transaction failure to 409: a lost publish race on a non-draft event still returns `already_drawn`, while a real DB failure on a still-draft event rethrows to a 500.
+  - Ad-engagement tracking (`src/ads/serve.routes.ts`) returns 500 + logs on DB failure instead of masking it as `validation_error` (duplicate `view_token`s are still absorbed by `ON CONFLICT DO NOTHING`).
+  - Removed a dead `readResponse` promise on the SMTP STARTTLS-upgraded socket (`void`ed promise left orphan listeners and an unhandled-rejection path on timeout).
+  - Broke the `addresses/cache.ts` ↔ `addresses/routes.ts` import cycle: `AddressSuggestion` now lives in `cache.ts`, re-exported from `routes.ts`.
+  - Deduplicated email validation: dev-login reuses `cleanEmail` from `src/auth/users.ts`.
+  - Fixed `src/fastify.d.ts` type import path (`./email/mailer.js`).
+- Deps: dropped unused `@opentelemetry/instrumentation-pino` / `instrumentation-runtime-node`, promoted `@opentelemetry/sdk-trace` (imported directly) to a direct dependency; added `knip.json` (`entry: src/index.ts`) so Knip no longer reports `public/` and `.opencode/skills` as dead code.
+
 ## [0.12.0] - 2026-12-05
 
 ### Added

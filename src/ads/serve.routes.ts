@@ -109,8 +109,11 @@ export function registerServeRoutes(app: FastifyInstance, config: AppConfig): vo
           day,
           now,
         );
-    } catch {
-      return reply.code(422).send({ error: "validation_error" });
+    } catch (err) {
+      // ON CONFLICT DO NOTHING already absorbs duplicate view_tokens; a throw
+      // here is a real DB failure, not a client error — don't mask it as 422.
+      req.log.error({ err }, "ads.track insert failed");
+      return reply.code(500).send({ error: "internal_error" });
     }
     return { ok: true };
   };

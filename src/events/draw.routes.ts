@@ -65,8 +65,15 @@ export async function doPublish(sqlite: Database.Database, id: string) {
   });
   try {
     txn();
-  } catch {
-    return { error: { error: "already_drawn" }, status: 409 as const };
+  } catch (err) {
+    // The status-guarded UPDATE above makes a lost publish race land here as
+    // `changes === 0`. Anything else (e.g. a real DB failure on a still-draft
+    // event) must not masquerade as 409 — rethrow so it becomes a 500.
+    const ev = sqlite.prepare(`SELECT status FROM events WHERE id = ?`).get(id) as
+      { status: string } | undefined;
+    if (!ev || ev.status !== "draft")
+      return { error: { error: "already_drawn" }, status: 409 as const };
+    throw err;
   }
   return {
     error: null,

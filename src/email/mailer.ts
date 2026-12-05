@@ -250,11 +250,9 @@ export async function sendViaSmtp(opts: SmtpSendOptions, msg: EmailMessage): Pro
   if (!opts.secure && supportsStartTls) {
     await write(`STARTTLS`, [220]);
     socket = tls.connect({ socket, servername: opts.host });
-    // New buffer for the upgraded socket; old listeners were cleaned per-command.
+    // New buffer for the upgraded socket; per-command listeners were removed
+    // by cleanup, so re-EHLO directly with no stale greeting to consume.
     buffer.data = "";
-    const upgraded = readResponse(socket, buffer, timeoutMs);
-    // TLS handshake produces no SMTP greeting; re-EHLO directly.
-    void upgraded;
     lines = await write(`EHLO localhost`, [250]);
   }
   const supportsAuth = lines.some((l) => l.toUpperCase().includes("AUTH"));
