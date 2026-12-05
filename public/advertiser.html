@@ -57,6 +57,11 @@
         gap: 1rem;
         flex-wrap: wrap;
       }
+      .group-title {
+        color: var(--primary);
+        font-size: 1.05rem;
+        margin: 1.5rem 0 0.5rem;
+      }
       .card-head h2 {
         color: var(--primary);
         margin: 0;
@@ -627,6 +632,7 @@
             </div>
           </div>
 
+          <h2 class="group-title" data-i18n="ads.bannerGroup">Banner</h2>
           <div class="studio-grid">
             <section class="card" aria-labelledby="library-heading">
               <div class="card-head">
@@ -707,6 +713,44 @@
             </section>
           </div>
 
+          <div class="card" style="margin-top: 1rem" aria-labelledby="stats-heading">
+            <div
+              class="card-head stats-head"
+              style="border-bottom: 1px solid var(--outline-variant)"
+            >
+              <h2 id="stats-heading" data-i18n="ads.bannerStatsTitle">Banner performance</h2>
+              <span class="mono-range" data-i18n="ads.last14Days">Last 14 days</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat">
+                <div class="num" id="stats-views">0</div>
+                <div class="lbl" data-i18n="ads.statsViews">Views</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="stats-clicks">0</div>
+                <div class="lbl" data-i18n="ads.statsClicks">Clicks</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="stats-ctr">0%</div>
+                <div class="lbl" data-i18n="ads.statsCtr">Click rate</div>
+              </div>
+            </div>
+            <div id="stats-spark" aria-hidden="true"></div>
+            <div class="table-scroll">
+              <table id="stats-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="ads.statsDay">Day</th>
+                    <th data-i18n="ads.statsViews">Views</th>
+                    <th data-i18n="ads.statsClicks">Clicks</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <h2 class="group-title" data-i18n="ads.sponsoredGroup">Sponsored wishlist</h2>
           <div class="card" style="margin-top: 1rem" aria-labelledby="pick-heading">
             <div class="card-head">
               <h2 id="pick-heading" data-i18n="ads.pickTitle">Sponsored wishlist pick</h2>
@@ -797,39 +841,32 @@
             </form>
           </div>
 
-          <div class="card" style="margin-top: 1rem" aria-labelledby="stats-heading">
+          <div class="card" style="margin-top: 1rem" aria-labelledby="pick-stats-heading">
             <div
               class="card-head stats-head"
               style="border-bottom: 1px solid var(--outline-variant)"
             >
-              <h2 id="stats-heading" data-i18n="ads.statsTitle">How it’s going</h2>
+              <h2 id="pick-stats-heading" data-i18n="ads.pickStatsTitle">Wishlist adds</h2>
               <span class="mono-range" data-i18n="ads.last14Days">Last 14 days</span>
             </div>
+            <p class="hint" data-i18n="ads.pickAddsHint">
+              Times the sponsored pick was added to a wishlist.
+            </p>
             <div class="stats-grid">
               <div class="stat">
-                <div class="num" id="stats-views">0</div>
-                <div class="lbl" data-i18n="ads.statsViews">Views</div>
-              </div>
-              <div class="stat">
-                <div class="num" id="stats-clicks">0</div>
-                <div class="lbl" data-i18n="ads.statsClicks">Clicks</div>
-              </div>
-              <div class="stat">
-                <div class="num" id="stats-ctr">0%</div>
-                <div class="lbl" data-i18n="ads.statsCtr">Click rate</div>
+                <div class="num" id="pick-stats-adds">0</div>
+                <div class="lbl" data-i18n="ads.pickAdds">Wishlist adds</div>
               </div>
             </div>
-            <div id="stats-spark" aria-hidden="true"></div>
             <div class="table-scroll">
-              <table id="stats-table">
+              <table id="pick-stats-table">
                 <thead>
                   <tr>
                     <th data-i18n="ads.statsDay">Day</th>
-                    <th data-i18n="ads.statsViews">Views</th>
-                    <th data-i18n="ads.statsClicks">Clicks</th>
+                    <th data-i18n="ads.pickAdds">Wishlist adds</th>
                   </tr>
                 </thead>
-                <tbody id="stats-body"></tbody>
+                <tbody id="pick-stats-body"></tbody>
               </table>
             </div>
           </div>

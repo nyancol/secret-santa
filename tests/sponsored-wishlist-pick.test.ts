@@ -197,6 +197,16 @@ describe("sponsored wishlist pick", () => {
       });
       expect(bad.statusCode).toBe(404);
 
+      const stats = await app.inject({
+        method: "GET",
+        url: `/api/v1/campaigns/${campaignId}/stats`,
+        headers: { cookie: m.cookie },
+      });
+      expect(stats.statusCode).toBe(200);
+      expect(stats.json().sponsored.totals.adds).toBe(1);
+      // Sponsored adds must not inflate banner clicks.
+      expect(stats.json().totals.clicks).toBe(0);
+
       await app.inject({
         method: "POST",
         url: `/api/v1/campaigns/${campaignId}/close`,

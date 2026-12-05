@@ -31,6 +31,10 @@ function activeCampaignId(sqlite: ReturnType<typeof getSqlite>): string | null {
   return row?.id ?? null;
 }
 
+function dayOf(ts: number): string {
+  return new Date(ts).toISOString().slice(0, 10);
+}
+
 export function registerSponsoredRoutes(app: FastifyInstance): void {
   // ── List live pick (any authed; empty when no active campaign) ──
   app.get("/api/v1/sponsored-items", async (req) => {
@@ -164,7 +168,7 @@ export function registerSponsoredRoutes(app: FastifyInstance): void {
           `INSERT INTO ad_events (campaign_id, library_id, placement, kind, viewer_hash, view_token, day, created_at)
              VALUES (?, NULL, 'wishlist-row', 'click', NULL, ?, ?, ?)`,
         )
-        .run(campId, `sponsored:${sp.id}:${itemId}`, now.toString().slice(0, 10), now);
+        .run(campId, `sponsored:${sp.id}:${itemId}`, dayOf(now), now);
     } catch {
       /* tracking is best-effort */
     }

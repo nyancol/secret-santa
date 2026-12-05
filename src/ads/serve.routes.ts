@@ -149,22 +149,43 @@ export function registerServeRoutes(app: FastifyInstance, config: AppConfig): vo
     const today = dayOf(Date.now());
     const rows = sqlite
       .prepare(
-        `SELECT day, kind, COUNT(*) AS n FROM ad_events
+        `SELECT day, kind, placement, COUNT(*) AS n FROM ad_events
          WHERE campaign_id = ? AND kind IN ('impression','click','dismiss') AND day >= ? AND day <= ?
-         GROUP BY day, kind`,
+         GROUP BY day, kind, placement`,
       )
-      .all(id, startDay, today) as Array<{ day: string; kind: string; n: number }>;
-    const byKey = new Map(rows.map((r) => [`${r.day}:${r.kind}`, r.n]));
-    const byDay: Array<{ day: string; views: number; clicks: number; dismissals: number }> = [];
+      .all(id, startDay, today) as Array<{
+      day: string;
+      kind: string;
+      placement: string | null;
+      n: number;
+    }>;
+    const bannerKey = (day: string, kind: string) =>
+      rows
+        .filter(
+          (r) => r.day === day && r.kind === kind && (r.placement ?? "top-header") === "top-header",
+        )
+        .reduce((acc, r) => acc + r.n, 0);
+    const sponsoredKey = (day: string) =>
+      rows
+        .filter((r) => r.day === day && r.kind === "click" && r.placement === "wishlist-row")
+        .reduce((acc, r) => acc + r.n, 0);
+    const byDay: Array<{
+      day: string;
+      views: number;
+      clicks: number;
+      dismissals: number;
+      adds: number;
+    }> = [];
     const d = new Date(`${startDay}T00:00:00Z`);
     const end = new Date(`${today}T00:00:00Z`);
     while (d <= end && byDay.length < days) {
       const key = d.toISOString().slice(0, 10);
       byDay.push({
         day: key,
-        views: byKey.get(`${key}:impression`) ?? 0,
-        clicks: byKey.get(`${key}:click`) ?? 0,
-        dismissals: byKey.get(`${key}:dismiss`) ?? 0,
+        views: bannerKey(key, "impression"),
+        clicks: bannerKey(key, "click"),
+        dismissals: bannerKey(key, "dismiss"),
+        adds: sponsoredKey(key),
       });
       d.setUTCDate(d.getUTCDate() + 1);
     }
@@ -173,14 +194,28 @@ export function registerServeRoutes(app: FastifyInstance, config: AppConfig): vo
         impressions: acc.impressions + r.views,
         clicks: acc.clicks + r.clicks,
         dismissals: acc.dismissals + r.dismissals,
+        adds: acc.adds + r.adds,
       }),
-      { impressions: 0, clicks: 0, dismissals: 0 },
+      { impressions: 0, clicks: 0, dismissals: 0, adds: 0 },
     );
     return {
       campaignId: id,
-      totals,
+      totals: {
+        impressions: totals.impressions,
+        clicks: totals.clicks,
+        dismissals: totals.dismissals,
+      },
       ctr: totals.impressions > 0 ? totals.clicks / totals.impressions : 0,
-      byDay,
+      byDay: byDay.map(({ day, views, clicks, dismissals }) => ({
+        day,
+        views,
+        clicks,
+        dismissals,
+      })),
+      sponsored: {
+        totals: { adds: totals.adds },
+        byDay: byDay.map(({ day, adds }) => ({ day, adds })),
+      },
     };
   });
 }

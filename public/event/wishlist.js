@@ -83,11 +83,6 @@ export function renderSponsoredCard(refresh) {
       class: "sponsored-pill",
     }),
   );
-  top.appendChild(
-    SantaApp.el("span", t("wishlist.sponsoredSub", null, "Partner gift pick"), {
-      class: "sponsored-sub",
-    }),
-  );
   info.appendChild(top);
   const main = SantaApp.el("div", null, { class: "sponsored-main" });
   main.appendChild(

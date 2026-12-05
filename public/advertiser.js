@@ -255,6 +255,20 @@
       tr.appendChild(tdC);
       body.appendChild(tr);
     }
+    const sponsored = d.sponsored || { totals: { adds: 0 }, byDay: [] };
+    $("pick-stats-adds").textContent = String(sponsored.totals.adds ?? 0);
+    const pickBody = $("pick-stats-body");
+    window.SantaApp.clear(pickBody);
+    for (const row of sponsored.byDay || []) {
+      const tr = document.createElement("tr");
+      const tdDay = document.createElement("td");
+      tdDay.textContent = row.day;
+      const tdA = document.createElement("td");
+      tdA.textContent = String(row.adds);
+      tr.appendChild(tdDay);
+      tr.appendChild(tdA);
+      pickBody.appendChild(tr);
+    }
   }
 
   async function onDelete(item) {
