@@ -471,18 +471,9 @@
         font-weight: 700;
         font-size: 0.85rem;
         margin-right: 0.5rem;
-        position: relative;
-        overflow: hidden;
       }
-      /* PocketID picture overlay inside the avatar shell; the initials
-         behind it are the fallback (img removed on load error). */
-      .avatar-img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
+      /* .avatar-img (PocketID picture overlay incl. position/overflow) and
+         the initials-fallback behavior come from /styles.css. */
       .pill {
         display: inline-block;
         border-radius: 999px;

@@ -60,6 +60,15 @@ describe("cleanPictureUrl", () => {
     expect(cleanPictureUrl("data:image/png;base64,AAAA")).toBe(null);
     expect(cleanPictureUrl(`https://pocket.example/${"a".repeat(2100)}`)).toBe(null);
   });
+
+  it("rejects URLs with a userinfo component (credentials never reach markup)", () => {
+    expect(cleanPictureUrl("https://user:pass@pocket.example/a.png")).toBe(null);
+    expect(cleanPictureUrl("https://user@pocket.example/a.png")).toBe(null);
+    // Plain URL with credentials-looking path is fine.
+    expect(cleanPictureUrl("https://pocket.example/user:pass/a.png")).toBe(
+      "https://pocket.example/user:pass/a.png",
+    );
+  });
 });
 
 describe("user upsert avatar semantics", () => {

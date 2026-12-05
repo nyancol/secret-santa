@@ -26,19 +26,9 @@ export function avatarFor(name, avatarUrl) {
   return shell;
 }
 
-/** PocketID picture layered inside an avatar shell (initials stay behind it). */
+/** Delegates to the single overlay implementation on the SantaApp global. */
 export function overlayAvatarImage(shell, avatarUrl) {
-  const img = document.createElement("img");
-  img.className = "avatar-img";
-  img.alt = "";
-  img.loading = "lazy";
-  img.referrerPolicy = "no-referrer";
-  img.src = avatarUrl;
-  // Any load failure (404, offline, mixed content) drops the picture back
-  // to the initials the shell already shows.
-  img.addEventListener("error", () => img.remove(), { once: true });
-  shell.appendChild(img);
-  return shell;
+  return SantaApp.overlayAvatarImage(shell, avatarUrl);
 }
 
 /** Icon link opening a wishlist URL; null when absent or not http(s). */

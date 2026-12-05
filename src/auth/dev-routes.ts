@@ -74,7 +74,8 @@ export function registerDevLoginRoute(
       // login, untouched when omitted).
       const userId = await findOrCreateUserBySub(db, sub, name, email, {
         isKnight: true,
-        avatarUrl: body.picture !== undefined ? body.picture : undefined,
+        // string -> persist (cleaned); undefined (claim withheld) -> keep.
+        avatarUrl: body.picture,
       });
       const jwt = await signSession(config.sessionSecret, userId);
       reply.setCookie(sessionCookieName(), jwt, {

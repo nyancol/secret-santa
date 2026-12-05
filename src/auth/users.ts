@@ -73,9 +73,10 @@ export async function findOrCreateUserBySub(
 /**
  * Clean an OIDC `picture` claim into a persistable image URL. The claim is
  * provider-controlled data rendered as an <img src>, so only trimmed
- * http(s) URLs of at most 2048 chars are accepted; anything else (missing,
- * relative, javascript:, data:, …) stores as null and the UI falls back to
- * the initials avatar.
+ * http(s) URLs of at most 2048 chars without a userinfo component (no
+ * credentials baked into page markup) are accepted; anything else (missing,
+ * relative, javascript:, data:, user:pass@host, …) stores as null and the
+ * UI falls back to the initials avatar.
  */
 export function cleanPictureUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -84,6 +85,7 @@ export function cleanPictureUrl(value: unknown): string | null {
   try {
     const u = new URL(t);
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (u.username !== "" || u.password !== "") return null;
     return u.href;
   } catch {
     return null;

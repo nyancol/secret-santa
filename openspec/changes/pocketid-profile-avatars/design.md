@@ -23,7 +23,8 @@ picture appears on the next login of that user — same freshness contract as
 
 The claim is provider-controlled data rendered as an `<img src>` in our pages. The
 persisted value is validated (`cleanPictureUrl` in `src/auth/users.ts`): string, trimmed,
-≤ 2048 chars, `http:`/`https:` scheme only. Non-URLs, `javascript:`, `data:` and friends
+≤ 2048 chars, `http:`/`https:` scheme only, no userinfo component (credentials would
+end up baked into page markup). Non-URLs, `javascript:`, `data:` and friends
 store as `null` → the UI keeps the initials fallback. (CSP already restricts `img-src`
 to `'self' data: blob: https:` — `http:` images are browser-blocked in prod, which the
 frontend load-error fallback also absorbs.)

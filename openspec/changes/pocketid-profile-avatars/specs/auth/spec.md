@@ -6,7 +6,8 @@
 
 The system SHALL persist the OIDC `picture` claim of a login to the nullable
 `users.avatar_url` column, cleaned to an `http(s)` URL of at most 2048 characters
-(anything else, including a missing claim, stores/clears `null`), so the provider stays
+without a userinfo component (anything else, including a missing claim, stores/clears
+`null`), so the provider stays
 the source of truth: each login rewrites it. Users without a persisted picture SHALL
 render with the current initials avatar.
 
