@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Fetch santa preprod secrets from OpenBao (KV v2) and assemble .env.preprod.
+#
+# Replaces the former `PREPROD_ENV` GitHub repo secret: the runner proves its
+# identity with a GitHub Actions OIDC JWT (requires job-level `id-token: write`
+# and the `preprod` GitHub environment), exchanges it at
+# `POST $BAO_ADDR/v1/auth/github/login` (role `santa-preprod`, audience `openbao`),
+# and reads only `secret/santa/preprod/*` (policy `santa-preprod-policy`).
+#
+# Secret-bearing values come from OpenBao; the structural (non-secret) block
+# below is versioned here on purpose — compose files and this script are the
+# authoritative env contract.
+#
+# Local testing (no OIDC): export BAO_TOKEN=<token with santa-preprod-policy>
+# and run this script; it skips the OIDC exchange entirely.
+#
+# Usage: .agents/skills/ops-preview/scripts/preprod-secrets.sh [.env.preprod]
+set -euo pipefail
+
+OUT="${1:-.env.preprod}"
+BAO_ADDR="${BAO_ADDR:-http://$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}' | grep -E '^[0-9.]+$' || echo 127.0.0.1):8200}"
+ROLE="santa-preprod"
+
+if [ -z "${BAO_TOKEN:-}" ]; then
+  : "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?id-token: write not granted or not running on Actions}"
+  : "${ACTIONS_ID_TOKEN_REQUEST_URL:?id-token: write not granted or not running on Actions}"
+  JWT="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+    "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=openbao" \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')"
+  BAO_TOKEN="$(curl -fsS -X POST "$BAO_ADDR/v1/auth/github/login" \
+    -d "{\"role\":\"$ROLE\",\"jwt\":\"$JWT\"}" \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["auth"]["client_token"])')"
+  unset JWT
+fi
+
+# fetch <sub-secret>: its data map as "key=value" lines on stdout
+fetch() {
+  curl -fsS -H "X-Vault-Token: $BAO_TOKEN" \
+    "$BAO_ADDR/v1/secret/data/santa/preprod/$1" \
+    | python3 -c 'import sys,json
+for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
+    print(f"{k}={v}")'
+}
+
+# q <value>: double-quote values containing whitespace, quotes or backslashes
+q() {
+  local v="$1"
+  if [[ "$v" == *[[:space:]]* || "$v" == *\"* || "$v" == *\'* || "$v" == *\\* ]]; then
+    printf '"%s"' "$v"
+  else
+    printf '%s' "$v"
+  fi
+}
+
+# get <sub> <field>: single value (empty if absent)
+get() {
+  fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1
+}
+
+{
+  # --- structural block (non-secret, versioned here) ---
+  cat <<'EOT'
+NODE_ENV=production
+PORT=3000
+HOST_PORT=5176
+HOST=0.0.0.0
+DATABASE_PATH=/data/app.db
+COOKIE_SECURE=true
+DEV_LOGIN=false
+TRUST_PROXY=true
+OTEL_SERVICE_NAME=secret-santa
+DEPLOYMENT_ENVIRONMENT=preprod
+EMAIL_MODE=smtp
+# OIDC_REDIRECT_URI left empty on purpose: the app defaults to ${APP_ORIGIN}/api/auth/callback
+EOT
+  # --- OpenBao-sourced (identity + secrets, per source system) ---
+  echo "APP_ORIGIN=$(q "$(get app app_origin)")"
+  echo "SESSION_SECRET=$(q "$(get app session_secret)")"
+  echo "OIDC_ISSUER=$(q "$(get pocketid issuer)")"
+  echo "OIDC_CLIENT_ID=$(q "$(get pocketid client_id)")"
+  echo "OIDC_CLIENT_SECRET=$(q "$(get pocketid client_secret)")"
+  echo "SMTP_HOST=$(q "$(get resend smtp_host)")"
+  echo "SMTP_PORT=$(q "$(get resend smtp_port)")"
+  echo "SMTP_USER=$(q "$(get resend smtp_user)")"
+  echo "SMTP_PASS=$(q "$(get resend api_key)")"
+  echo "SMTP_SECURE=$(q "$(get resend smtp_secure)")"
+  echo "SMTP_FROM=$(q "$(get resend smtp_from)")"
+  echo "FEEDBACK_GITHUB_APP_ID=$(q "$(get github-app app_id)")"
+  echo "FEEDBACK_GITHUB_PRIVATE_KEY=$(q "$(get github-app private_key)")"
+  echo "FEEDBACK_GITHUB_INSTALLATION_ID=$(q "$(get github-app installation_id)")"
+  echo "FEEDBACK_GITHUB_REPO=$(q "$(get github-app repo)")"
+} > "$OUT"
+chmod 600 "$OUT"
+
+# fail loudly if any required value is missing
+MISSING=0
+while IFS= read -r key; do
+  if ! grep -qE "^$key=..*$" "$OUT"; then
+    echo "::error::OpenBao did not provide $key for preprod (secret/santa/preprod/*)" >&2
+    MISSING=1
+  fi
+done <<'EOT'
+SESSION_SECRET
+OIDC_CLIENT_ID
+OIDC_CLIENT_SECRET
+SMTP_PASS
+FEEDBACK_GITHUB_PRIVATE_KEY
+EOT
+[ "$MISSING" = 0 ] || exit 1
+echo ".env.preprod assembled from OpenBao ($BAO_ADDR, role $ROLE)."
