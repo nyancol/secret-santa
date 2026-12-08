@@ -18,19 +18,25 @@
 set -euo pipefail
 
 OUT="${1:-.env.preprod}"
-BAO_ADDR="${BAO_ADDR:-http://$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}' | grep -E '^[0-9.]+$' || echo 127.0.0.1):8200}"
+# Preprod runs on the self-hosted runner, which shares the `openbao_default`
+# docker network with the OpenBao container: reach it by container name.
+# Explicit $BAO_ADDR always wins (e.g. host-local testing needs
+# BAO_ADDR=http://127.0.0.1:8200 since `openbao` only resolves inside docker).
+BAO_ADDR="${BAO_ADDR:-http://openbao:8200}"
 ROLE="santa-preprod"
 
 if [ -z "${BAO_TOKEN:-}" ]; then
   : "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?id-token: write not granted or not running on Actions}"
   : "${ACTIONS_ID_TOKEN_REQUEST_URL:?id-token: write not granted or not running on Actions}"
-  JWT="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-    "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=openbao" \
-    | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')"
-  BAO_TOKEN="$(curl -fsS -X POST "$BAO_ADDR/v1/auth/github/login" \
-    -d "{\"role\":\"$ROLE\",\"jwt\":\"$JWT\"}" \
-    | python3 -c 'import sys,json; print(json.load(sys.stdin)["auth"]["client_token"])')"
-  unset JWT
+  OIDC_RESP="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+    "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=openbao")" \
+    || { echo "::error::Failed to mint GitHub OIDC JWT (id-token permission / environment)." >&2; exit 1; }
+  JWT="$(printf '%s' "$OIDC_RESP" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')"
+  LOGIN_RESP="$(curl -fsS -X POST "$BAO_ADDR/v1/auth/github/login" \
+    -d "{\"role\":\"$ROLE\",\"jwt\":\"$JWT\"}")" \
+    || { echo "::error::Cannot reach OpenBao at $BAO_ADDR (role $ROLE). Is the runner on the openbao_default network and the openbao container up?" >&2; exit 1; }
+  BAO_TOKEN="$(printf '%s' "$LOGIN_RESP" | python3 -c 'import sys,json; print(json.load(sys.stdin)["auth"]["client_token"])')"
+  unset JWT OIDC_RESP LOGIN_RESP
 fi
 
 # fetch <sub-secret>: its data map as "key=value" lines on stdout
