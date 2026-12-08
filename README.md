@@ -14,7 +14,7 @@ Minimal hello-world Node.js API with the same DevOps practices as `1001-restaura
 ```bash
 mise run setup      # install tools + enable .githooks/ (betterleaks + commit-msg)
 npm ci
-mise run dev        # API on http://localhost:3222 (from .env.dev)
+mise run dev        # API on http://localhost:3222 (secrets via OpenBao)
 mise run check      # typecheck + lint + format:check + tests
 ```
 
