@@ -1,7 +1,7 @@
 # Preprod preview: label-gated PR deploys to the single staging slot (B1).
 # Trigger is the `preview` label (maintainer opt-in): pushes without it build
 # nothing. Same-repo branches only — PR head code runs on the homelab host
-# with staging secrets in env, so forks are refused outright.
+# with staging secrets fetched from OpenBao via OIDC, so forks are refused outright.
 # SAST notes: actions pinned by SHA (see sast.yml); no workflow-level secrets
 # (GH_TOKEN is step-level); no `${{ github.* }}` interpolation inside `run:`
 # scripts — values cross via `env:` (semgrep run-shell-injection).
@@ -20,6 +20,7 @@ concurrency:
 permissions:
   contents: read
   pull-requests: write # evidence / eviction / teardown comments
+  id-token: write # GitHub OIDC JWT for OpenBao federation (auth/github)
 
 jobs:
   preview:
@@ -29,6 +30,8 @@ jobs:
       github.event.action != 'unlabeled' &&
       contains(github.event.pull_request.labels.*.name, 'preview')
     runs-on: [self-hosted]
+    # 1:1 with OpenBao auth/github/role/santa-preprod (bound claim: environment).
+    environment: preprod
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -67,17 +70,9 @@ jobs:
         # preprod-deploy.sh refuses unless the checkout branch equals --branch.
         run: git checkout -B "$HEAD_REF"
 
-      - name: Stage staging env
-        env:
-          PREPROD_ENV_FILE: ${{ secrets.PREPROD_ENV }}
+      - name: Fetch preprod secrets from OpenBao (OIDC)
         run: |
-          if [ -n "$PREPROD_ENV_FILE" ]; then
-            printf '%s\n' "$PREPROD_ENV_FILE" > .env.preprod
-            chmod 600 .env.preprod
-          else
-            echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
-            exit 1
-          fi
+          ./.agents/skills/ops-preview/scripts/preprod-secrets.sh .env.preprod
 
       - name: Deploy to slot
         id: deploy
@@ -155,6 +150,12 @@ jobs:
       github.event.action == 'closed' ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'preview')
     runs-on: [self-hosted]
+    # compose down needs the same env-file interpolation; gated by the same
+    # environment + OpenBao role as the preview job.
+    environment: preprod
+    permissions:
+      contents: read
+      id-token: write
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -169,17 +170,9 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           clean: false
 
-      - name: Stage staging env
-        env:
-          PREPROD_ENV_FILE: ${{ secrets.PREPROD_ENV }}
+      - name: Fetch preprod secrets from OpenBao (OIDC)
         run: |
-          if [ -n "$PREPROD_ENV_FILE" ]; then
-            printf '%s\n' "$PREPROD_ENV_FILE" > .env.preprod
-            chmod 600 .env.preprod
-          else
-            echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
-            exit 1
-          fi
+          ./.agents/skills/ops-preview/scripts/preprod-secrets.sh .env.preprod
 
       - name: Tear down only if this PR owns the slot
         env:
