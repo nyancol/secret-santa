@@ -14,14 +14,20 @@ import {
   t,
 } from "./shared.js";
 
-/* Cached own-card node (survives SantaApp.clear, which only detaches it). */
+/* Cached own-card node (survives SantaApp.clear, which only detaches it).
+ * Re-resolved whenever it is no longer connected, so a rebuilt DOM never
+ * leaves the cache pointing at a stale detached node. */
 let ownCard = null;
 
+function resolveOwnCard() {
+  if (!ownCard || !ownCard.isConnected) ownCard = document.getElementById("dir-own-card");
+  return ownCard;
+}
+
 /** Fill the own sub-card header: avatar (PocketID picture over initials), name, badges. */
-function renderOwnHead() {
-  const selfIdx = state.directory.findIndex((d) => d.userId === state.me.id);
+function renderOwnHead(selfIdx) {
   const me = selfIdx >= 0 ? state.directory[selfIdx] : null;
-  const name = (me ? me.displayName || me.userId : state.me.displayName || state.me.id) || "?";
+  const name = (me ? me.displayName || me.userId : state.me?.displayName || state.me?.id) || "?";
   const avatar = ownCard.querySelector("#dir-own-avatar");
   const variant = DIR_AVATAR_VARIANTS[(selfIdx < 0 ? 0 : selfIdx) % DIR_AVATAR_VARIANTS.length];
   avatar.className = `avatar avatar-lg ${variant}`;
@@ -33,19 +39,19 @@ function renderOwnHead() {
   SantaApp.clear(nameEl);
   nameEl.appendChild(document.createTextNode(name));
   ownCard.querySelector("#dir-own-organiser").hidden = !(
-    state.event && state.event.organiserId === state.me.id
+    state.event && state.event.organiserId === state.me?.id
   );
 }
 
-function insertOwnCard(list) {
+function insertOwnCard(list, selfIdx) {
   ownCard.hidden = false;
-  renderOwnHead();
+  renderOwnHead(selfIdx);
   list.appendChild(ownCard);
 }
 
 export function renderDirectory() {
   const list = document.getElementById("directory-list");
-  if (!ownCard) ownCard = document.getElementById("dir-own-card");
+  const own = resolveOwnCard();
   SantaApp.clear(list); // detaches the own-card skeleton; re-inserted below
   // Privacy: directory payload carries names, profiles, wishlists only — never assignments.
   if (state.directory.length === 0) {
@@ -53,8 +59,8 @@ export function renderDirectory() {
   }
   const selfIdx = state.me ? state.directory.findIndex((d) => d.userId === state.me.id) : -1;
   state.directory.forEach((m, idx) => {
-    if (ownCard && idx === selfIdx) {
-      insertOwnCard(list);
+    if (own && idx === selfIdx) {
+      insertOwnCard(list, selfIdx);
       return;
     }
     const name = m.displayName || m.userId;
@@ -168,5 +174,5 @@ export function renderDirectory() {
   });
   // Defensive: a viewer missing from the directory payload still gets their
   // editable own card (it carries the only address/wishlist edit forms).
-  if (ownCard && !list.contains(ownCard)) insertOwnCard(list);
+  if (own && !list.contains(own)) insertOwnCard(list, selfIdx);
 }

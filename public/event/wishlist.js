@@ -2,7 +2,7 @@
 import { state } from "./state.js";
 import { wishlistUrlLink, t } from "./shared.js";
 
-export function renderWishlist(refresh) {
+export function renderWishlist(refresh, focusEdit = false) {
   const list = document.getElementById("wishlist-list");
   SantaApp.clear(list);
   const addBtn = document.getElementById("wishlist-add-btn");
@@ -33,7 +33,8 @@ export function renderWishlist(refresh) {
       });
       editBtn.addEventListener("click", () => {
         state.wishlistEditingId = editing ? null : item.id;
-        renderWishlist(refresh);
+        // Focus the edit form only when opening it (see renderWishlist focusEdit).
+        renderWishlist(refresh, !editing);
       });
       const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
         type: "button",
@@ -45,12 +46,14 @@ export function renderWishlist(refresh) {
       main.appendChild(actions);
       li.appendChild(main);
 
-      if (editing) {
-        li.appendChild(buildWishlistEditForm(item, refresh));
-        // Focus management: move focus into the edit form just opened.
+      if (editing) li.appendChild(buildWishlistEditForm(item, refresh));
+      list.appendChild(li);
+      // Focus management: after insertion (focus() is a no-op on detached
+      // nodes) and only on the open path — plain refresh() re-renders must
+      // never steal focus into the editor.
+      if (editing && focusEdit) {
         li.querySelector(".wish-edit-form input[name=label]")?.focus();
       }
-      list.appendChild(li);
     });
     if (state.wishlistAdding) {
       list.appendChild(buildWishlistDraftRow(refresh));
