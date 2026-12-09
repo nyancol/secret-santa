@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
+### Added
+
+- Unified participant card on the event page: the read-only "Participants, listes & livraison" directory and the "Profil de livraison" / "Liste de souhaits" editors are now one container — each participant renders as a read-only sub-card, and the viewer's own sub-card hosts the shipping-address and wishlist edit forms inline (same handlers, validation and i18n; new `directory.you` key in en/fr/ga; PocketID avatars and the invite flow unchanged) (#59).
+- Preprod secrets are fetched from OpenBao via GitHub Actions OIDC (#57): the deploy job mints an id-token, exchanges it at `auth/github` (role `santa-preprod`), and assembles `.env.preprod` from `secret/santa/preprod/*` — the `PREPROD_ENV` repo secret is retired.
+- Dev secrets are fetched from OpenBao at launch and `.env.dev` is dropped (#58).
+
+### Fixed
+
+- Preprod secret fetch reads the PocketID fields from the nested `pocketid/client_u2m` path (matching the store layout) and reaches OpenBao by container name on the shared docker network — earlier preview deploys failed with `OpenBao did not provide OIDC_CLIENT_ID/SECRET` (#58).
+- Vitest coverage is scoped to `src` so the coverage gate stays deterministic now that `public/` modules carry UI tests (#59).
+
 ## [0.13.0] - 2026-12-05
 
 ### Added
