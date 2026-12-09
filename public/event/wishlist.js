@@ -45,7 +45,11 @@ export function renderWishlist(refresh) {
       main.appendChild(actions);
       li.appendChild(main);
 
-      if (editing) li.appendChild(buildWishlistEditForm(item, refresh));
+      if (editing) {
+        li.appendChild(buildWishlistEditForm(item, refresh));
+        // Focus management: move focus into the edit form just opened.
+        li.querySelector(".wish-edit-form input[name=label]")?.focus();
+      }
       list.appendChild(li);
     });
     if (state.wishlistAdding) {

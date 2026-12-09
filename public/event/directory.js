@@ -1,4 +1,9 @@
-/* Participant directory: shipping profiles + wishlists (no assignments). */
+/* Participant directory: shipping profiles + wishlists (no assignments).
+ * The viewer's own sub-card is a static skeleton in event.html that hosts the
+ * live address + wishlist edit forms (the former "My shipping profile" and
+ * "My wishlist" cards). renderDirectory moves it into participant order;
+ * moving the node — instead of rebuilding it — keeps the listeners wired once
+ * in main.js, so no re-binding is needed. */
 import { state } from "./state.js";
 import {
   wishlistUrlLink,
@@ -9,15 +14,49 @@ import {
   t,
 } from "./shared.js";
 
+/* Cached own-card node (survives SantaApp.clear, which only detaches it). */
+let ownCard = null;
+
+/** Fill the own sub-card header: avatar (PocketID picture over initials), name, badges. */
+function renderOwnHead() {
+  const selfIdx = state.directory.findIndex((d) => d.userId === state.me.id);
+  const me = selfIdx >= 0 ? state.directory[selfIdx] : null;
+  const name = (me ? me.displayName || me.userId : state.me.displayName || state.me.id) || "?";
+  const avatar = ownCard.querySelector("#dir-own-avatar");
+  const variant = DIR_AVATAR_VARIANTS[(selfIdx < 0 ? 0 : selfIdx) % DIR_AVATAR_VARIANTS.length];
+  avatar.className = `avatar avatar-lg ${variant}`;
+  SantaApp.clear(avatar);
+  avatar.appendChild(document.createTextNode(dirInitials(name)));
+  avatar.setAttribute("aria-label", name);
+  if (me?.avatarUrl) overlayAvatarImage(avatar, me.avatarUrl);
+  const nameEl = ownCard.querySelector("#dir-own-name");
+  SantaApp.clear(nameEl);
+  nameEl.appendChild(document.createTextNode(name));
+  ownCard.querySelector("#dir-own-organiser").hidden = !(
+    state.event && state.event.organiserId === state.me.id
+  );
+}
+
+function insertOwnCard(list) {
+  ownCard.hidden = false;
+  renderOwnHead();
+  list.appendChild(ownCard);
+}
+
 export function renderDirectory() {
   const list = document.getElementById("directory-list");
-  SantaApp.clear(list);
+  if (!ownCard) ownCard = document.getElementById("dir-own-card");
+  SantaApp.clear(list); // detaches the own-card skeleton; re-inserted below
   // Privacy: directory payload carries names, profiles, wishlists only — never assignments.
   if (state.directory.length === 0) {
     list.appendChild(SantaApp.el("li", t("directory.none", null, "No participants yet.")));
-    return;
   }
+  const selfIdx = state.me ? state.directory.findIndex((d) => d.userId === state.me.id) : -1;
   state.directory.forEach((m, idx) => {
+    if (ownCard && idx === selfIdx) {
+      insertOwnCard(list);
+      return;
+    }
     const name = m.displayName || m.userId;
     const li = SantaApp.el("li", null, { class: "dir-card" });
 
@@ -127,4 +166,7 @@ export function renderDirectory() {
 
     list.appendChild(li);
   });
+  // Defensive: a viewer missing from the directory payload still gets their
+  // editable own card (it carries the only address/wishlist edit forms).
+  if (ownCard && !list.contains(ownCard)) insertOwnCard(list);
 }

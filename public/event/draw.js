@@ -58,9 +58,10 @@ export function renderDraw() {
 }
 
 // Anchor nav + sections follow the lifecycle: draft shows Roster + Exclusions
-// (publish lives in its card, no nav entry); drawn shows
-// Giftee + Profile + Wishlist + Directory. Draft hides the post-publish
-// sections entirely; drawn hides the draft cards (see renderRoster/renderDraw).
+// (publish lives in its card, no nav entry); drawn shows Giftee + Directory.
+// Draft hides the post-publish sections entirely (the unified directory card,
+// which carries the participant sub-cards); drawn hides the draft cards (see
+// renderRoster/renderDraw).
 export function renderNav() {
   const draft = isDraft();
   const show = (id, visible) => {
@@ -70,29 +71,9 @@ export function renderNav() {
   show("nav-roster", draft);
   show("nav-exclusions", draft);
   show("nav-giftee", !draft);
-  show("nav-profile", !draft);
-  show("nav-wishlist", !draft);
   show("nav-directory", !draft);
   show("giftee-card", !draft);
-  show("profile-card", !draft);
-  show("wishlist-card", !draft);
   show("directory-card", !draft);
-}
-
-// Published order: Participants directory sits between the
-// friends visual and the party visual. Draft keeps the static
-// HTML order (directory after the wishlist divider).
-export function applyPublishedPhoneOrder() {
-  const dirCard = document.getElementById("directory-card");
-  const anchor =
-    document.getElementById("shipping-wrap") || document.getElementById("party-visual");
-  const deleteCard = document.getElementById("delete-card");
-  if (!dirCard || !anchor || !deleteCard) return;
-  if (!isDraft()) {
-    if (dirCard.nextElementSibling !== anchor) anchor.parentNode.insertBefore(dirCard, anchor);
-  } else if (dirCard.nextElementSibling !== deleteCard) {
-    deleteCard.parentNode.insertBefore(dirCard, deleteCard);
-  }
 }
 
 export async function onDraw(refresh) {

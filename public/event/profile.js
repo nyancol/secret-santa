@@ -397,6 +397,9 @@ export function onProfileEdit() {
   SantaApp.setAlert(document.getElementById("profile-status"), null);
   SantaApp.setAlert(document.getElementById("profile-error"), null);
   renderProfile();
+  // Focus management: the form now opens deep inside the unified directory
+  // card, so move focus (and scroll) to its first field when the user opens it.
+  document.getElementById("profile-form")?.elements?.addressLine1?.focus();
 }
 
 export function onProfileCancel() {
