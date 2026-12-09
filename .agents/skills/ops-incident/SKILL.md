@@ -25,7 +25,7 @@ family conventions in the `ops` router skill — load
 
 * Tier ports (authoritative: `compose.yaml`): prod container `3000`
   (Caddy `:8095 -> santa:3000`), no host publication. The Arcane-managed
-  prod `.env` MUST NOT set `HOST_PORT`.
+  prod env MUST NOT set `HOST_PORT`.
 * Telemetry: prod `santa` exports OTLP/HTTP to `http://lgtm:4318`.
   Query LGTM per the `ops-observe` skill access section (Grafana
   `http://localhost:3001` + `lgtm-query.sh`, service-account token) —

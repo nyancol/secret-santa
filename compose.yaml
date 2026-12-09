@@ -2,9 +2,14 @@
 # .env.sample / the OpenBao-managed environment. Used as:
 #   Preprod (isolated, own volume, Caddy network — see compose.preprod.yaml):
 #     docker compose --env-file .env.preprod -p secret-santa-preprod -f compose.yaml -f compose.preprod.yaml up -d --build
-#   Production (same pattern with your own env file / -p project name):
-#     docker compose --env-file .env.prod -p secret-santa -f compose.yaml up -d --build
-# Every value can be overridden with environment / .env file / -e.
+#   Production (Arcane GitOps polls `main`, builds, restarts):
+#     Arcane supplies only the AppRole bootstrap (BAO_ROLE_ID +
+#     BAO_SECRET_ID, optionally *_FILE) plus structural overrides. Every app
+#     secret is fetched at boot by docker/prod-entrypoint.mjs from
+#     secret/santa/prod/* via the santa-prod AppRole — no secret lives in
+#     the Arcane env anymore. Secret-bearing values therefore MUST NOT be
+#     referenced here; preprod (file-based .env.preprod) adds its own refs
+#     in compose.preprod.yaml.
 # Behind a reverse proxy, the service is attached to the shared proxy
 # network (same as compose.preprod.yaml). Make sure it exists once:
 #   docker network create caddy_public
@@ -39,19 +44,17 @@ services:
       PORT: "${PORT:-3000}"
       HOST: "${HOST:-0.0.0.0}"
       DATABASE_PATH: "${DATABASE_PATH:-/data/app.db}"
-      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set in the environment}"
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       DEV_LOGIN: "${DEV_LOGIN:-false}"
       TRUST_PROXY: "${TRUST_PROXY:-true}"
-      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${PORT:-3000}}"
-      OIDC_ISSUER: "${OIDC_ISSUER:-}"
-      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
-      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
       OIDC_REDIRECT_URI: "${OIDC_REDIRECT_URI:-}"
       # APP_ORIGIN is the per-deployment host variable (e.g. https://app.example.com).
+      # Prod reads it from OpenBao (secret/santa/prod/app app_origin) via the
+      # entrypoint; preprod injects its .env.preprod value in
+      # compose.preprod.yaml — so no APP_ORIGIN ref here.
       # Telemetry (homelab LGTM stack over the external `telemetry` network).
       # Unset OTEL_EXPORTER_OTLP_ENDPOINT = no export (preprod/dev stay dark).
-      # Prod values live in the Arcane-managed .env, never committed.
+      # Structural only — the endpoint is not a secret.
       OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
       OTEL_SERVICE_NAME: "${OTEL_SERVICE_NAME:-secret-santa}"
       DEPLOYMENT_ENVIRONMENT: "${DEPLOYMENT_ENVIRONMENT:-production}"
@@ -59,16 +62,28 @@ services:
       # Empty (unset) = package.json version via src/observability/env.ts
       # ("unknown" is treated as unset too). Set explicitly per release to
       # pin service.version to something other than the package version.
-      # Feedback → GitHub issues (unset = 503 feedback_not_configured).
-      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
-      FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
-      FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
-      FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
+      # Secrets source of truth: OpenBao via the entrypoint (prod) or
+      # .env.preprod refs in compose.preprod.yaml (preprod). Nothing
+      # secret-bearing is referenced here — SESSION_SECRET, OIDC_*, SMTP_*,
+      # FEEDBACK_GITHUB_* all come from the vault at boot in prod.
+      # OpenBao bootstrap for the entrypoint (the ONLY secrets Arcane holds):
+      # role + secret IDs of the santa-prod AppRole. Absent = entrypoint
+      # passes through to the app untouched (preprod/dev).
+      BAO_ADDR: "${BAO_ADDR:-http://openbao:8200}"
+      BAO_ROLE_ID: "${BAO_ROLE_ID:-}"
+      BAO_SECRET_ID: "${BAO_SECRET_ID:-}"
+      VAULT_KV_MOUNT: "${VAULT_KV_MOUNT:-secret}"
+      VAULT_PREFIX: "${VAULT_PREFIX:-santa/prod}"
+      # Explicit delivery mode (see src/config.ts). Preprod pins smtp via
+      # .env.preprod; in vault mode the entrypoint defaults to smtp (an
+      # explicit value still wins) so a missing SMTP_HOST fails fast.
+      EMAIL_MODE: "${EMAIL_MODE:-auto}"
       FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-nyancol/secret-santa}"
       # Sponsored prank ads (banner v1) + blue-brick shame payment.
-      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
-      # BRICK_ENABLED=true requires BRICK_API_URL + service-user credentials;
-      # unset/false = local-only marketer (no Brique calls, watchdog disabled).
+      # BRICK_* are PocketID service-user credentials shared across envs —
+      # outside the santa/prod vault layout, so they stay Arcane-provided
+      # (like the BAO_* bootstrap above). Unset/false = local-only marketer
+      # (no Brique calls, watchdog disabled).
       ADS_ENABLED: "${ADS_ENABLED:-true}"
       ADS_MAX_MEDIA_MB: "${ADS_MAX_MEDIA_MB:-2}"
       BRICK_ENABLED: "${BRICK_ENABLED:-false}"
@@ -80,14 +95,12 @@ services:
       # Christmas playlist: operator-managed host dir (normal/ + metal/
       # subdirs), mounted read-only. Missing/empty = empty playlist.
       PLAYLIST_DIR: "${PLAYLIST_DIR:-/data/playlist}"
-      # Publish email notifications via Resend SMTP (unset = log transport only).
-      # Values come from .env.preprod (gitignored) / Arcane-managed prod env.
-      SMTP_HOST: "${SMTP_HOST:-}"
+      # Publish email notifications via Resend SMTP. Prod values come from
+      # OpenBao at boot (resend/*); preprod injects its .env.preprod values
+      # in compose.preprod.yaml. PORT/SECURE keep structural defaults here
+      # (preprod file values still flow through via interpolation).
       SMTP_PORT: "${SMTP_PORT:-587}"
-      SMTP_USER: "${SMTP_USER:-}"
-      SMTP_PASS: "${SMTP_PASS:-}"
       SMTP_SECURE: "${SMTP_SECURE:-false}"
-      SMTP_FROM: "${SMTP_FROM:-}"
     volumes:
       - secret-santa-data:/data
       - ${PLAYLIST_HOST_DIR:-./empty-playlist}:${PLAYLIST_DIR:-/data/playlist}:ro
@@ -95,6 +108,7 @@ services:
       - default
       - caddy
       - telemetry
+      - openbao
     healthcheck:
       test:
         [
@@ -124,4 +138,11 @@ networks:
   # never sets OTEL_EXPORTER_OTLP_ENDPOINT, so the SDK stays a no-op there.
   telemetry:
     name: telemetry
+    external: true
+  # Shared OpenBao network (homelab vault lives here as `openbao`).
+  # Attaching here lets the entrypoint reach OpenBao as http://openbao:8200
+  # (container name on the shared network — same pattern the preprod CI
+  # fetcher uses). BAO_ADDR overrides the URL when set.
+  openbao:
+    name: openbao_default
     external: true

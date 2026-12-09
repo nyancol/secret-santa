@@ -35,7 +35,7 @@ loaded.
   `:8095 -> santa:3000`), no host publication. Host `5176` avoids
   colliding with 1001-restaurants dev/preprod on the same homelab host.
   The Arcane-managed prod
-  `.env` MUST NOT set `HOST_PORT` (base `compose.yaml` only `expose:`s it;
+  env MUST NOT set `HOST_PORT` (base `compose.yaml` only `expose:`s it;
   the variable is dead weight that invites a harmful publish).
 * Docker access: `.agents/skills/ops-preview/scripts/lib-docker.sh` (sourced by the preprod scripts)
   auto-detects — runs docker directly when `docker info` already works,

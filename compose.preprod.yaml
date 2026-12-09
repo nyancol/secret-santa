@@ -21,6 +21,21 @@ services:
     environment:
       NODE_ENV: production
       APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${HOST_PORT:-5176}}"
+      # File-based secrets for preprod (assembled into .env.preprod from
+      # OpenBao by CI). Prod does NOT use these refs — its secrets arrive
+      # from the vault at boot via docker/prod-entrypoint.mjs, so they live
+      # only in this override, never in the base file.
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set in the environment}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-}"
+      FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
+      FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
+      FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
     volumes:
       # Own named volume (project prefix `secret-santa-preprod` isolates it anyway).
       - secret-santa-preprod-data:/data
