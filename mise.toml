@@ -16,13 +16,20 @@ betterleaks = "1.10.1"
 description = "Install tools and enable versioned git hooks (.githooks/)"
 run = "mise install && git config core.hooksPath .githooks && echo 'hooks: core.hooksPath -> .githooks'"
 
-# ── Dev environment ─────────────────────────────────────────────────────────
-# Runs the API in dev mode (tsx watch) with env from .env.dev (gitignored).
+# ── Dev environment ──────────────────────────────────────────────────────
+# Runs the API in dev mode (tsx watch). Secrets come from OpenBao via the
+# with-santa-dev launcher (AppRole login → fetch → immediate token revoke).
+# No .env.dev is used or needed — vault is the source of truth
+# (see .agents/skills/dev-env/SKILL.md).
 [tasks.dev]
-description = "Run the secret-santa API in dev mode (tsx watch)"
+description = "Run the secret-santa API in dev mode (tsx watch, secrets via OpenBao)"
 run = """
-if [ -f .env.dev ]; then set -a; . ./.env.dev; set +a; fi
-npx tsx watch src/index.ts
+if command -v with-santa-dev >/dev/null 2>&1; then
+  exec with-santa-dev npx tsx watch src/index.ts
+fi
+echo "error: with-santa-dev not found — set up the OpenBao dev identity first" >&2
+echo "       (see .agents/skills/dev-env/SKILL.md)" >&2
+exit 1
 """
 
 # ── Quality gates (mirror CI verify job) ────────────────────────────────────
