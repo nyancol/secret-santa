@@ -35,6 +35,13 @@ PRs to `main` with the `preview` label auto-deploy via `.github/workflows/prepro
 Arcane GitOps owns prod (polls `main`, builds, restarts). Agents never touch prod.
 Contract: `compose.yaml` + `compose.preprod.yaml` (+ `.env` per environment). Caddy `:8095 → santa:3000`, preprod `:8094 → santa-staging:3000`.
 
+Prod secrets come from OpenBao at boot, not from env files:
+`docker/prod-entrypoint.mjs` logs in with the `santa-prod` AppRole
+(bootstrap `BAO_ROLE_ID` + `BAO_SECRET_ID` are the only secrets in the
+Arcane env), fetches `secret/santa/prod/*`, revokes the token, then execs
+the app. `compose.yaml` therefore references no secret-bearing values —
+see the header comment there for the full contract.
+
 ## Layout
 
 ```

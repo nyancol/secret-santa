@@ -59,11 +59,13 @@ integrity check), which runs ONLY on explicit order.
 (`ops-data`), eviction (`ops-preview`), and tag pushes (`ops-ship`) run
 ONLY on explicit order. Without one: produce the assessment and prepare
 the exact commands, do not execute them.
-* **Secrets:** the agent MAY read `.env.preprod` and the Arcane-managed
-prod `.env` for presence/shape validation (set?, valid URL?, length >=
-32?). It MUST never print, commit, forward, or include secret values in
-alerts, logs, prompts, or reports — presence/shape only (e.g.
-`SESSION_SECRET set, length ok`).
+* **Secrets:** the agent MAY read `.env.preprod` for presence/shape validation
+(set?, valid URL?, length >= 32?). It MUST never print, commit, forward, or
+include secret values in alerts, logs, prompts, or reports — presence/shape
+only (e.g. `SESSION_SECRET set, length ok`). Prod has no env file: the
+Arcane-managed prod env holds only the OpenBao bootstrap (`BAO_ROLE_ID` /
+`BAO_SECRET_ID`) plus structural overrides — never secret values, so there
+is nothing to validate there beyond "bootstrap present?".
 * **Check exit codes (family convention):** `0` = green / checked-ok,
 `1` = red / attention, `2` = check-errored — indeterminate, NOT a red:
 fix access and re-run. Only exit-1 runs count toward the
