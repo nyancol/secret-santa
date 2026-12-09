@@ -1,5 +1,5 @@
 # Base compose file — production defaults, variable names mirror
-# .env.dev / .env.sample. Used as:
+# .env.sample / the OpenBao-managed environment. Used as:
 #   Preprod (isolated, own volume, Caddy network — see compose.preprod.yaml):
 #     docker compose --env-file .env.preprod -p secret-santa-preprod -f compose.yaml -f compose.preprod.yaml up -d --build
 #   Production (same pattern with your own env file / -p project name):
