@@ -106,7 +106,7 @@ overrides with the same values plus component rules.
 | `.banner-error`            | bg `error-container`, text `on-error-container`, border `error`, radius `4px`                                           |
 | `.banner-success`          | bg `success-container`, text `on-primary-container`, border `primary`, radius `4px`                                     |
 | `.event-row`               | Divided-list row: link flexes name + badges + `›` chevron; hover tints `tertiary` 30%                                   |
-| `.wish-item`               | Single-line row: ellipsized label left; right-aligned cluster of link icon (`↗`, full-URL tooltip) + Edit/Delete        |
+| `.wish-item`               | Wrapping row: ellipsized label + link icon (`↗`) + Edit/Delete; phones stack actions below so text never hides          |
 | `.wish-btn` (`.active`)    | Small outline action; `.active` (open edit) fills `primary-container`                                                   |
 | `.wish-delete`             | Borderless `error`-red text button                                                                                      |
 | `.wish-edit-form`          | Inline edit grid under top `outline-variant` rule; Save + Cancel right-aligned with the row actions                     |
