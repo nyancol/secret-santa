@@ -13,6 +13,11 @@ export default defineConfig({
         "**/dist/**",
         "coverage/**",
         "tests/**",
+        // Frontend: exercised by targeted happy-dom UI tests (regression
+        // tripwires), not by coverage thresholds. Without this, whichever
+        // public/ modules a UI test happens to import would drag the global
+        // gate around (e.g. profile.js/wishlist.js have no functional tests).
+        "public/**",
         // Drizzle table declarations: builder callbacks only run on query
         // build. DDL itself is covered by the migration constraint test.
         "src/db/schema.ts",
