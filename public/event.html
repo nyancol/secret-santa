@@ -570,26 +570,6 @@
       .field-error[hidden] {
         display: none;
       }
-      .split-wrap {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 1rem;
-        align-items: center;
-        margin: 1rem 0;
-      }
-      .split-wrap .card {
-        margin: 0;
-        min-width: 0;
-      }
-      .split-visual {
-        margin: 0;
-        text-align: center;
-      }
-      .split-visual img {
-        width: 100%;
-        max-width: 26rem;
-        height: auto;
-      }
       .center-visual {
         margin: 1rem 0;
         text-align: center;
@@ -599,63 +579,6 @@
         max-width: 22rem;
         height: auto;
         display: inline-block;
-      }
-      @media (min-width: 40rem) {
-        .split-wrap {
-          grid-template-columns: 1fr 1fr;
-          gap: 1.5rem;
-        }
-      }
-      /* Shipping profile + party visual: 50/50 split, equal height.
-         Party image left, profile card right. Stacks on phones. */
-      #shipping-wrap {
-        align-items: stretch;
-      }
-      #shipping-wrap #party-visual {
-        margin: 0;
-        min-height: 0;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #shipping-wrap #party-visual img {
-        width: 100%;
-        max-width: 100%;
-        height: 100%;
-        max-height: 100%;
-        object-fit: contain;
-      }
-      #shipping-wrap #profile-card {
-        margin: 0;
-        min-width: 0;
-        height: 100%;
-        box-sizing: border-box;
-      }
-      @media (max-width: 39.99rem) {
-        #shipping-wrap #party-visual {
-          height: auto;
-        }
-        #shipping-wrap #party-visual img {
-          height: auto;
-          max-width: 11rem;
-          margin: 0 auto;
-        }
-        #shipping-wrap #profile-card {
-          height: auto;
-        }
-      }
-      /* Draft: profile hidden — party visual falls back to centered full-width. */
-      #shipping-wrap:has(#profile-card[hidden]) {
-        grid-template-columns: 1fr;
-      }
-      #shipping-wrap:has(#profile-card[hidden]) #party-visual {
-        height: auto;
-      }
-      #shipping-wrap:has(#profile-card[hidden]) #party-visual img {
-        height: auto;
-        max-width: 22rem;
-        margin: 0 auto;
       }
       .directory-grid {
         display: grid;
@@ -692,6 +615,19 @@
         flex-direction: column;
         gap: 1rem;
         padding: 1.5rem;
+      }
+      /* Own participant sub-card: hosts the live address + wishlist edit forms
+         (formerly the "My shipping profile" and "My wishlist" cards). The
+         primary border marks it as yours; grid-column lets it span the row if
+         the list ever renders as a grid. Author display rules (.dir-card) beat
+         the UA `[hidden]` style, so re-assert hiding for the static skeleton
+         (same pattern as `.dir-wishes li[hidden]`). */
+      #dir-own-card {
+        border-color: var(--primary);
+        grid-column: 1 / -1;
+      }
+      #dir-own-card[hidden] {
+        display: none;
       }
       .dir-head {
         display: flex;
@@ -897,14 +833,6 @@
         .section-divider {
           display: flex;
         }
-        .split-wrap {
-          gap: 0.75rem;
-          margin: 0.75rem 0;
-        }
-        .split-visual img {
-          max-width: 11rem;
-          margin: 0 auto;
-        }
         .center-visual img {
           max-width: 14rem;
         }
@@ -970,8 +898,6 @@
             >Exclusions</a
           >
           <a href="#giftee-section" id="nav-giftee" data-i18n="nav.giftee">Giftee</a>
-          <a href="#profile-section" id="nav-profile" data-i18n="nav.profile">Profile</a>
-          <a href="#wishlist-section" id="nav-wishlist" data-i18n="nav.wishlist">Wishlist</a>
           <a href="#directory-section" id="nav-directory" data-i18n="nav.directory">Directory</a>
         </nav>
 
@@ -1080,149 +1006,6 @@
           </section>
         </div>
 
-        <div class="split-wrap" id="shipping-wrap">
-          <figure class="center-visual split-visual" id="party-visual" aria-hidden="true">
-            <img src="/ui-visuals/party.png" alt="" loading="lazy" />
-          </figure>
-
-          <div class="card" id="profile-card">
-            <section id="profile-section">
-              <h2 data-i18n="profile.heading">My shipping profile</h2>
-              <div id="profile-view" hidden>
-                <dl id="profile-values" class="facts-grid"></dl>
-                <p>
-                  <button
-                    type="button"
-                    id="profile-edit-btn"
-                    class="btn-secondary"
-                    data-i18n="profile.edit"
-                  >
-                    Edit profile
-                  </button>
-                </p>
-              </div>
-              <form id="profile-form" class="two-col" novalidate>
-                <label class="addr-field"
-                  ><span data-i18n="profile.street">Street</span>
-                  <input
-                    name="addressLine1"
-                    maxlength="300"
-                    autocomplete="off"
-                    role="combobox"
-                    aria-expanded="false"
-                    aria-controls="addr-suggest"
-                    aria-autocomplete="list"
-                    placeholder="12 rue de la Grande Rue"
-                  />
-                  <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
-                  <p class="field-error" id="err-addressLine1" hidden></p>
-                  <span class="hint" id="addr-hint" data-i18n="profile.addrHint"
-                    >Start typing your street and city — pick a suggestion for each.</span
-                  >
-                </label>
-                <label class="addr-field"
-                  ><span data-i18n="profile.city">City</span>
-                  <input
-                    name="city"
-                    maxlength="150"
-                    autocomplete="off"
-                    role="combobox"
-                    aria-expanded="false"
-                    aria-controls="city-suggest"
-                    aria-autocomplete="list"
-                    placeholder="Hameau des Patates"
-                  />
-                  <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
-                  <p class="field-error" id="err-city" hidden></p>
-                </label>
-                <label
-                  ><span data-i18n="profile.postal">Postal code</span>
-                  <input
-                    name="postalCode"
-                    maxlength="30"
-                    autocomplete="postal-code"
-                    inputmode="text"
-                    placeholder="75001"
-                  />
-                  <p class="field-error" id="err-postalCode" hidden></p>
-                </label>
-                <label
-                  ><span data-i18n="profile.country">Country</span>
-                  <select name="country" autocomplete="country-name">
-                    <option value="" data-i18n="profile.choose">Choose…</option>
-                    <option value="France" data-i18n="profile.country.France">France</option>
-                    <option value="Ireland" data-i18n="profile.country.Ireland">Ireland</option>
-                    <option value="Belgium" data-i18n="profile.country.Belgium">Belgium</option>
-                    <option value="Germany" data-i18n="profile.country.Germany">Germany</option>
-                    <option value="Spain" data-i18n="profile.country.Spain">Spain</option>
-                    <option value="Italy" data-i18n="profile.country.Italy">Italy</option>
-                    <option value="Netherlands" data-i18n="profile.country.Netherlands">
-                      Netherlands
-                    </option>
-                    <option value="United Kingdom" data-i18n="profile.country.United Kingdom">
-                      United Kingdom
-                    </option>
-                    <option value="United States" data-i18n="profile.country.United States">
-                      United States
-                    </option>
-                    <option value="Other" data-i18n="profile.country.Other">Other</option>
-                  </select>
-                  <p class="field-error" id="err-country" hidden></p>
-                </label>
-                <label
-                  ><span data-i18n="profile.notes">Notes</span>
-                  <input name="notes" maxlength="2000"
-                /></label>
-                <span class="form-actions">
-                  <button type="submit" class="btn-primary" data-i18n="profile.save">
-                    Save profile
-                  </button>
-                  <button
-                    type="button"
-                    id="profile-cancel-btn"
-                    class="btn-secondary"
-                    hidden
-                    data-i18n="profile.cancel"
-                  >
-                    Cancel
-                  </button>
-                </span>
-              </form>
-              <p id="profile-status" role="status" hidden></p>
-              <p id="profile-error" role="alert" hidden></p>
-            </section>
-          </div>
-        </div>
-
-        <div class="card" id="wishlist-card">
-          <section id="wishlist-section">
-            <div class="card-head">
-              <h2 data-i18n="wishlist.heading">My wishlist</h2>
-              <p class="hint" data-i18n="wishlist.hint">
-                Your own gift ideas. Visible to all participants in the directory.
-              </p>
-            </div>
-            <ol id="wishlist-list"></ol>
-            <div class="wish-add-wrap">
-              <button
-                type="button"
-                id="wishlist-add-btn"
-                class="btn-coral btn-block"
-                data-i18n="wishlist.add"
-              >
-                Add item
-              </button>
-            </div>
-            <p id="wishlist-error" role="alert" hidden></p>
-          </section>
-        </div>
-
-        <div class="section-divider" aria-hidden="true">
-          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
-          <img src="/ui-visuals/swiggle_2.png" alt="" class="divider-wide" loading="lazy" />
-          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
-        </div>
-
         <div class="card" id="directory-card">
           <section id="directory-section">
             <div class="card-head directory-head">
@@ -1233,11 +1016,181 @@
               profiles without revealing assignments.
             </p>
             <p id="directory-error" role="alert" hidden></p>
-            <ul id="directory-list" class="directory-grid"></ul>
+            <ul id="directory-list" class="directory-grid">
+              <!-- Own participant sub-card: same summary as everyone else, but
+                   the shipping address and wishlist below are the live edit
+                   forms (formerly the "My shipping profile" and "My wishlist"
+                   cards). renderDirectory moves this skeleton into participant
+                   order — moving the node keeps its wired listeners, so the
+                   handlers bind once here. -->
+              <li id="dir-own-card" class="dir-card" hidden>
+                <div class="dir-head">
+                  <div class="dir-id">
+                    <div id="dir-own-avatar" class="avatar avatar-lg" role="img"></div>
+                    <div>
+                      <h3 id="dir-own-name" class="dir-name"></h3>
+                    </div>
+                    <span class="badge badge-drawn" data-i18n="directory.you">You</span>
+                  </div>
+                  <span
+                    id="dir-own-organiser"
+                    class="badge-organiser-outline"
+                    hidden
+                    data-i18n="directory.organiser"
+                    >organiser</span
+                  >
+                </div>
+                <div class="dir-block">
+                  <span class="dir-section-label" data-i18n="directory.shipping"
+                    >Shipping profile</span
+                  >
+                  <section id="profile-section">
+                    <div id="profile-view" hidden>
+                      <dl id="profile-values" class="facts-grid"></dl>
+                      <p>
+                        <button
+                          type="button"
+                          id="profile-edit-btn"
+                          class="btn-secondary"
+                          data-i18n="profile.edit"
+                        >
+                          Edit profile
+                        </button>
+                      </p>
+                    </div>
+                    <form id="profile-form" class="two-col" novalidate>
+                      <label class="addr-field"
+                        ><span data-i18n="profile.street">Street</span>
+                        <input
+                          name="addressLine1"
+                          maxlength="300"
+                          autocomplete="off"
+                          role="combobox"
+                          aria-expanded="false"
+                          aria-controls="addr-suggest"
+                          aria-autocomplete="list"
+                          placeholder="12 rue de la Grande Rue"
+                        />
+                        <ul id="addr-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                        <p class="field-error" id="err-addressLine1" hidden></p>
+                        <span class="hint" id="addr-hint" data-i18n="profile.addrHint"
+                          >Start typing your street and city — pick a suggestion for each.</span
+                        >
+                      </label>
+                      <label class="addr-field"
+                        ><span data-i18n="profile.city">City</span>
+                        <input
+                          name="city"
+                          maxlength="150"
+                          autocomplete="off"
+                          role="combobox"
+                          aria-expanded="false"
+                          aria-controls="city-suggest"
+                          aria-autocomplete="list"
+                          placeholder="Hameau des Patates"
+                        />
+                        <ul id="city-suggest" class="addr-suggest" role="listbox" hidden></ul>
+                        <p class="field-error" id="err-city" hidden></p>
+                      </label>
+                      <label
+                        ><span data-i18n="profile.postal">Postal code</span>
+                        <input
+                          name="postalCode"
+                          maxlength="30"
+                          autocomplete="postal-code"
+                          inputmode="text"
+                          placeholder="75001"
+                        />
+                        <p class="field-error" id="err-postalCode" hidden></p>
+                      </label>
+                      <label
+                        ><span data-i18n="profile.country">Country</span>
+                        <select name="country" autocomplete="country-name">
+                          <option value="" data-i18n="profile.choose">Choose…</option>
+                          <option value="France" data-i18n="profile.country.France">France</option>
+                          <option value="Ireland" data-i18n="profile.country.Ireland">
+                            Ireland
+                          </option>
+                          <option value="Belgium" data-i18n="profile.country.Belgium">
+                            Belgium
+                          </option>
+                          <option value="Germany" data-i18n="profile.country.Germany">
+                            Germany
+                          </option>
+                          <option value="Spain" data-i18n="profile.country.Spain">Spain</option>
+                          <option value="Italy" data-i18n="profile.country.Italy">Italy</option>
+                          <option value="Netherlands" data-i18n="profile.country.Netherlands">
+                            Netherlands
+                          </option>
+                          <option value="United Kingdom" data-i18n="profile.country.United Kingdom">
+                            United Kingdom
+                          </option>
+                          <option value="United States" data-i18n="profile.country.United States">
+                            United States
+                          </option>
+                          <option value="Other" data-i18n="profile.country.Other">Other</option>
+                        </select>
+                        <p class="field-error" id="err-country" hidden></p>
+                      </label>
+                      <label
+                        ><span data-i18n="profile.notes">Notes</span>
+                        <input name="notes" maxlength="2000"
+                      /></label>
+                      <span class="form-actions">
+                        <button type="submit" class="btn-primary" data-i18n="profile.save">
+                          Save profile
+                        </button>
+                        <button
+                          type="button"
+                          id="profile-cancel-btn"
+                          class="btn-secondary"
+                          hidden
+                          data-i18n="profile.cancel"
+                        >
+                          Cancel
+                        </button>
+                      </span>
+                    </form>
+                    <p id="profile-status" role="status" hidden></p>
+                    <p id="profile-error" role="alert" hidden></p>
+                  </section>
+                </div>
+                <div class="dir-block">
+                  <span class="dir-section-label" data-i18n="directory.wishlist">Wishlist</span>
+                  <section id="wishlist-section">
+                    <p class="hint" data-i18n="wishlist.hint">
+                      Your own gift ideas. Visible to all participants in the directory.
+                    </p>
+                    <ol id="wishlist-list"></ol>
+                    <div class="wish-add-wrap">
+                      <button
+                        type="button"
+                        id="wishlist-add-btn"
+                        class="btn-coral btn-block"
+                        data-i18n="wishlist.add"
+                      >
+                        Add item
+                      </button>
+                    </div>
+                    <p id="wishlist-error" role="alert" hidden></p>
+                  </section>
+                </div>
+              </li>
+            </ul>
             <p class="directory-foot" data-i18n="directory.foot">
               Profiles + wishlists only • No giver/giftee mapping
             </p>
           </section>
+        </div>
+
+        <figure class="center-visual" id="party-visual" aria-hidden="true">
+          <img src="/ui-visuals/party.png" alt="" loading="lazy" />
+        </figure>
+
+        <div class="section-divider" aria-hidden="true">
+          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
+          <img src="/ui-visuals/swiggle_2.png" alt="" class="divider-wide" loading="lazy" />
+          <img src="/ui-visuals/flower.png" alt="" loading="lazy" />
         </div>
 
         <div class="card danger-card" id="delete-card">

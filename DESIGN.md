@@ -117,8 +117,7 @@ overrides with the same values plus component rules.
 | `.create-wrap`             | 2-col grid: narrower card (`≤520px`) + tree column; tree overflows below the card row                                   |
 | `.create-tree`             | Tree doodle, taller than the card, layered above the presents slope, base tucked into the peak pile                     |
 | `.presents-slope`          | Guest-hidden pile slope (logged-in only): peak under the tree, descending left and right of it                          |
-| `.split-wrap`              | 2-col grid: card (50%) + doodle visual; stacks to 1 column below `40rem`                                                |
-| `.split-visual`            | Doodle `img` (evergreen strokes on transparency), capped at `26rem`                                                     |
+| `.center-visual`           | Doodle `img` (evergreen strokes on transparency), capped at `22rem` (`14rem` on phones)                                 |
 | `.top-doodles`             | Centered doodle row below the header: flower, swiggle, flower (evergreen strokes)                                       |
 | `.avatar`                  | `2rem` circle (`9999px`), bg `surface-container`, border `outline`, centered initials                                   |
 | `.grid-2`                  | 2-column grid (`1fr 1fr`, `1rem` gap); collapses to 1 column ≤ `640px`                                                  |
@@ -177,9 +176,9 @@ Desktop doodles are kept on phones in compact form instead of `display: none`:
   Knights get a `#marketing-section` page card ("Marketing management" +
   coral "Open Marketing →" CTA, matching the Studio Save pill) instead of a header button.
 - `public/event.html` — `.top-doodles` shrink to `28px`/`19px` with `1rem`
-  gap; `.split-visual img` cap at `11rem` centered; a mobile-only
+  gap; `.center-visual img` cap at `14rem` centered; a mobile-only
   `.section-divider` (flower + `swiggle_2` + flower, 26px/20px) closes the
-  wishlist block; `.anchor-nav` becomes a swipeable single row
+  participants block; `.anchor-nav` becomes a swipeable single row
   (`nowrap` + `overflow-x: auto`, `0.5rem` pill padding); hero `h1` uses
   `clamp(1.5rem, 7vw, 2rem)`; directory cards pad to `1rem`.
 - `public/styles.css` — phone header tightens (`0.85rem` padding, `1.05rem`

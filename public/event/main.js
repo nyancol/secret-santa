@@ -7,7 +7,7 @@ import { t } from "./shared.js";
 import { renderFacts, renderEdit, renderDelete, onEditSubmit, onDelete } from "./facts.js";
 import { renderRoster, onInviteSearch } from "./roster.js";
 import { renderExclusions, onExclusionAdd } from "./exclusions.js";
-import { renderDraw, renderNav, renderGiftee, onDraw, applyPublishedPhoneOrder } from "./draw.js";
+import { renderDraw, renderNav, renderGiftee, onDraw } from "./draw.js";
 import {
   renderProfile,
   onProfileEdit,
@@ -114,5 +114,4 @@ async function refresh() {
   renderProfile();
   renderWishlist(refresh);
   renderDirectory();
-  applyPublishedPhoneOrder();
 }
