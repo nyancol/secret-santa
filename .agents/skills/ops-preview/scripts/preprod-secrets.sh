@@ -82,9 +82,10 @@ EOT
   # --- OpenBao-sourced (identity + secrets, per source system) ---
   echo "APP_ORIGIN=$(q "$(get app app_origin)")"
   echo "SESSION_SECRET=$(q "$(get app session_secret)")"
-  echo "OIDC_ISSUER=$(q "$(get pocketid issuer)")"
-  echo "OIDC_CLIENT_ID=$(q "$(get pocketid client_id)")"
-  echo "OIDC_CLIENT_SECRET=$(q "$(get pocketid client_secret)")"
+  # pocketid layout mirrors dev: secret/santa/preprod/pocketid/client_u2m
+  echo "OIDC_ISSUER=$(q "$(get pocketid/client_u2m issuer)")"
+  echo "OIDC_CLIENT_ID=$(q "$(get pocketid/client_u2m client_id)")"
+  echo "OIDC_CLIENT_SECRET=$(q "$(get pocketid/client_u2m client_secret)")"
   echo "SMTP_HOST=$(q "$(get resend smtp_host)")"
   echo "SMTP_PORT=$(q "$(get resend smtp_port)")"
   echo "SMTP_USER=$(q "$(get resend smtp_user)")"
