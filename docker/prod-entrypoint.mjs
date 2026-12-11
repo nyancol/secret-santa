@@ -15,6 +15,7 @@
 // Vault layout (santa-prod is read-only on these, mirrors preprod):
 //   secret/santa/prod/app                  { app_origin, session_secret }
 //   secret/santa/prod/pocketid/client_u2m  { issuer, client_id, client_secret }
+//   secret/santa/prod/pocketid/brique_user { client_id, client_secret }
 //   secret/santa/prod/resend               { smtp_host, smtp_port, smtp_user,
 //                                            api_key, smtp_secure, smtp_from }
 //   secret/santa/prod/github-app           { app_id, private_key,
@@ -44,6 +45,11 @@ export const SECRET_MAP = [
   ["pocketid/client_u2m", "issuer", "OIDC_ISSUER"],
   ["pocketid/client_u2m", "client_id", "OIDC_CLIENT_ID"],
   ["pocketid/client_u2m", "client_secret", "OIDC_CLIENT_SECRET"],
+  // Brique service-user (PocketID client_credentials pair). Optional:
+  // feature-gated by the structural BRICK_ENABLED — config.ts's
+  // enabled-requires-pair rule stays the fail-fast gate.
+  ["pocketid/brique_user", "client_id", "BRICK_CLIENT_ID"],
+  ["pocketid/brique_user", "client_secret", "BRICK_CLIENT_SECRET"],
   ["resend", "smtp_host", "SMTP_HOST"],
   ["resend", "smtp_port", "SMTP_PORT"],
   ["resend", "smtp_user", "SMTP_USER"],
