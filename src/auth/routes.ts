@@ -10,7 +10,7 @@ import type Database from "better-sqlite3";
 import { withSpan } from "../observability/trace.js";
 import { rateLimitPresets } from "../security.js";
 import { findOrCreateUserBySub } from "./users.js";
-import { oidcIssuerHost } from "./oidc.js";
+import { oidcIssuerHost, oidcProfileUrl } from "./oidc.js";
 
 interface OidcDeps {
   config: AppConfig;
@@ -192,6 +192,13 @@ export function registerAuthRoutes(
       displayName: r.displayName,
       email: r.email ?? null,
       avatarUrl: r.avatarUrl ?? null,
+      // Where the header avatar links for "manage my profile": the IdP's own
+      // account page (PocketID at <issuer>/settings/account). The issuer is
+      // not secret; null when OIDC login is not configured (dev) — the
+      // header then renders the avatar without the link. A dev-login user
+      // (DEV_LOGIN=true with OIDC still configured) has no IdP session and
+      // will see the IdP's login page on the other side of the link.
+      profileUrl: config.oidcEnabled ? oidcProfileUrl(config.oidcIssuer) : null,
       isKnight: Boolean(r.isKnight ?? 0),
       isMarketer: Boolean(r.isMarketer ?? 0),
     };

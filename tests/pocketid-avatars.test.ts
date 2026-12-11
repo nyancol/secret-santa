@@ -3,6 +3,7 @@ import { buildApp } from "../src/app.js";
 import { cleanPictureUrl, findOrCreateUserBySub } from "../src/auth/users.js";
 import { loadConfig } from "../src/config.js";
 import { MIGRATIONS, openDb, runMigrations } from "../src/db/index.js";
+import { oidcProfileUrl } from "../src/auth/oidc.js";
 
 function testConfig(extra: Record<string, string> = {}) {
   return loadConfig({
@@ -42,6 +43,79 @@ async function loginAs(
 }
 
 const PIC = "https://pocket.example/api/users/u-1/profile-picture.png";
+
+describe("oidcProfileUrl (header profile link)", () => {
+  it("joins the account page path onto the issuer, tolerating a trailing slash", () => {
+    expect(oidcProfileUrl("https://pocketid.patates.club")).toBe(
+      "https://pocketid.patates.club/settings/account",
+    );
+    expect(oidcProfileUrl("https://pocketid.patates.club/")).toBe(
+      "https://pocketid.patates.club/settings/account",
+    );
+  });
+
+  it("is null without an issuer (dev login) or an invalid URL", () => {
+    expect(oidcProfileUrl("")).toBe(null);
+    expect(oidcProfileUrl("   ")).toBe(null);
+    expect(oidcProfileUrl("not a url")).toBe(null);
+  });
+
+  it("only serves http(s) issuers", () => {
+    expect(oidcProfileUrl("ftp://pocket.example")).toBe(null);
+    expect(oidcProfileUrl("javascript:alert(1)")).toBe(null);
+  });
+
+  it("/api/auth/me exposes the IdP account page for the header link", async () => {
+    // Gated on oidcEnabled: issuer + client id together.
+    const app = await boot({
+      OIDC_ISSUER: "https://pocket.example",
+      OIDC_CLIENT_ID: "test-client",
+      OIDC_CLIENT_SECRET: "test-secret",
+    });
+    try {
+      const alice = await loginAs(app, "alice");
+      const me = await app.inject({
+        method: "GET",
+        url: "/api/auth/me",
+        headers: { cookie: alice.cookie },
+      });
+      expect(me.json().profileUrl).toBe("https://pocket.example/settings/account");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("/api/auth/me has no profileUrl when no issuer is configured", async () => {
+    const app = await boot();
+    try {
+      const alice = await loginAs(app, "alice");
+      const me = await app.inject({
+        method: "GET",
+        url: "/api/auth/me",
+        headers: { cookie: alice.cookie },
+      });
+      expect(me.json().profileUrl).toBe(null);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("/api/auth/me has no profileUrl when the issuer is set but OIDC is disabled", async () => {
+    // Issuer without a client id: oidcEnabled is false, so no link is served.
+    const app = await boot({ OIDC_ISSUER: "https://pocket.example" });
+    try {
+      const alice = await loginAs(app, "alice");
+      const me = await app.inject({
+        method: "GET",
+        url: "/api/auth/me",
+        headers: { cookie: alice.cookie },
+      });
+      expect(me.json().profileUrl).toBe(null);
+    } finally {
+      await app.close();
+    }
+  });
+});
 
 describe("cleanPictureUrl", () => {
   it("accepts trimmed http(s) URLs and normalizes them", () => {

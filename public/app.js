@@ -4,8 +4,6 @@
 "use strict";
 
 const SantaApp = (() => {
-  /** Aborted + replaced on each initHeader run so popover listeners never stack. */
-  let sessionFx = null;
   /** Same-origin JSON fetch. Returns { status, ok, data }. */
   async function api(path, options = {}) {
     const init = { credentials: "include", method: "GET", ...options };
@@ -133,6 +131,22 @@ const SantaApp = (() => {
     return el("a", tt("header.login", null, "Login"), { href: "/api/auth/login" });
   }
 
+  /**
+   * The IdP account page URL from /api/auth/me, safe for an anchor href:
+   * only http(s) URLs pass (same guard as overlayAvatarImage) — anything
+   * else (dev without an issuer, scheme abuse) yields null so the header
+   * falls back to the plain avatar shell.
+   */
+  function profileUrlFor(raw) {
+    if (typeof raw !== "string" || raw.trim() === "") return null;
+    try {
+      const u = new URL(raw);
+      return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function initHeader() {
     const slot = document.getElementById("session");
     if (!slot) return null;
@@ -171,56 +185,32 @@ const SantaApp = (() => {
     });
     slot.appendChild(whoSpan);
     const initial = ([...whoText.trim()][0] || "?").toUpperCase();
-    const avatar = el("button", initial, {
-      type: "button",
-      id: "session-avatar",
-      class: "session-avatar",
-      title: whoText,
-      "aria-label": tt("header.displayName", { who }, `Display name: ${who}`),
-      "aria-expanded": "false",
-      "aria-controls": "session-popover",
-    });
+    // The session avatar links to the user's profile on the IdP (PocketID
+    // "My account" page, where the profile picture lives). A real <a> keeps
+    // keyboard access (Enter) and same-tab navigation; the localized
+    // accessible name replaces the old popover-toggle behaviour. Without an
+    // IdP issuer (dev) there is nowhere to link, so the avatar stays a plain
+    // non-navigating shell. URL guard mirrors overlayAvatarImage: only
+    // http(s) hrefs are rendered, whatever the server sends.
+    const profileUrl = profileUrlFor(me.data.profileUrl);
+    const avatar = profileUrl
+      ? el("a", initial, {
+          id: "session-avatar",
+          class: "session-avatar",
+          href: profileUrl,
+          title: whoText,
+          "aria-label": tt("header.profile", null, "Open my PocketID profile"),
+        })
+      : el("span", initial, {
+          id: "session-avatar",
+          class: "session-avatar",
+          title: whoText,
+          "aria-label": tt("header.displayName", { who }, `Display name: ${who}`),
+        });
     // PocketID profile picture layered over the initial; on load error the
     // img is removed and the initial shows again (never a broken image).
     if (me.data.avatarUrl) overlayAvatarImage(avatar, me.data.avatarUrl);
-    const pop = el("div", signedInAs, {
-      class: "session-popover",
-      role: "status",
-      id: "session-popover",
-    });
-    pop.hidden = true;
-    const setOpen = (open) => {
-      pop.hidden = !open;
-      avatar.setAttribute("aria-expanded", String(open));
-    };
-    if (sessionFx) sessionFx.abort();
-    sessionFx = new AbortController();
-    const { signal } = sessionFx;
-    avatar.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      setOpen(pop.hidden);
-    });
-    document.addEventListener(
-      "click",
-      (ev) => {
-        if (!pop.hidden && !avatar.contains(ev.target) && !pop.contains(ev.target)) {
-          setOpen(false);
-        }
-      },
-      { passive: true, signal },
-    );
-    document.addEventListener(
-      "keydown",
-      (ev) => {
-        if (ev.key === "Escape" && !pop.hidden) {
-          setOpen(false);
-          avatar.focus();
-        }
-      },
-      { signal },
-    );
     slot.appendChild(avatar);
-    slot.appendChild(pop);
     const logoutLabel = tt("header.logout", null, "Logout");
     const btn = el("button", null, {
       type: "button",

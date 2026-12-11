@@ -210,13 +210,10 @@ html {
   gap: 0.25rem;
 }
 
-/* Compact session avatar (phone one-row header): hidden on desktop, where
-   the full "Signed in as X" text row stays. */
+/* Compact session avatar: initials with the PocketID picture overlaid; an
+   <a> when an IdP profile URL exists (opens the profile page), otherwise a
+   plain shell (dev without an IdP). */
 .session-avatar {
-  display: none;
-}
-
-.session-popover {
   display: none;
 }
 
@@ -821,8 +818,7 @@ dd {
     min-width: 0;
   }
 
-  /* One compact row: brand + initial avatar + logout. The full
-     "Signed in as X" text lives in the tap popover instead. */
+  /* One compact row: brand + initial avatar + logout. */
   #session .session-who {
     display: none;
   }
@@ -843,25 +839,6 @@ dd {
     line-height: 1;
     padding: 0;
     min-height: 0;
-  }
-
-  #session .session-popover:not([hidden]) {
-    display: block;
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 30;
-    background: var(--surface);
-    color: var(--on-surface);
-    border: 1px solid var(--outline-variant);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    padding: 0.4rem 0.7rem;
-    font-size: 0.85rem;
-    white-space: nowrap;
-    max-width: 70vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   /* Logged-out dev-login probe stays usable in the single row. */
@@ -1061,8 +1038,20 @@ dd {
   position: relative;
   overflow: hidden;
 }
-#session-avatar:hover {
+/* Link affordances for the anchor variant only: the dev fallback is a
+   non-navigating span and must not advertise interactivity. No underline on
+   the initial; the hover below is the subtle affordance; the focus ring uses
+   --on-primary for contrast on the colored header bar in both themes. */
+a#session-avatar {
+  cursor: pointer;
+  text-decoration: none;
+}
+a#session-avatar:hover {
   background: rgba(255, 255, 255, 0.28);
+}
+a#session-avatar:focus-visible {
+  outline: 2px solid var(--on-primary);
+  outline-offset: 2px;
 }
 #session-username[hidden] {
   display: none;
