@@ -194,9 +194,11 @@ export function registerAuthRoutes(
       avatarUrl: r.avatarUrl ?? null,
       // Where the header avatar links for "manage my profile": the IdP's own
       // account page (PocketID at <issuer>/settings/account). The issuer is
-      // not secret; null when OIDC is not configured (dev) — the header then
-      // renders the avatar without the link.
-      profileUrl: oidcProfileUrl(config.oidcIssuer),
+      // not secret; null when OIDC login is not configured (dev) — the
+      // header then renders the avatar without the link. A dev-login user
+      // (DEV_LOGIN=true with OIDC still configured) has no IdP session and
+      // will see the IdP's login page on the other side of the link.
+      profileUrl: config.oidcEnabled ? oidcProfileUrl(config.oidcIssuer) : null,
       isKnight: Boolean(r.isKnight ?? 0),
       isMarketer: Boolean(r.isMarketer ?? 0),
     };

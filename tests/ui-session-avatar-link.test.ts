@@ -85,6 +85,20 @@ describe("session avatar as IdP profile link", () => {
     expect(shell.textContent).toBe("B");
   });
 
+  it("ignores non-http(s) profileUrl values (href guard)", async () => {
+    document.body.innerHTML = `<header class="site-header"><div id="session"></div></header>`;
+    window.fetch = stubMe({
+      id: "u1",
+      displayName: "Bob",
+      avatarUrl: null,
+      profileUrl: "javascript:alert(1)",
+    });
+    await window.SantaApp.initHeader();
+    const shell = document.querySelector("#session-avatar") as HTMLElement;
+    expect(shell.tagName).not.toBe("A");
+    expect(shell.getAttribute("href")).toBe(null);
+  });
+
   it("localizes the accessible name (fr, ga)", async () => {
     for (const [lang, label] of [
       ["fr", "Ouvrir mon profil PocketID"],

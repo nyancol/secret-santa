@@ -1037,17 +1037,19 @@ dd {
   padding: 0;
   position: relative;
   overflow: hidden;
-  /* Anchor affordances: the avatar links to the IdP profile when an issuer
-     is configured (plain shell in dev). No underline on the initial; the
-     hover below is the subtle affordance; the focus ring uses --on-primary
-     for contrast on the colored header bar in both themes. */
+}
+/* Link affordances for the anchor variant only: the dev fallback is a
+   non-navigating span and must not advertise interactivity. No underline on
+   the initial; the hover below is the subtle affordance; the focus ring uses
+   --on-primary for contrast on the colored header bar in both themes. */
+a#session-avatar {
   cursor: pointer;
   text-decoration: none;
 }
-#session-avatar:hover {
+a#session-avatar:hover {
   background: rgba(255, 255, 255, 0.28);
 }
-#session-avatar:focus-visible {
+a#session-avatar:focus-visible {
   outline: 2px solid var(--on-primary);
   outline-offset: 2px;
 }

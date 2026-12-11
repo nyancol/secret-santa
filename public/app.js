@@ -131,6 +131,22 @@ const SantaApp = (() => {
     return el("a", tt("header.login", null, "Login"), { href: "/api/auth/login" });
   }
 
+  /**
+   * The IdP account page URL from /api/auth/me, safe for an anchor href:
+   * only http(s) URLs pass (same guard as overlayAvatarImage) — anything
+   * else (dev without an issuer, scheme abuse) yields null so the header
+   * falls back to the plain avatar shell.
+   */
+  function profileUrlFor(raw) {
+    if (typeof raw !== "string" || raw.trim() === "") return null;
+    try {
+      const u = new URL(raw);
+      return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function initHeader() {
     const slot = document.getElementById("session");
     if (!slot) return null;
@@ -174,9 +190,9 @@ const SantaApp = (() => {
     // keyboard access (Enter) and same-tab navigation; the localized
     // accessible name replaces the old popover-toggle behaviour. Without an
     // IdP issuer (dev) there is nowhere to link, so the avatar stays a plain
-    // non-navigating shell.
-    const profileUrl =
-      typeof me.data.profileUrl === "string" && me.data.profileUrl ? me.data.profileUrl : null;
+    // non-navigating shell. URL guard mirrors overlayAvatarImage: only
+    // http(s) hrefs are rendered, whatever the server sends.
+    const profileUrl = profileUrlFor(me.data.profileUrl);
     const avatar = profileUrl
       ? el("a", initial, {
           id: "session-avatar",
