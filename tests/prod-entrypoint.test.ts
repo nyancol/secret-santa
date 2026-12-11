@@ -24,6 +24,10 @@ const FIXTURES: Record<string, Record<string, unknown>> = {
     client_id: "santa-prod",
     client_secret: "pocketid-secret",
   },
+  "pocketid/brique_user": {
+    client_id: "brique-santa-prod",
+    client_secret: "brique-service-secret",
+  },
   resend: {
     smtp_host: "smtp.resend.com",
     smtp_port: 587,
@@ -119,6 +123,8 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
       OIDC_ISSUER: "https://pocketid.patates.club",
       OIDC_CLIENT_ID: "santa-prod",
       OIDC_CLIENT_SECRET: "pocketid-secret",
+      BRICK_CLIENT_ID: "brique-santa-prod",
+      BRICK_CLIENT_SECRET: "brique-service-secret",
       SMTP_HOST: "smtp.resend.com",
       SMTP_PORT: "587",
       SMTP_USER: "resend",
@@ -153,6 +159,19 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
     expect(overlay).not.toHaveProperty("SMTP_USER");
     expect(overlay.SMTP_HOST).toBe("smtp.resend.com");
+  });
+
+  it("treats the brick pair as optional (feature-gated, not boot-required)", async () => {
+    // Block present but fields empty: no overlay entries, boot still green —
+    // BRICK_ENABLED stays structural and config.ts gates enabled-brick.
+    const { url, close } = await startStub({
+      "pocketid/brique_user": { client_id: "", client_secret: "" },
+    });
+    closer = close;
+    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
+    expect(overlay).not.toHaveProperty("BRICK_CLIENT_ID");
+    expect(overlay).not.toHaveProperty("BRICK_CLIENT_SECRET");
+    expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
   });
 
   it("fails closed on a missing required value without leaking secrets", async () => {

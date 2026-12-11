@@ -4,7 +4,7 @@
 #     docker compose --env-file .env.preprod -p secret-santa-preprod -f compose.yaml -f compose.preprod.yaml up -d --build
 #   Production (Arcane GitOps polls `main`, builds, restarts):
 #     Arcane supplies only the AppRole bootstrap (BAO_ROLE_ID +
-#     BAO_SECRET_ID, optionally *_FILE) plus structural overrides. Every app
+#     BAO_SECRET_ID, plain env values) plus structural overrides. Every app
 #     secret is fetched at boot by docker/prod-entrypoint.mjs from
 #     secret/santa/prod/* via the santa-prod AppRole — no secret lives in
 #     the Arcane env anymore. Secret-bearing values therefore MUST NOT be
@@ -80,10 +80,13 @@ services:
       EMAIL_MODE: "${EMAIL_MODE:-auto}"
       FEEDBACK_GITHUB_REPO: "${FEEDBACK_GITHUB_REPO:-nyancol/secret-santa}"
       # Sponsored prank ads (banner v1) + blue-brick shame payment.
-      # BRICK_* are PocketID service-user credentials shared across envs —
-      # outside the santa/prod vault layout, so they stay Arcane-provided
-      # (like the BAO_* bootstrap above). Unset/false = local-only marketer
-      # (no Brique calls, watchdog disabled).
+      # BRICK_ENABLED/URL/RESOURCE are structural. The service-user
+      # credentials (BRICK_CLIENT_ID/BRICK_CLIENT_SECRET) come from OpenBao
+      # at boot — secret/santa/prod/pocketid/brique_user — so the Arcane env
+      # holds no secret values; these refs remain only for the passthrough
+      # path (local runs without bootstrap), where vault values win anyway.
+      # Unset/false = local-only marketer (no Brique calls, watchdog
+      # disabled).
       ADS_ENABLED: "${ADS_ENABLED:-true}"
       ADS_MAX_MEDIA_MB: "${ADS_MAX_MEDIA_MB:-2}"
       BRICK_ENABLED: "${BRICK_ENABLED:-false}"
