@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-11
+
+### Added
+
+- The top-bar user icon now links to the user's PocketID profile page (`<issuer>/settings/account`, verified against the live IdP); real anchor with localized aria-label in en/fr/ga, keyboard-operable, themed affordances. Supersedes the phone-only "Signed in as X" tap popover on the avatar (#64).
+- Production consumes its secrets from OpenBao: an AppRole-fetched overlay at container start (`docker/prod-entrypoint.mjs`, `secret/santa/prod/*` incl. the `pocketid/brique_user` service-user pair) with fail-closed boot, while the Arcane prod env keeps only structural values + the `BAO_ROLE_ID`/`BAO_SECRET_ID` bootstrap pair (#61/#62/#63).
+
+### Fixed
+
+- Event page: the viewer's own wishlist stays readable beside the Edit/Delete actions (#62).
+
 ## [0.14.0] - 2026-12-09
 
 ### Added
