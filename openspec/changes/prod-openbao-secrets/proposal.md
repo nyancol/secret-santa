@@ -23,16 +23,17 @@ OpenBao so the prod `.env` no longer carries them.
   path and freezes its observable contract so the rollout can be verified
   against it.
 - OpenBao layout for prod: `secret/santa/prod/*` blocks mirroring the preprod
-  names (`app`, `pocketid/<client>`, `resend`, `github-app`); the prod
-  PocketID client is a distinct client from staging.
+  names (`app`, `pocketid/<client>`, `pocketid/brique_user`, `resend`,
+  `github-app`); the prod PocketID client is a distinct client from staging,
+  and the brick service-user credentials (`BRICK_CLIENT_ID`/`BRICK_CLIENT_SECRET`)
+  come from `pocketid/brique_user` like every other mapped block.
 - Required-vs-optional key matrix and fail-closed boot: missing required
   values, a half bootstrap pair, or an unreachable OpenBao abort the boot with
   a clear error that never contains secret values (never start
   half-configured).
-- Arcane prod `.env` shrinks to structural values + the OpenBao bootstrap
-  (`BAO_ROLE_ID`/`BAO_SECRET_ID`) + two named exceptions (`BRICK_*`
-  service-user creds, kept out of the `santa/prod` layout for now) — every
-  santa app secret value leaves the file.
+- Arcane prod `.env` shrinks to structural values plus the OpenBao bootstrap
+  (`BAO_ROLE_ID`/`BAO_SECRET_ID`) only — no secret-bearing values remain in
+  the file; removing them is owner-managed cleanup, not a spec-mandated step.
 - A zero-downtime cutover and rollback plan: the current `.env` keeps working
   until the OpenBao path is verified end-to-end; rollback is re-adding the
   secrets to the `.env` (the entrypoint passes through when no bootstrap is
@@ -56,10 +57,11 @@ OpenBao so the prod `.env` no longer carries them.
 ## Impact
 
 - **Ops (primary)**: OpenBao prod-side prerequisites (`santa-prod` AppRole +
-  read-only policy, `secret/santa/prod/*` records, credentials stored outside
-  the repo next to the dev role's) and the Arcane prod `.env` cutover are
-  **owner actions, listed out-of-scope below**; agents never touch prod or
-  Arcane.
+  read-only policy, remaining `secret/santa/prod/*` records — the
+  `pocketid/brique_user` block is already provisioned for both environments —
+  credentials stored outside the repo next to the dev role's) and the Arcane
+  prod `.env` cutover are **owner actions, listed out-of-scope below**; agents
+  never touch prod or Arcane.
 - **Container image / compose**: already on `main` via PR #61
   (`docker/prod-entrypoint.mjs`, `Dockerfile` ENTRYPOINT, `compose.yaml`
   bootstrap + `openbao` network, `compose.preprod.yaml` file-based refs). This
@@ -68,8 +70,8 @@ OpenBao so the prod `.env` no longer carries them.
 - **Docs**: README prod section, `.env.sample` prod note, and ops-skill
   references already describe the new model (PR #61); they must match the
   frozen wording of this spec.
-- **Telemetry**: unaffected — `OTEL_EXPORTER_OTLP_ENDPOINT` is structural and
-  stays in the Arcane env; OTEL signals must keep flowing through the cutover.
+- **Telemetry**: untouched — the OTEL endpoint stays a structural value in the
+  Arcane env; this change attaches no telemetry requirement (dropped at review).
 - **Risks**: the passthrough fallback (no bootstrap → app env untouched) is
   what turned the incident into a generic `config.ts` failure; the cutover
   order in `design.md` (bootstrap first, strip `.env` last, verify between

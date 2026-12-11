@@ -54,11 +54,12 @@ values SHALL exist only in process memory and the child process environment.
 
 The prod KV v2 layout SHALL mirror the preprod/dev block names under
 `secret/santa/prod/`: `app` (`app_origin`, `session_secret`),
-`pocketid/<client>` (`issuer`, `client_id`, `client_secret`), `resend`
-(`smtp_host`, `smtp_port`, `smtp_user`, `api_key`, `smtp_secure`,
-`smtp_from`), `github-app` (`app_id`, `private_key`, `installation_id`,
-`repo`). The `santa-prod` AppRole/policy SHALL be read-only on
-`secret/santa/prod/*` only.
+`pocketid/<client>` (`issuer`, `client_id`, `client_secret`),
+`pocketid/brique_user` (`client_id`, `client_secret` → `BRICK_CLIENT_ID`,
+`BRICK_CLIENT_SECRET`), `resend` (`smtp_host`, `smtp_port`, `smtp_user`,
+`api_key`, `smtp_secure`, `smtp_from`), `github-app` (`app_id`,
+`private_key`, `installation_id`, `repo`). The `santa-prod` AppRole/policy
+SHALL be read-only on `secret/santa/prod/*` only.
 
 #### Scenario: Distinct prod PocketID client
 
@@ -72,6 +73,16 @@ The prod KV v2 layout SHALL mirror the preprod/dev block names under
 - **THEN** the container treats it as not provided (required → boot fails;
   optional → the app default applies), never as an empty value overriding a
   default.
+
+#### Scenario: Brick service-user credentials from the vault
+
+- **WHEN** the app needs the Brique service-user credentials
+  (`BRICK_CLIENT_ID`/`BRICK_CLIENT_SECRET`, feature-gated by the structural
+  `BRICK_ENABLED` value)
+- **THEN** they come from `secret/santa/prod/pocketid/brique_user` at boot
+  like every other mapped block; the block's fields are optional and
+  `src/config.ts`'s existing rule (enabled brick requires the pair) stays the
+  fail-fast gate.
 
 ### Requirement: Fail-closed boot on incomplete secrets
 
@@ -122,12 +133,11 @@ the boot with a clear error before the server starts.
 
 ### Requirement: The Arcane prod env carries no santa app secret values
 
-The Arcane-managed prod `.env` SHALL NOT contain santa app secret values
-(session, OIDC client secret, SMTP/API keys, GitHub App private key). It
-SHALL hold only structural/non-secret values, the OpenBao bootstrap pair, and
-the named exceptions `BRICK_CLIENT_ID`/`BRICK_CLIENT_SECRET` (PocketID
-service-user credentials shared across environments, deliberately outside the
-`santa/prod` layout; relocating them is a tracked follow-up).
+The Arcane-managed prod `.env` SHALL NOT contain secret values. It SHALL hold
+only structural/non-secret values (ports, host, feature flags, telemetry
+endpoint, playlist dir) and the OpenBao bootstrap pair (`BAO_ROLE_ID` +
+`BAO_SECRET_ID`) — every secret-bearing value, including the brick
+service-user credentials, arrives from OpenBao at boot.
 
 #### Scenario: Stripped .env still boots green
 
@@ -139,9 +149,9 @@ service-user credentials shared across environments, deliberately outside the
 #### Scenario: Env content boundary
 
 - **WHEN** the Arcane prod `.env` is reviewed
-- **THEN** it holds structural values, the bootstrap pair, and `BRICK_*` only —
-  no `SESSION_SECRET`, `OIDC_CLIENT_SECRET`, `SMTP_PASS`, or
-  `FEEDBACK_GITHUB_PRIVATE_KEY` values.
+- **THEN** it holds structural values and the bootstrap pair only — no
+  `SESSION_SECRET`, `OIDC_CLIENT_SECRET`, `SMTP_PASS`,
+  `BRICK_CLIENT_SECRET`, or `FEEDBACK_GITHUB_PRIVATE_KEY` values.
 
 ### Requirement: Cutover without downtime and reversible
 
@@ -153,10 +163,11 @@ step by re-adding the secrets to the Arcane prod `.env`.
 
 - **WHEN** the cutover proceeds
 - **THEN** the order is: provision the OpenBao prod side → add the bootstrap
-  pair to the Arcane env → redeploy and verify vault-mode boot → only then
-  remove the app secret values from the `.env` → redeploy and verify again;
-  the container passes through untouched when the bootstrap pair is absent,
-  and while both sources exist the OpenBao values win.
+  pair to the Arcane env → redeploy and verify vault-mode boot; the container
+  passes through untouched when the bootstrap pair is absent, and while both
+  sources exist the OpenBao values win. Removing the remaining `.env` secret
+  values afterwards is owner-managed cleanup outside this sequence — the spec
+  does not mandate or gate it.
 
 #### Scenario: Rollback
 
@@ -164,19 +175,6 @@ step by re-adding the secrets to the Arcane prod `.env`.
 - **THEN** re-adding the previous secret values to the Arcane prod `.env` and
   removing the bootstrap pair restores the pre-cutover behaviour on the next
   redeploy (passthrough boot on `.env` values).
-
-### Requirement: Telemetry keeps flowing through the cutover
-
-The secret-delivery change SHALL NOT affect telemetry: the OTLP endpoint and
-telemetry identity stay structural values in the Arcane env, the container
-keeps exporting OTLP/HTTP to the LGTM collector on the `telemetry` network,
-and every cutover step ends with OTEL signals visible for the running version.
-
-#### Scenario: Signals after cutover
-
-- **WHEN** prod has been cut over to OpenBao-delivered secrets
-- **THEN** OTEL traces/metrics for `service.name=secret-santa`,
-  `deployment.environment=production` continue to appear in LGTM.
 
 ### Requirement: Missing-secret boot failure is observable
 

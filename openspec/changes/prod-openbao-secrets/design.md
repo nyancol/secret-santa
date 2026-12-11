@@ -65,8 +65,6 @@ anyone who can push to the repo).
   keeps the launcher).
 - No OpenBao server-side work in this change (owner prerequisites below).
 - No Arcane configuration changes by the agent (Arcane is owner-operated).
-- Relocating `BRICK_*` service-user credentials into the vault (tracked
-  follow-up).
 
 ## Decisions
 
@@ -114,6 +112,7 @@ long-lived secret value on the host is the bootstrap pair itself.
 | --- | --- | --- |
 | `app` | `app_origin`, `session_secret` | `APP_ORIGIN`, `SESSION_SECRET` |
 | `pocketid/<client>` | `issuer`, `client_id`, `client_secret` | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` |
+| `pocketid/brique_user` | `client_id`, `client_secret` | `BRICK_CLIENT_ID`, `BRICK_CLIENT_SECRET` |
 | `resend` | `smtp_host`, `smtp_port`, `smtp_user`, `api_key`, `smtp_secure`, `smtp_from` | `SMTP_*` (`api_key` → `SMTP_PASS`) |
 | `github-app` | `app_id`, `private_key`, `installation_id`, `repo` | `FEEDBACK_GITHUB_*` |
 
@@ -122,6 +121,13 @@ long-lived secret value on the host is the bootstrap pair itself.
   same block name `pocketid/client_u2m`, different prefix (`santa/prod` vs
   `santa/preprod`) and different client record, exactly as dev and preprod
   already do under their prefixes.
+- `pocketid/brique_user` holds the Brique service-user's PocketID
+  client-credentials pair; the owner has already provisioned it for both
+  environments (`secret/santa/prod/pocketid/brique_user` and
+  `secret/santa/preprod/pocketid/brique_user`). Its fields are optional:
+  `BRICK_ENABLED` stays a structural env value and `config.ts`'s existing
+  rule (enabled brick requires the pair) remains the fail-fast gate. Wiring
+  preprod consumption (`.env.preprod` assembly) is out of scope here.
 - Reach OpenBao by container name on the shared `openbao_default` network
   (`BAO_ADDR` default `http://openbao:8200`) — the same pattern the preprod CI
   fetcher adopted when the runner joined that network (commit `24892c9`).
@@ -140,8 +146,10 @@ missing required key — with an error naming keys/paths only.
   `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `SMTP_HOST`, `SMTP_PASS`,
   `FEEDBACK_GITHUB_APP_ID`, `FEEDBACK_GITHUB_PRIVATE_KEY`,
   `FEEDBACK_GITHUB_INSTALLATION_ID`.
-- **Optional (5):** `SMTP_PORT`, `SMTP_USER`, `SMTP_SECURE`, `SMTP_FROM`,
-  `FEEDBACK_GITHUB_REPO` — fall back to `config.ts` defaults.
+- **Optional (7):** `SMTP_PORT`, `SMTP_USER`, `SMTP_SECURE`, `SMTP_FROM`,
+  `FEEDBACK_GITHUB_REPO`, `BRICK_CLIENT_ID`, `BRICK_CLIENT_SECRET` — fall back
+  to `config.ts` defaults; the brick pair is feature-gated by the structural
+  `BRICK_ENABLED` value.
 - Two deliberate hardenings vs the preprod required list
   (`SESSION_SECRET`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `SMTP_PASS`,
   `FEEDBACK_GITHUB_PRIVATE_KEY`): prod also requires `OIDC_ISSUER` (login
@@ -158,15 +166,19 @@ missing required key — with an error naming keys/paths only.
   `COOKIE_SECURE`, `TRUST_PROXY`, `OTEL_*`, `ADS_*`, `PLAYLIST_*`,
   `FEEDBACK_GITHUB_REPO` if overridden, …);
 - the OpenBao bootstrap pair `BAO_ROLE_ID` + `BAO_SECRET_ID` (the only
-  secret-bearing values Arcane must hold — they *are* the fetch credential);
-- the named exception `BRICK_CLIENT_ID`/`BRICK_CLIENT_SECRET` (PocketID
-  service-user creds shared across envs, outside the `santa/prod` layout on
-  purpose; relocation is a follow-up, not silently dropped).
+  secret-bearing values Arcane must hold — they *are* the fetch credential).
+
+No secret-bearing app values remain: the brick service-user pair arrives from
+`secret/santa/prod/pocketid/brique_user` at boot like every other mapped
+block (already provisioned by the owner for both environments), so the Arcane
+env's last non-bootstrap secret is gone. The `compose.yaml` `BRICK_*`
+references/comment are aligned with the vault-sourced model during
+implementation (the refs may stay; the vault overlay wins).
 
 Known docs drift to reconcile during implementation: the `compose.yaml`
 header says the bootstrap may be supplied "optionally `*_FILE`", but the
 merged entrypoint reads the pair as plain env values only — either implement
-`*_FILE` support or fix the comment (task 1.2).
+`*_FILE` support or fix the comment (task 1.3).
 
 **D5. Rollout: no downtime, verify between every step, one-step rollback.**
 See Migration Plan. Two properties make this safe: the entrypoint passes
@@ -194,11 +206,12 @@ Agents report presence/shape only (e.g. "SESSION_SECRET set, length ok").
   order, and the incident runbook (`ops-incident`) already treats
   "re-add `.env` secrets" as the rollback.
 - [Stale duplicate values linger in the Arcane `.env` after cutover] →
-  harmless while present (vault wins) but invites drift; the cutover's final
-  step removes them, and the env-content-boundary requirement makes the
-  post-state reviewable.
+  harmless while present (vault wins) but invites drift; removing them is
+  owner-managed cleanup (the owner does it before/after redeploys at their
+  discretion), and the env-content-boundary requirement makes the post-state
+  reviewable.
 - [Boot-time fetch adds a startup dependency and ~latency before listen] →
-  bounded: 4 KV reads + 1 login over the shared docker network; healthcheck
+  bounded: 5 KV reads + 1 login over the shared docker network; healthcheck
   `start_period` already tolerates it.
 - [AppRole SecretID rotation/leak] → SecretID is single-scope (bootstrap
   only), stored with the dev role credentials outside every repo; rotation in
@@ -211,30 +224,29 @@ the runbook.
 
 1. **Prerequisites (out of scope, owner):** in OpenBao — create the
    `santa-prod` AppRole + read-only policy on `secret/santa/prod/*`; populate
-   the four blocks per D2 (distinct prod PocketID client); store
-   `role_id`/`secret_id` where the dev role's live (outside every repo).
+   the blocks per D2 (distinct prod PocketID client; `pocketid/brique_user`
+   is already provisioned for both environments); store `role_id`/`secret_id`
+   where the dev role's live (outside every repo).
 2. **Baseline:** prod runs as today on `.env` secrets (no behaviour change
    from this spec until step 3).
 3. **Activate:** add `BAO_ROLE_ID` + `BAO_SECRET_ID` to the Arcane prod env;
    redeploy. Entry point now runs vault mode; vault values supersede the
    still-present `.env` copies.
 4. **Verify (gate):** `/api/health` 200 `db: ok`; OIDC login round-trips;
-   publish email sends (SMTP_HOST present); feedback issue created; OTEL
-   signals visible in LGTM for the running version; boot logs show
-   `Loaded N values from OpenBao (secret/santa/prod)` and no secret values.
-5. **Strip:** remove the santa app secret values from the Arcane prod `.env`
-   (keep structural + `BAO_*` + `BRICK_*`); redeploy; repeat the step-4
-   verification. Cutover complete.
+   publish email sends (SMTP_HOST present); feedback issue created; boot logs
+   show `Loaded N values from OpenBao (secret/santa/prod)` and no secret
+   values. Cutover complete — the spec's mandated sequence ends here.
+5. **Cleanup (owner-managed, outside the mandated sequence):** the owner
+   removes the remaining secret values from the Arcane prod `.env` at their
+   discretion (before or after redeploys); while they linger, vault values
+   supersede them, so timing carries no correctness risk.
 6. **Rollback (any step):** re-add the previous secret values to the Arcane
    prod `.env` and remove the bootstrap pair; redeploy → passthrough boot on
    `.env` values, the exact pre-cutover behaviour.
 
 ## Open Questions
 
-- Whether to relocate `BRICK_*` into a future `secret/santa/prod/brick` block
-  (or a cross-env `secret/tooling/*` home): deferrable — it does not change
-  this change's contract; tracked as a follow-up for the owner.
 - Whether the `*_FILE` bootstrap variant should be implemented (Arcane docker
   secrets style) or the compose comment corrected: deferrable docs/code
-  reconciliation inside the frozen contract (task 1.2 decides with the
+  reconciliation inside the frozen contract (task 1.3 decides with the
   maintainer in PR review).
