@@ -96,6 +96,32 @@ describe("backup snapshot config + helpers", () => {
     expect(set.snapshotHookToken).toBe("secret-token");
   });
 
+  it("fails the boot in production when a non-empty token is too weak (mirrors SESSION_SECRET)", () => {
+    const base = {
+      NODE_ENV: "production",
+      PORT: "32311",
+      APP_ORIGIN: "https://santa.example",
+      DATABASE_PATH: ":memory:",
+      SESSION_SECRET: "production-session-secret-32-chars!!",
+    };
+    // Short non-empty token = brute-forceable credential on a session-gate-
+    // bypassing route: fail the boot rather than arm the endpoint silently.
+    expect(() =>
+      loadConfig({ ...base, SNAPSHOT_HOOK_TOKEN: "short" } as NodeJS.ProcessEnv),
+    ).toThrow(/SNAPSHOT_HOOK_TOKEN/);
+    // Absent/empty stays free (endpoint disabled, boot unaffected).
+    expect(
+      loadConfig({ ...base, SNAPSHOT_HOOK_TOKEN: "" } as NodeJS.ProcessEnv).snapshotHookToken,
+    ).toBe("");
+    // A full-strength token boots.
+    expect(
+      loadConfig({
+        ...base,
+        SNAPSHOT_HOOK_TOKEN: "hook-token-with-32-characters-minimum-ok!!",
+      } as NodeJS.ProcessEnv).snapshotHookToken,
+    ).toBe("hook-token-with-32-characters-minimum-ok!!");
+  });
+
   it("snapshotDir targets the database directory; :memory: falls back to tmpdir", () => {
     const base = {
       NODE_ENV: "test",

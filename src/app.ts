@@ -14,7 +14,7 @@ import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
 import { registerChristmasRoutes } from "./christmas/routes.js";
 import { registerFeedbackRoutes } from "./feedback/routes.js";
-import { registerBackupRoutes } from "./backup/routes.js";
+import { registerBackupRoutes, SNAPSHOT_ROUTE } from "./backup/routes.js";
 import { buildPinoOptions } from "./observability/logger.js";
 import { packageVersion } from "./observability/env.js";
 import { registerSecurity } from "./security.js";
@@ -28,8 +28,9 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/dev-login", // only registered when DEV_LOGIN=true + non-production; 404 otherwise
   // Machine-to-machine snapshot hook: authenticated inside the route with the
   // SNAPSHOT_HOOK_TOKEN bearer secret (not the session gate). Only registered
-  // when the token is configured; 404 otherwise (fail closed).
-  "/api/v1/backup/snapshot",
+  // when the token is configured; 404 otherwise (fail closed). The constant
+  // keeps the allowlist and the route definition in lockstep.
+  SNAPSHOT_ROUTE,
   "/api/v1/openapi.json",
 ]);
 

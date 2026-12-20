@@ -65,7 +65,9 @@ export function registerBackupRoutes(app: FastifyInstance, config: AppConfig): v
   // The hook takes no request body, and no body quirk may ever fail a
   // snapshot: a scoped parser discards whatever the caller sends (an empty
   // application/json body would otherwise be a 400, unknown content types a
-  // 415). Encapsulation keeps the default parsers for every other route.
+  // 415). req.body intentionally carries the raw (string/buffer) payload —
+  // the handler never reads it. Encapsulation keeps the default parsers for
+  // every other route.
   app.register(async (scope) => {
     scope.addContentTypeParser("application/json", { parseAs: "string" }, (_req, body, done) => {
       done(null, body);
@@ -88,12 +90,13 @@ export function registerBackupRoutes(app: FastifyInstance, config: AppConfig): v
         if (!tokensMatch(token, config.snapshotHookToken)) throw forbidden();
 
         if (inFlight) throw new HttpError(409, "snapshot_in_progress");
-        const run = createBackupSnapshot(app.sqlite, { dir: snapshotDir(config) }).finally(() => {
+        // Assigned synchronously before any await: the guard is race-free by
+        // construction (two requests cannot both pass the check above).
+        inFlight = createBackupSnapshot(app.sqlite, { dir: snapshotDir(config) }).finally(() => {
           inFlight = null;
         });
-        inFlight = run;
         try {
-          const result = await run;
+          const result = await inFlight;
           app.log.info(
             { bytes: result.bytes, durationMs: result.durationMs },
             "backup snapshot written",

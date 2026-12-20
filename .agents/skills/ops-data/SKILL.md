@@ -32,7 +32,10 @@ database on demand:
 - **Auth:** scoped hook secret (OpenBao `secret/santa/prod/backup`, field
   `hook_secret` → env `SNAPSHOT_HOOK_TOKEN` at boot; preprod twin
   `secret/santa/preprod/backup` via `.env.preprod`). NOT the user session
-  gate, NOT public. Unset/empty token = endpoint disabled (404, fail closed).
+  gate, NOT public. Unset/empty token = endpoint disabled (404, fail closed);
+  in production a non-empty token shorter than 32 chars fails the boot.
+  Generate the secret as a single-line random string (32+ chars, no quotes
+  or newlines — quoting would mangle it on the env-file path).
 - **Non-2xx = fail closed:** any auth failure, concurrent snapshot (409),
   copy timeout, or failed `integrity_check` returns non-2xx — the calling
   webhook must then abort the volume snapshot job. Never back up on a

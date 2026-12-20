@@ -144,7 +144,9 @@ export async function createBackupSnapshot(
   const finalPath = path.join(dir, SNAPSHOT_FILENAME);
 
   // Sweep temp files left by a previous crashed run. The app is the single
-  // writer to its data volume, so nothing legitimate owns these names.
+  // writer to its data volume, so nothing legitimate owns these names —
+  // same-process concurrency is excluded by the route's 409 in-flight guard
+  // (src/backup/routes.ts); only a crashed run can leave these behind.
   // Best-effort: a readdir failure is not fatal — the copy below surfaces
   // real IO errors.
   try {
@@ -177,6 +179,11 @@ export async function createBackupSnapshot(
         return undefined as unknown as number; // keep default pacing
       }) as (info: Database.BackupMetadata) => number,
     });
+    // Mark the copy's rejection handled up front: the timeout race (or any
+    // future early-return path) must never turn an aborted copy into an
+    // unhandled rejection. The catch block still awaits settlement before
+    // unlinking the temp file.
+    backupPromise.catch(() => {});
     try {
       await Promise.race([
         backupPromise,

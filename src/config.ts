@@ -260,6 +260,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // entrypoint.mjs); preprod from .env.preprod (secret/santa/preprod/backup).
   // The value is never committed or logged — reference the vault path only.
   const snapshotHookToken = (env.SNAPSHOT_HOOK_TOKEN ?? "").trim();
+  // The endpoint bypasses the session gate on a route that is also reachable
+  // through Caddy, so a present-but-weak token is a brute-forceable
+  // credential: same bar as SESSION_SECRET above (production only — unset
+  // stays free, presence demands strength).
+  if (nodeEnv === "production" && snapshotHookToken !== "" && snapshotHookToken.length < 32) {
+    throw new Error(
+      "Invalid config: SNAPSHOT_HOOK_TOKEN must be at least 32 chars in production (or unset to disable the endpoint).",
+    );
+  }
 
   return {
     port,

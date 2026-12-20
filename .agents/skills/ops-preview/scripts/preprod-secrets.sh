@@ -51,9 +51,15 @@ fetch() {
   status="${resp##*$'\n'}"
   body="${resp%$'\n'*}"
   if [ "$status" = "200" ]; then
-    printf '%s' "$body" | python3 -c 'import sys,json
+    # Guard the parse too: a 200 with a non-JSON / non-KV body (proxy error
+    # page, malformed envelope) must degrade to the same warning path, not a
+    # python traceback followed by silently-empty values.
+    if printf '%s' "$body" | python3 -c 'import sys,json
 for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
-    print(f"{k}={v}")'
+    print(f"{k}={v}")' 2>/dev/null; then
+      return 0
+    fi
+    echo "::warning::OpenBao returned an unreadable body for santa/preprod/$1 (HTTP 200) — treating values as absent" >&2
     return 0
   fi
   if [ "$status" = "404" ]; then

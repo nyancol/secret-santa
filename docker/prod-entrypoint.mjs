@@ -125,7 +125,14 @@ async function requestJson(addr, path, { method = "GET", token, body } = {}, fet
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  try {
+    return await res.json();
+  } catch (err) {
+    // A 200 with a non-JSON body (proxy error page, corrupt response) must
+    // surface as a VaultError naming the path, not a raw SyntaxError —
+    // failure classification in fetchKvSub relies on VaultError instances.
+    throw new VaultError(`OpenBao ${method} ${path} returned a non-JSON body: ${err.message}`);
+  }
 }
 
 /** AppRole login → client token. */
@@ -254,6 +261,15 @@ export async function run(argv, env) {
   }
   const overlay = await loadVaultEnv(env);
   const childEnv = { ...env, ...overlay };
+  // Vault mode is authoritative for mapped secrets: a target the vault did
+  // not provide must not survive from the orchestrator env — a stale value
+  // would silently re-enable a feature the vault says is off (e.g. an
+  // optional SNAPSHOT_HOOK_TOKEN defeating the fail-closed contract). Same
+  // class of concern as the SecretID scrub below.
+  const mappedTargets = new Set(SECRET_MAP.map((m) => m[2]));
+  for (const target of mappedTargets) {
+    if (!(target in overlay)) delete childEnv[target];
+  }
   // Bootstrap single-use credentials: the token is revoked, the SecretID
   // must not linger in the app's environment (docker inspect surface).
   delete childEnv.BAO_SECRET_ID;

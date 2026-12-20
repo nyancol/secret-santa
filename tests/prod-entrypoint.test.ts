@@ -351,6 +351,40 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     expect(out.r).toBe("role-id");
   });
 
+  it("e2e: vault mode is authoritative — an ambient optional target the vault did not provide is scrubbed", async () => {
+    // Vault without the backup entry (404): SNAPSHOT_HOOK_TOKEN must end up
+    // UNSET even if the orchestrator env carried a stale value, so the
+    // fail-closed contract holds ("absent vault entry => endpoint disabled").
+    const { url, close } = await startStub({ backup: null });
+    closer = close;
+    const probe = "console.log(JSON.stringify({t:process.env.SNAPSHOT_HOOK_TOKEN}))";
+    const { code, stdout } = await runEntrypoint(["node", "-e", probe], {
+      ...process.env,
+      BAO_ADDR: url,
+      BAO_ROLE_ID: "role-id",
+      BAO_SECRET_ID: "secret-id",
+      SNAPSHOT_HOOK_TOKEN: "stale-ambient-value",
+    });
+    expect(code).toBe(0);
+    const out = JSON.parse(stdout.trim().split("\n").at(-1) as string);
+    expect(out.t).toBeUndefined();
+  });
+
+  it("e2e: vault mode passes through a provided optional target", async () => {
+    const { url, close } = await startStub();
+    closer = close;
+    const probe = "console.log(JSON.stringify({t:process.env.SNAPSHOT_HOOK_TOKEN}))";
+    const { code, stdout } = await runEntrypoint(["node", "-e", probe], {
+      ...process.env,
+      BAO_ADDR: url,
+      BAO_ROLE_ID: "role-id",
+      BAO_SECRET_ID: "secret-id",
+    });
+    expect(code).toBe(0);
+    const out = JSON.parse(stdout.trim().split("\n").at(-1) as string);
+    expect(out.t).toBe("hook-token-value");
+  });
+
   it("e2e: without bootstrap credentials it passes through untouched", async () => {
     const probe = "console.log('passthrough:'+process.env.APP_ORIGIN)";
     const { code, stdout } = await runEntrypoint(["node", "-e", probe], {
