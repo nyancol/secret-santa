@@ -40,6 +40,10 @@ export interface AppConfig {
   feedbackGithubInstallationId: string;
   feedbackGithubRepo: string;
   feedbackEnabled: boolean;
+  /** Pre-backup snapshot hook token (zerobyte webhook): scoped M2M bearer
+   * secret, NOT the user session gate. Optional — unset/empty disables
+   * POST /api/v1/backup/snapshot (404, fail closed) without affecting boot. */
+  snapshotHookToken: string;
   playlistDir: string;
   smtpHost: string;
   smtpPort: number;
@@ -248,6 +252,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("Invalid config: EMAIL_MODE=smtp requires SMTP_HOST to be set.");
   }
 
+  // Pre-backup snapshot hook (zerobyte webhook target). A scoped machine-to-
+  // machine bearer secret — not the user session gate. Optional by design:
+  // unset/empty leaves POST /api/v1/backup/snapshot unregistered (404, fail
+  // closed) and never blocks boot. Prod fetches it at boot from OpenBao
+  // (secret/santa/prod/backup field hook_secret via docker/prod-
+  // entrypoint.mjs); preprod from .env.preprod (secret/santa/preprod/backup).
+  // The value is never committed or logged — reference the vault path only.
+  const snapshotHookToken = (env.SNAPSHOT_HOOK_TOKEN ?? "").trim();
+
   return {
     port,
     host: env.HOST ?? "0.0.0.0",
@@ -287,6 +300,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     feedbackGithubInstallationId,
     feedbackGithubRepo,
     feedbackEnabled: feedbackSome,
+    snapshotHookToken,
     // Christmas playlist: host directory holding normal/ + metal/ subdirs.
     // PLAYLIST_DIR wins when set (container path via compose); otherwise the
     // host path PLAYLIST_HOST_DIR is used directly (dev/preprod checkouts);

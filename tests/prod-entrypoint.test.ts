@@ -7,6 +7,7 @@ import {
   DEFAULT_BAO_ADDR,
   fetchKvSub,
   loadVaultEnv,
+  REQUIRED_ENVS,
   revokeSelf,
   VaultError,
 } from "../docker/prod-entrypoint.mjs";
@@ -41,6 +42,10 @@ const FIXTURES: Record<string, Record<string, unknown>> = {
     private_key: "-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n",
     installation_id: "187225657",
     repo: "nyancol/secret-santa",
+  },
+  // OPTIONAL snapshot hook mapping (zerobyte webhook token).
+  backup: {
+    hook_secret: "hook-token-value",
   },
 };
 
@@ -135,6 +140,7 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
       FEEDBACK_GITHUB_PRIVATE_KEY: expect.stringContaining("BEGIN PRIVATE KEY"),
       FEEDBACK_GITHUB_INSTALLATION_ID: "187225657",
       FEEDBACK_GITHUB_REPO: "nyancol/secret-santa",
+      SNAPSHOT_HOOK_TOKEN: "hook-token-value",
       EMAIL_MODE: "smtp",
     });
     // Token used for reads, then revoked immediately (with-santa-dev model).
@@ -172,6 +178,28 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     expect(overlay).not.toHaveProperty("BRICK_CLIENT_ID");
     expect(overlay).not.toHaveProperty("BRICK_CLIENT_SECRET");
     expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
+  });
+
+  it("maps the optional snapshot hook token but never requires it", () => {
+    // OPTIONAL = not in REQUIRED_ENVS: an absent vault entry must never
+    // abort the boot, only leave the endpoint disabled.
+    expect(REQUIRED_ENVS).not.toContain("SNAPSHOT_HOOK_TOKEN");
+  });
+
+  it("absent backup secret leaves SNAPSHOT_HOOK_TOKEN unset without failing the boot", async () => {
+    // Vault without the backup entry (KV 404): optional read resolves null.
+    const { url, close } = await startStub({ backup: null });
+    closer = close;
+    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
+    expect(overlay).not.toHaveProperty("SNAPSHOT_HOOK_TOKEN");
+    expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
+  });
+
+  it("empty backup secret leaves SNAPSHOT_HOOK_TOKEN unset (endpoint disabled)", async () => {
+    const { url, close } = await startStub({ backup: { hook_secret: "" } });
+    closer = close;
+    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
+    expect(overlay).not.toHaveProperty("SNAPSHOT_HOOK_TOKEN");
   });
 
   it("fails closed on a missing required value without leaking secrets", async () => {

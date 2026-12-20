@@ -36,6 +36,11 @@ services:
       FEEDBACK_GITHUB_APP_ID: "${FEEDBACK_GITHUB_APP_ID:-}"
       FEEDBACK_GITHUB_PRIVATE_KEY: "${FEEDBACK_GITHUB_PRIVATE_KEY:-}"
       FEEDBACK_GITHUB_INSTALLATION_ID: "${FEEDBACK_GITHUB_INSTALLATION_ID:-}"
+      # OPTIONAL pre-backup snapshot hook (zerobyte webhook). Empty/absent =
+      # POST /api/v1/backup/snapshot stays disabled (404, fail closed).
+      # Sourced from secret/santa/preprod/backup (field hook_secret) via
+      # .env.preprod — never committed.
+      SNAPSHOT_HOOK_TOKEN: "${SNAPSHOT_HOOK_TOKEN:-}"
     volumes:
       # Own named volume (project prefix `secret-santa-preprod` isolates it anyway).
       - secret-santa-preprod-data:/data

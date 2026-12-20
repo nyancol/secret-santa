@@ -96,6 +96,11 @@ EOT
   echo "FEEDBACK_GITHUB_PRIVATE_KEY=$(q "$(get github-app private_key)")"
   echo "FEEDBACK_GITHUB_INSTALLATION_ID=$(q "$(get github-app installation_id)")"
   echo "FEEDBACK_GITHUB_REPO=$(q "$(get github-app repo)")"
+  # OPTIONAL pre-backup snapshot hook (zerobyte webhook). Absent vault entry
+  # (secret/santa/preprod/backup) → empty value → the endpoint stays disabled
+  # (fail closed). Deliberately NOT in the required-keys check below; never
+  # log or commit the value — reference the vault path only.
+  echo "SNAPSHOT_HOOK_TOKEN=$(q "$(get backup hook_secret)")"
 } > "$OUT"
 chmod 600 "$OUT"
 
