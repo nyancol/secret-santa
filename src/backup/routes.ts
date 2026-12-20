@@ -74,32 +74,41 @@ export function registerBackupRoutes(app: FastifyInstance, config: AppConfig): v
       done(null, body);
     });
 
-    scope.post(SNAPSHOT_ROUTE, { config: rateLimitPresets.backup }, async (req, reply) => {
-      const token = bearerToken(req);
-      if (!token) throw unauthorized();
-      if (!tokensMatch(token, config.snapshotHookToken)) throw forbidden();
+    // bodyLimit keeps unauthenticated buffering small (this path skips the
+    // session gate). Deliberately NOT 0: zerobyte sends a default JSON
+    // backup-context body when the hook body field is left empty, and
+    // rejecting every body would fail every nightly run. 64KB bounds the
+    // exposure while tolerating any sane hook payload.
+    scope.post(
+      SNAPSHOT_ROUTE,
+      { config: rateLimitPresets.backup, bodyLimit: 65_536 },
+      async (req, reply) => {
+        const token = bearerToken(req);
+        if (!token) throw unauthorized();
+        if (!tokensMatch(token, config.snapshotHookToken)) throw forbidden();
 
-      if (inFlight) throw new HttpError(409, "snapshot_in_progress");
-      const run = createBackupSnapshot(app.sqlite, { dir: snapshotDir(config) }).finally(() => {
-        inFlight = null;
-      });
-      inFlight = run;
-      try {
-        const result = await run;
-        app.log.info(
-          { bytes: result.bytes, durationMs: result.durationMs },
-          "backup snapshot written",
-        );
-        return reply.code(200).send({
-          status: "ok",
-          integrity: "ok",
-          bytes: result.bytes,
-          durationMs: result.durationMs,
+        if (inFlight) throw new HttpError(409, "snapshot_in_progress");
+        const run = createBackupSnapshot(app.sqlite, { dir: snapshotDir(config) }).finally(() => {
+          inFlight = null;
         });
-      } catch (err) {
-        app.log.error({ err }, "backup snapshot failed");
-        throw new HttpError(500, "snapshot_failed");
-      }
-    });
+        inFlight = run;
+        try {
+          const result = await run;
+          app.log.info(
+            { bytes: result.bytes, durationMs: result.durationMs },
+            "backup snapshot written",
+          );
+          return reply.code(200).send({
+            status: "ok",
+            integrity: "ok",
+            bytes: result.bytes,
+            durationMs: result.durationMs,
+          });
+        } catch (err) {
+          app.log.error({ err }, "backup snapshot failed");
+          throw new HttpError(500, "snapshot_failed");
+        }
+      },
+    );
   });
 }

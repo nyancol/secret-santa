@@ -39,13 +39,28 @@ if [ -z "${BAO_TOKEN:-}" ]; then
   unset JWT OIDC_RESP LOGIN_RESP
 fi
 
-# fetch <sub-secret>: its data map as "key=value" lines on stdout
+# fetch <sub-secret>: its data map as "key=value" lines on stdout.
+# A 404 (absent entry) stays silent — optional entries rely on that. Any
+# other failure emits a ::warning:: and yields empty values: required
+# entries are still caught by the MISSING check below, optional ones degrade
+# to their disabled state. Never a python traceback for a routine absence.
 fetch() {
-  curl -fsS -H "X-Vault-Token: $BAO_TOKEN" \
-    "$BAO_ADDR/v1/secret/data/santa/preprod/$1" \
-    | python3 -c 'import sys,json
+  local resp status body
+  resp="$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+    -w $'\n%{http_code}' "$BAO_ADDR/v1/secret/data/santa/preprod/$1" 2>/dev/null)" || resp=""
+  status="${resp##*$'\n'}"
+  body="${resp%$'\n'*}"
+  if [ "$status" = "200" ]; then
+    printf '%s' "$body" | python3 -c 'import sys,json
 for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
     print(f"{k}={v}")'
+    return 0
+  fi
+  if [ "$status" = "404" ]; then
+    return 0  # absent entry: silent, values stay empty
+  fi
+  echo "::warning::OpenBao read for santa/preprod/$1 failed (HTTP ${status:-none}) — treating values as absent" >&2
+  return 0
 }
 
 # q <value>: double-quote values containing whitespace, quotes or backslashes

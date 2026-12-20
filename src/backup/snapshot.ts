@@ -157,6 +157,7 @@ export async function createBackupSnapshot(
     // ignore
   }
 
+  let backupPromise: Promise<Database.BackupMetadata> | null = null;
   try {
     // Online backup: consistent point-in-time copy while the app keeps
     // serving. The progress callback doubles as the timeout guard — throwing
@@ -164,18 +165,21 @@ export async function createBackupSnapshot(
     // a fresh destination file is removed by the library itself). Returning
     // undefined keeps the library's default pacing (100 pages per tick);
     // a numeric 0 would mean "copy zero pages per tick" — an infinite loop.
+    // (Verified against better-sqlite3@13.2.0 lib/methods/backup.js: a
+    // non-number return leaves the current rate untouched.)
     const startedAt = Date.now();
     let timer: NodeJS.Timeout | undefined;
+    backupPromise = sqlite.backup(temp, {
+      progress: ((info: Database.BackupMetadata) => {
+        if (Date.now() - startedAt > timeoutMs) {
+          throw new SnapshotError(`snapshot copy exceeded ${timeoutMs}ms`);
+        }
+        return undefined as unknown as number; // keep default pacing
+      }) as (info: Database.BackupMetadata) => number,
+    });
     try {
       await Promise.race([
-        sqlite.backup(temp, {
-          progress: ((info: Database.BackupMetadata) => {
-            if (Date.now() - startedAt > timeoutMs) {
-              throw new SnapshotError(`snapshot copy exceeded ${timeoutMs}ms`);
-            }
-            return undefined as unknown as number; // keep default pacing
-          }) as (info: Database.BackupMetadata) => number,
-        }),
+        backupPromise,
         // Wall-clock guard: also fires when the copy stalls inside a single
         // synchronous tick (the progress callback would never run then).
         new Promise<never>((_, reject) => {
@@ -190,7 +194,8 @@ export async function createBackupSnapshot(
     }
 
     // Durability before the swap: flush the temp file to stable storage.
-    const fd = await fsp.open(temp, "r");
+    // ("r+": FlushFileBuffers on Windows needs a writable handle.)
+    const fd = await fsp.open(temp, "r+");
     try {
       await fd.sync();
     } finally {
@@ -209,6 +214,18 @@ export async function createBackupSnapshot(
     const bytes = (await fsp.stat(finalPath)).size;
     return { file: finalPath, bytes, durationMs: Date.now() - started };
   } catch (err) {
+    // The timeout race can reject before the aborted copy itself has settled
+    // (the progress guard throws at its next tick). Await the copy's
+    // settlement before unlinking its destination — better-sqlite3 always
+    // settles its backup promise (progress-throw → reject), so this cannot
+    // hang, and it keeps the caller's in-flight window honest (a concurrent
+    // snapshot must not race the aborted copy on the same sqlite handle).
+    if (backupPromise) {
+      await backupPromise.then(
+        () => {},
+        () => {},
+      );
+    }
     await removeTemp(temp);
     throw err;
   }

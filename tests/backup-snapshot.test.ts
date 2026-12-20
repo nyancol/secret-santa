@@ -178,9 +178,23 @@ describe("createBackupSnapshot", () => {
 
   it("aborts and cleans the temp file when the copy exceeds the timeout", async () => {
     const fake = {
-      backup: async (dest: string) => {
+      // Faithful to better-sqlite3's contract (lib/methods/backup.js): tick
+      // the progress callback via setImmediate until it throws (the abort),
+      // then reject. The timeout race rejects first; the cleanup must wait
+      // for this settlement before unlinking the temp file.
+      backup: (dest: string, opts: { progress: (info: unknown) => void }) => {
         fs.writeFileSync(dest, "partial garbage");
-        return new Promise(() => {}); // never settles
+        return new Promise<never>((_resolve, reject) => {
+          const tick = () => {
+            try {
+              opts.progress({ totalPages: 1, remainingPages: 1 });
+              setImmediate(tick);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          setImmediate(tick);
+        });
       },
     } as unknown as Database.Database;
     await expect(createBackupSnapshot(fake, { dir, timeoutMs: 30 })).rejects.toBeInstanceOf(

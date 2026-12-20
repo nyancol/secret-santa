@@ -254,6 +254,37 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     ).rejects.toThrow(/no data/);
   });
 
+  it("optional sub: a 403 policy error still fails loudly (never silently disabled)", async () => {
+    const forbiddenFetch = async () =>
+      new Response(JSON.stringify({ errors: ["permission denied"] }), { status: 403 });
+    await expect(
+      fetchKvSub(
+        "http://x",
+        "tok",
+        "secret",
+        "santa/prod",
+        "backup",
+        forbiddenFetch as typeof fetch,
+        {
+          optional: true,
+        },
+      ),
+    ).rejects.toThrow(VaultError);
+  });
+
+  it("optional sub: an empty data envelope resolves null instead of throwing", async () => {
+    const emptyFetch = async () =>
+      new Response(JSON.stringify({ data: {} }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    await expect(
+      fetchKvSub("http://x", "tok", "secret", "santa/prod", "backup", emptyFetch as typeof fetch, {
+        optional: true,
+      }),
+    ).resolves.toBeNull();
+  });
+
   it("revokeSelf failure only warns (values are already in RAM)", async () => {
     const failingFetch = async () => new Response("nope", { status: 500 });
     await expect(

@@ -41,7 +41,10 @@ export const DEFAULT_BAO_ADDR = "http://openbao:8200";
 export const DEFAULT_KV_MOUNT = "secret";
 export const DEFAULT_PREFIX = "santa/prod";
 
-// [kv sub-path, vault field, target env var]
+// [kv sub-path, vault field, target env var, optional?]
+// The 4th element marks an OPTIONAL mapping: an absent/empty vault sub-path
+// leaves its target env unset (never fails the boot). Omit it for required
+// mappings, whose absence aborts via REQUIRED_ENVS.
 export const SECRET_MAP = [
   ["app", "app_origin", "APP_ORIGIN"],
   ["app", "session_secret", "SESSION_SECRET"],
