@@ -105,7 +105,11 @@ async function syncDirectory(dir: string): Promise<void> {
 export async function assertSnapshotIntegrity(file: string): Promise<void> {
   let snap: Database.Database;
   try {
-    snap = new Database(file, { readonly: true, fileMustExist: true });
+    // Bounded busy-wait (better-sqlite3's default is 5s): the file was just
+    // written by this process and is never contended — a wait would only
+    // mask an environment problem. Synchronous by nature: the caller's
+    // webhook timeout remains the outer bound (fail closed).
+    snap = new Database(file, { readonly: true, fileMustExist: true, timeout: 1_000 });
   } catch (err) {
     throw new SnapshotError(
       `snapshot is not a readable sqlite database: ${err instanceof Error ? err.message : String(err)}`,
