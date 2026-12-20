@@ -14,6 +14,7 @@ import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
 import { registerChristmasRoutes } from "./christmas/routes.js";
 import { registerFeedbackRoutes } from "./feedback/routes.js";
+import { registerBackupRoutes, SNAPSHOT_ROUTE } from "./backup/routes.js";
 import { buildPinoOptions } from "./observability/logger.js";
 import { packageVersion } from "./observability/env.js";
 import { registerSecurity } from "./security.js";
@@ -25,6 +26,11 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/login",
   "/api/auth/callback",
   "/api/auth/dev-login", // only registered when DEV_LOGIN=true + non-production; 404 otherwise
+  // Machine-to-machine snapshot hook: authenticated inside the route with the
+  // SNAPSHOT_HOOK_TOKEN bearer secret (not the session gate). Only registered
+  // when the token is configured; 404 otherwise (fail closed). The constant
+  // keeps the allowlist and the route definition in lockstep.
+  SNAPSHOT_ROUTE,
   "/api/v1/openapi.json",
 ]);
 
@@ -140,6 +146,9 @@ export async function buildApp(
   registerProfileRoutes(app);
   registerChristmasRoutes(app, { config });
   registerFeedbackRoutes(app, { config });
+  // Pre-backup snapshot hook (zerobyte webhook): registers only when
+  // SNAPSHOT_HOOK_TOKEN is configured; otherwise 404 (fail closed).
+  registerBackupRoutes(app, config);
   const { registerAdsRoutes } = await import("./ads/routes.js");
   registerAdsRoutes(app, config);
   const { registerLibraryRoutes } = await import("./ads/library.routes.js");

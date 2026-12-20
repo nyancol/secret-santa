@@ -7,6 +7,7 @@ import {
   DEFAULT_BAO_ADDR,
   fetchKvSub,
   loadVaultEnv,
+  REQUIRED_ENVS,
   revokeSelf,
   VaultError,
 } from "../docker/prod-entrypoint.mjs";
@@ -41,6 +42,10 @@ const FIXTURES: Record<string, Record<string, unknown>> = {
     private_key: "-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n",
     installation_id: "187225657",
     repo: "nyancol/secret-santa",
+  },
+  // OPTIONAL snapshot hook mapping (zerobyte webhook token).
+  backup: {
+    hook_secret: "hook-token-value",
   },
 };
 
@@ -135,6 +140,7 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
       FEEDBACK_GITHUB_PRIVATE_KEY: expect.stringContaining("BEGIN PRIVATE KEY"),
       FEEDBACK_GITHUB_INSTALLATION_ID: "187225657",
       FEEDBACK_GITHUB_REPO: "nyancol/secret-santa",
+      SNAPSHOT_HOOK_TOKEN: "hook-token-value",
       EMAIL_MODE: "smtp",
     });
     // Token used for reads, then revoked immediately (with-santa-dev model).
@@ -172,6 +178,28 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     expect(overlay).not.toHaveProperty("BRICK_CLIENT_ID");
     expect(overlay).not.toHaveProperty("BRICK_CLIENT_SECRET");
     expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
+  });
+
+  it("maps the optional snapshot hook token but never requires it", () => {
+    // OPTIONAL = not in REQUIRED_ENVS: an absent vault entry must never
+    // abort the boot, only leave the endpoint disabled.
+    expect(REQUIRED_ENVS).not.toContain("SNAPSHOT_HOOK_TOKEN");
+  });
+
+  it("absent backup secret leaves SNAPSHOT_HOOK_TOKEN unset without failing the boot", async () => {
+    // Vault without the backup entry (KV 404): optional read resolves null.
+    const { url, close } = await startStub({ backup: null });
+    closer = close;
+    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
+    expect(overlay).not.toHaveProperty("SNAPSHOT_HOOK_TOKEN");
+    expect(overlay.SESSION_SECRET).toBe("super-secret-session-32-chars-minimum-ok");
+  });
+
+  it("empty backup secret leaves SNAPSHOT_HOOK_TOKEN unset (endpoint disabled)", async () => {
+    const { url, close } = await startStub({ backup: { hook_secret: "" } });
+    closer = close;
+    const overlay = await loadVaultEnv({ ...BOOTSTRAP, BAO_ADDR: url });
+    expect(overlay).not.toHaveProperty("SNAPSHOT_HOOK_TOKEN");
   });
 
   it("fails closed on a missing required value without leaking secrets", async () => {
@@ -224,6 +252,37 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     await expect(
       fetchKvSub("http://x", "tok", "secret", "santa/prod", "app", fakeFetch as typeof fetch),
     ).rejects.toThrow(/no data/);
+  });
+
+  it("optional sub: a 403 policy error still fails loudly (never silently disabled)", async () => {
+    const forbiddenFetch = async () =>
+      new Response(JSON.stringify({ errors: ["permission denied"] }), { status: 403 });
+    await expect(
+      fetchKvSub(
+        "http://x",
+        "tok",
+        "secret",
+        "santa/prod",
+        "backup",
+        forbiddenFetch as typeof fetch,
+        {
+          optional: true,
+        },
+      ),
+    ).rejects.toThrow(VaultError);
+  });
+
+  it("optional sub: an empty data envelope resolves null instead of throwing", async () => {
+    const emptyFetch = async () =>
+      new Response(JSON.stringify({ data: {} }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    await expect(
+      fetchKvSub("http://x", "tok", "secret", "santa/prod", "backup", emptyFetch as typeof fetch, {
+        optional: true,
+      }),
+    ).resolves.toBeNull();
   });
 
   it("revokeSelf failure only warns (values are already in RAM)", async () => {
@@ -290,6 +349,40 @@ describe("prod entrypoint (OpenBao AppRole boot loader)", () => {
     });
     expect(out.b).toBeUndefined();
     expect(out.r).toBe("role-id");
+  });
+
+  it("e2e: vault mode is authoritative — an ambient optional target the vault did not provide is scrubbed", async () => {
+    // Vault without the backup entry (404): SNAPSHOT_HOOK_TOKEN must end up
+    // UNSET even if the orchestrator env carried a stale value, so the
+    // fail-closed contract holds ("absent vault entry => endpoint disabled").
+    const { url, close } = await startStub({ backup: null });
+    closer = close;
+    const probe = "console.log(JSON.stringify({t:process.env.SNAPSHOT_HOOK_TOKEN}))";
+    const { code, stdout } = await runEntrypoint(["node", "-e", probe], {
+      ...process.env,
+      BAO_ADDR: url,
+      BAO_ROLE_ID: "role-id",
+      BAO_SECRET_ID: "secret-id",
+      SNAPSHOT_HOOK_TOKEN: "stale-ambient-value",
+    });
+    expect(code).toBe(0);
+    const out = JSON.parse(stdout.trim().split("\n").at(-1) as string);
+    expect(out.t).toBeUndefined();
+  });
+
+  it("e2e: vault mode passes through a provided optional target", async () => {
+    const { url, close } = await startStub();
+    closer = close;
+    const probe = "console.log(JSON.stringify({t:process.env.SNAPSHOT_HOOK_TOKEN}))";
+    const { code, stdout } = await runEntrypoint(["node", "-e", probe], {
+      ...process.env,
+      BAO_ADDR: url,
+      BAO_ROLE_ID: "role-id",
+      BAO_SECRET_ID: "secret-id",
+    });
+    expect(code).toBe(0);
+    const out = JSON.parse(stdout.trim().split("\n").at(-1) as string);
+    expect(out.t).toBe("hook-token-value");
   });
 
   it("e2e: without bootstrap credentials it passes through untouched", async () => {

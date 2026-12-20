@@ -106,4 +106,7 @@ export const rateLimitPresets = {
   feedback: { rateLimit: { max: 5, timeWindow: "1 minute" } },
   /** Ads serve/track: high-frequency polling + impression beacons. */
   ads: { rateLimit: { max: 120, timeWindow: "1 minute" } },
+  /** Backup snapshot hook: machine-to-machine bearer endpoint (zerobyte
+   * webhook). Tight limit — legit traffic is one call per backup job. */
+  backup: { rateLimit: { max: 30, timeWindow: "1 minute" } },
 } as const;
