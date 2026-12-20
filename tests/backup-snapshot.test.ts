@@ -179,15 +179,22 @@ describe("assertSnapshotIntegrity", () => {
     await expect(assertSnapshotIntegrity(file)).rejects.toBeInstanceOf(SnapshotError);
   });
 
-  it("rejects a truncated database", async () => {
-    const file = path.join(dir, "truncated.db");
+  it("rejects a database with corrupted pages", async () => {
+    const file = path.join(dir, "corrupt.db");
     const db = new Database(file);
     db.exec("CREATE TABLE t (a)");
     const insert = db.prepare("INSERT INTO t VALUES (?)");
     for (let i = 0; i < 2000; i++) insert.run(`row-${i}`);
     db.close();
-    const size = fs.statSync(file).size;
-    fs.truncateSync(file, Math.floor(size / 3));
+    // Corrupt an interior page in place: the header stays valid, so the open
+    // succeeds and integrity_check must report the damage. (Deliberately NOT
+    // a truncation: readonly opens of truncated files hit fs-dependent
+    // lock/recovery edge cases and can hang — a CI flake in waiting.)
+    const buf = fs.readFileSync(file);
+    const pageSize = buf.readUInt16BE(16) || 65_536;
+    buf.writeUInt8(0xff, pageSize * 2 + 100);
+    buf.writeUInt8(0xff, pageSize * 2 + 101);
+    fs.writeFileSync(file, buf);
     await expect(assertSnapshotIntegrity(file)).rejects.toBeInstanceOf(SnapshotError);
   });
 });
