@@ -25,7 +25,10 @@ The app writes an app-consistent, integrity-checked snapshot of its live WAL
 database on demand:
 
 - **Contract:** `POST /api/v1/backup/snapshot`, header
-  `Authorization: Bearer <SNAPSHOT_HOOK_TOKEN>`. No request body needed.
+  `Authorization: Bearer <SNAPSHOT_HOOK_TOKEN>`. Body: none required —
+  zerobyte's default JSON backup-context body is tolerated and ignored
+  (leave zerobyte's hook body field empty; do not point the webhook at a
+  different endpoint).
 - **Auth:** scoped hook secret (OpenBao `secret/santa/prod/backup`, field
   `hook_secret` → env `SNAPSHOT_HOOK_TOKEN` at boot; preprod twin
   `secret/santa/preprod/backup` via `.env.preprod`). NOT the user session
@@ -47,6 +50,9 @@ database on demand:
   (assumption: zerobyte is attached to a network that reaches the `santa`
   container). Fallback if the owner prefers not to attach zerobyte: the
   Caddy-public URL `https://santa.patates.club/api/v1/backup/snapshot`.
+  If zerobyte refuses the target, check its `WEBHOOK_ALLOWED_ORIGINS`
+  outbound allowlist (default: none = unrestricted; add `http://santa:3000`
+  there if the owner enables it).
 
 ## Backup layer 2 — zerobyte volume snapshots (PLANNED, not active)
 
@@ -93,7 +99,9 @@ docker run --rm -v secret-santa_secret-santa-data:/data secret-santa:latest \
   sh -c 'cd /data && for f in app.db app.db-wal app.db-shm; do
            [ -f "$f" ] && mv "$f" "$f.quarantined-$(date +%Y%m%d-%H%M%S)"; done'
 # 2. Place the restored snapshot as app.db (the zerobyte-restored volume
-#    already contains the app-written /data/app-backup.db):
+#    contains the app-written /data/app-backup.db; snapshots taken before
+#    the snapshot endpoint existed have no such file — escalate instead of
+#    promoting a raw live app.db copy, which carries WAL-replay risk):
 docker run --rm -v secret-santa_secret-santa-data:/data secret-santa:latest \
   sh -c 'cd /data && mv app-backup.db app.db'
 # 3. integrity_check BEFORE start:
