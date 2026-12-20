@@ -73,9 +73,11 @@ q() {
   fi
 }
 
-# get <sub> <field>: single value (empty if absent)
+# get <sub> <field>: single value (empty if absent). fetch manages its own
+# stderr now (silent 404-absence, ::warning:: on real failures) — don't
+# re-silence it here.
 get() {
-  fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1
+  fetch "$1" | sed -n "s/^$2=//p" | head -1
 }
 
 {
