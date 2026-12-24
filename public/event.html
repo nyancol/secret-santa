@@ -689,6 +689,106 @@
         flex-direction: column;
         gap: 0.25rem;
       }
+      .dir-block[hidden],
+      .wish-add-wrap[hidden] {
+        display: none;
+      }
+      /* ---- gift receipt (received state, message, photos) ---- */
+      .receipt-badge {
+        background: var(--primary-container);
+        border-color: var(--primary);
+        color: var(--on-primary-container);
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .receipt-status {
+        align-self: flex-start;
+      }
+      .receipt-message-editor,
+      .receipt-photos-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-top: 0.35rem;
+      }
+      .receipt-field-label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .receipt-message-editor textarea {
+        width: 100%;
+        resize: vertical;
+        font: inherit;
+        padding: 0.5rem;
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.5rem;
+        background: var(--surface);
+        color: var(--text);
+      }
+      .receipt-contacts,
+      .receipt-counter,
+      .receipt-photo-count {
+        font-size: 0.8rem;
+      }
+      .receipt-gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .receipt-photo {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        align-items: flex-start;
+      }
+      .receipt-photo img {
+        width: 6rem;
+        height: 6rem;
+        object-fit: cover;
+        border-radius: 0.5rem;
+        border: 1px solid var(--outline-variant);
+        display: block;
+      }
+      .receipt-photo-remove {
+        background: none;
+        border: 1px solid var(--outline-variant);
+        border-radius: 999px;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.75rem;
+        cursor: pointer;
+        color: var(--on-surface-variant);
+      }
+      .receipt-text {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .receipt-confirm-btn,
+      .receipt-revert-btn,
+      .receipt-save-message {
+        align-self: flex-start;
+      }
+      .receipt-photo-input {
+        align-self: flex-start;
+        max-width: 100%;
+      }
+      .wishlist-locked-note {
+        font-weight: 600;
+      }
+      .wishlist-locked #wishlist-list .wish-item {
+        opacity: 0.55;
+        filter: grayscale(1);
+      }
+      .wishlist-locked .wish-item .wish-actions a {
+        opacity: 0.75;
+      }
       .dir-section-label {
         font-size: 12px;
         line-height: 16px;
@@ -1058,6 +1158,13 @@
                       <h3 id="dir-own-name" class="dir-name"></h3>
                     </div>
                     <span class="badge badge-drawn" data-i18n="directory.you">You</span>
+                    <span
+                      id="dir-own-receipt-badge"
+                      class="badge receipt-badge"
+                      hidden
+                      data-i18n="receipt.receivedBadge"
+                      >J'ai reçu mon cadeau !</span
+                    >
                   </div>
                   <span
                     id="dir-own-organiser"
@@ -1067,6 +1174,7 @@
                     >organiser</span
                   >
                 </div>
+                <div class="dir-block" id="dir-own-receipt" hidden></div>
                 <div class="dir-block">
                   <span class="dir-section-label" data-i18n="directory.shipping"
                     >Shipping profile</span
@@ -1187,6 +1295,14 @@
                   <section id="wishlist-section">
                     <p class="hint" data-i18n="wishlist.hint">
                       Your own gift ideas. Visible to all participants in the directory.
+                    </p>
+                    <p
+                      id="wishlist-locked-note"
+                      class="hint wishlist-locked-note"
+                      data-i18n="wishlist.lockedNote"
+                      hidden
+                    >
+                      Your gift is marked as received — your wishlist is now read-only.
                     </p>
                     <ol id="wishlist-list"></ol>
                     <div class="wish-add-wrap">

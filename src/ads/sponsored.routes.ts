@@ -4,6 +4,7 @@ import { getEvent, requireMember } from "../events/authz.js";
 import { getSqlite, requireUserId } from "../db/access.js";
 import { isHttpsUrl } from "./shapes.js";
 import { marketerRequired } from "./guards.js";
+import { isWishlistLocked } from "../gift-receipts/access.js";
 
 function toPickJson(row: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -139,6 +140,9 @@ export function registerSponsoredRoutes(app: FastifyInstance): void {
     if (!ev) return reply.code(404).send({ error: "not_found" });
     const check = requireMember(sqlite, id, userId);
     if (!check.ok) return reply.code(check.status).send({ error: check.error });
+    if (isWishlistLocked(sqlite, id, userId)) {
+      return reply.code(409).send({ error: "wishlist_locked" });
+    }
     const campId = activeCampaignId(sqlite);
     const sp = sqlite.prepare(`SELECT * FROM sponsored_items WHERE id = ?`).get(sponsoredId) as
       { id: string; label: string; url: string | null; campaign_id: string | null } | undefined;

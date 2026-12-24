@@ -205,6 +205,32 @@ export const MIGRATIONS = [
       ALTER TABLE users ADD COLUMN avatar_url TEXT;
     `,
   },
+  {
+    version: 7,
+    name: "gift receipts",
+    sql: `
+      CREATE TABLE IF NOT EXISTS gift_receipts (
+        event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL,
+        received_at INTEGER NOT NULL,
+        message TEXT,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (event_id, user_id),
+        FOREIGN KEY (event_id, user_id) REFERENCES event_participants(event_id, user_id) ON DELETE CASCADE
+      );
+      CREATE TABLE IF NOT EXISTS gift_receipt_photos (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (event_id, user_id) REFERENCES gift_receipts(event_id, user_id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_gift_receipt_photos_receipt
+        ON gift_receipt_photos(event_id, user_id, position);
+    `,
+  },
 ];
 
 export interface DbHandle {

@@ -4,8 +4,11 @@ import { getEvent, requireMember, requireOrganiser } from "./authz.js";
 import type { EventRecord } from "./authz.js";
 import { eventBodySchema, eventPatchSchema, toEventJson } from "./event-helpers.js";
 import { getSqlite, requireUserId } from "../db/access.js";
+import type { AppConfig } from "../config.js";
+import { collectEventReceiptFiles } from "../gift-receipts/routes.js";
+import { unlinkReceiptFiles } from "../gift-receipts/media.js";
 
-export function registerEventCrudRoutes(app: FastifyInstance): void {
+export function registerEventCrudRoutes(app: FastifyInstance, deps?: { config: AppConfig }): void {
   // ── Create event ──
   app.post("/api/v1/events", { schema: { body: eventBodySchema } }, async (req, reply) => {
     const sqlite = getSqlite(app);
@@ -107,9 +110,15 @@ export function registerEventCrudRoutes(app: FastifyInstance): void {
     if (!ev) return reply.code(404).send({ error: "not_found" });
     const org = requireOrganiser(sqlite, id, userId);
     if (!org.ok) return reply.code(org.status).send({ error: org.error });
-    // Child rows (participants, exclusions, assignments, profiles, wishlist)
-    // cascade via ON DELETE CASCADE (foreign_keys pragma is ON).
+    // Child rows (participants, exclusions, assignments, profiles, wishlist,
+    // gift receipts/photos) cascade via ON DELETE CASCADE (foreign_keys pragma is ON).
+    // Collect receipt media filenames first so they can be unlinked after the delete.
+    const receiptFiles = collectEventReceiptFiles(sqlite, id);
     sqlite.prepare(`DELETE FROM events WHERE id = ?`).run(id);
+    const giftMediaDir = deps?.config?.giftMediaDir;
+    if (giftMediaDir && receiptFiles.length > 0) {
+      await unlinkReceiptFiles(giftMediaDir, receiptFiles);
+    }
     return { eventId: id, removed: true };
   });
 }

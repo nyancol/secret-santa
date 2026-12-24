@@ -13,6 +13,7 @@ import {
   DIR_WISH_PREVIEW,
   t,
 } from "./shared.js";
+import { renderOwnReceipt, renderMemberReceipt } from "./receipt.js";
 
 /* Cached own-card node (survives SantaApp.clear, which only detaches it).
  * Re-resolved whenever it is no longer connected, so a rebuilt DOM never
@@ -41,15 +42,21 @@ function renderOwnHead(selfIdx) {
   ownCard.querySelector("#dir-own-organiser").hidden = !(
     state.event && state.event.organiserId === state.me?.id
   );
+  const badge = ownCard.querySelector("#dir-own-receipt-badge");
+  if (badge) {
+    badge.hidden = !me?.receipt;
+    badge.textContent = t("receipt.receivedBadge", null, "J'ai reçu mon cadeau !");
+  }
 }
 
-function insertOwnCard(list, selfIdx) {
+function insertOwnCard(list, selfIdx, refresh) {
   ownCard.hidden = false;
   renderOwnHead(selfIdx);
+  renderOwnReceipt(ownCard.querySelector("#dir-own-receipt"), refresh);
   list.appendChild(ownCard);
 }
 
-export function renderDirectory() {
+export function renderDirectory(refresh = () => {}) {
   const list = document.getElementById("directory-list");
   const own = resolveOwnCard();
   SantaApp.clear(list); // detaches the own-card skeleton; re-inserted below
@@ -60,7 +67,7 @@ export function renderDirectory() {
   const selfIdx = state.me ? state.directory.findIndex((d) => d.userId === state.me.id) : -1;
   state.directory.forEach((m, idx) => {
     if (own && idx === selfIdx) {
-      insertOwnCard(list, selfIdx);
+      insertOwnCard(list, selfIdx, refresh);
       return;
     }
     const name = m.displayName || m.userId;
@@ -89,7 +96,15 @@ export function renderDirectory() {
         }),
       );
     }
+    if (m.receipt) {
+      head.appendChild(
+        SantaApp.el("span", t("receipt.receivedBadge", null, "J'ai reçu mon cadeau !"), {
+          class: "badge receipt-badge",
+        }),
+      );
+    }
     li.appendChild(head);
+    renderMemberReceipt(li, m.receipt);
 
     // Shipping profile section (always shown; empty state when blank).
     const ship = SantaApp.el("div", null, { class: "dir-block" });
@@ -174,5 +189,5 @@ export function renderDirectory() {
   });
   // Defensive: a viewer missing from the directory payload still gets their
   // editable own card (it carries the only address/wishlist edit forms).
-  if (own && !list.contains(own)) insertOwnCard(list, selfIdx);
+  if (own && !list.contains(own)) insertOwnCard(list, selfIdx, refresh);
 }

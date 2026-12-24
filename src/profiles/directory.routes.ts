@@ -41,6 +41,50 @@ export function registerDirectoryRoutes(app: FastifyInstance): void {
       arr.push(toItemJson(it));
       byUser.set(it.user_id, arr);
     }
+    const receiptRows = sqlite
+      .prepare(
+        `SELECT event_id, user_id, received_at, message, updated_at FROM gift_receipts WHERE event_id = ?`,
+      )
+      .all(id) as unknown as {
+      event_id: string;
+      user_id: string;
+      received_at: number;
+      message: string | null;
+      updated_at: number;
+    }[];
+    const photoRows = sqlite
+      .prepare(
+        `SELECT id, event_id, user_id, filename, position, created_at FROM gift_receipt_photos
+         WHERE event_id = ? ORDER BY user_id, position, created_at`,
+      )
+      .all(id) as unknown as {
+      id: string;
+      event_id: string;
+      user_id: string;
+      filename: string;
+      position: number;
+      created_at: number;
+    }[];
+    const photosByUser = new Map<string, { id: string; url: string }[]>();
+    for (const p of photoRows) {
+      const arr = photosByUser.get(p.user_id) ?? [];
+      arr.push({
+        id: p.id,
+        url: `/api/v1/events/${encodeURIComponent(id)}/receipts/${encodeURIComponent(p.user_id)}/photos/${encodeURIComponent(p.id)}`,
+      });
+      photosByUser.set(p.user_id, arr);
+    }
+    const receiptByUser = new Map<
+      string,
+      { receivedAt: number; message: string | null; photos: { id: string; url: string }[] }
+    >();
+    for (const r of receiptRows) {
+      receiptByUser.set(r.user_id, {
+        receivedAt: r.received_at,
+        message: r.message ?? null,
+        photos: photosByUser.get(r.user_id) ?? [],
+      });
+    }
     return members.map((m) => ({
       userId: m.userId,
       displayName: m.displayName ?? null,
@@ -56,6 +100,7 @@ export function registerDirectoryRoutes(app: FastifyInstance): void {
         notes: m.notes,
       }),
       wishlist: byUser.get(m.userId) ?? [],
+      receipt: receiptByUser.get(m.userId) ?? null,
     }));
   });
 }

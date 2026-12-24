@@ -24,6 +24,7 @@ export interface AppConfig {
   adsEnabled: boolean;
   adsMaxMediaMb: number;
   adsMediaDir: string;
+  giftMediaDir: string;
   brickEnabled: boolean;
   brickApiUrl: string;
   brickApiResource: string;
@@ -116,6 +117,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     (databasePath === ":memory:"
       ? `${os.tmpdir()}/secret-santa-ads`
       : `${path.dirname(databasePath)}/ads`);
+  const giftMediaDir =
+    (env.GIFT_MEDIA_DIR ?? "").trim() ||
+    (databasePath === ":memory:"
+      ? `${os.tmpdir()}/secret-santa-receipts`
+      : `${path.dirname(databasePath)}/receipts`);
   const brickEnabled = (env.BRICK_ENABLED ?? "false") === "true";
   const brickApiUrl = (env.BRICK_API_URL ?? "").trim().replace(/\/+$/, "");
   const brickApiResource = (env.BRICK_API_RESOURCE ?? "https://brique.patates.club").trim();
@@ -293,6 +299,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     adsEnabled,
     adsMaxMediaMb,
     adsMediaDir,
+    giftMediaDir,
     brickEnabled,
     brickApiUrl,
     brickApiResource,
