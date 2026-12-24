@@ -9,7 +9,7 @@ import { registerNotificationRoutes } from "./notifications.routes.js";
 
 export function registerEventRoutes(app: FastifyInstance, deps?: { config: AppConfig }): void {
   registerUserDirectoryRoutes(app);
-  registerEventCrudRoutes(app);
+  registerEventCrudRoutes(app, deps);
   registerParticipantRoutes(app);
   registerExclusionRoutes(app);
   registerDrawRoutes(app, deps);

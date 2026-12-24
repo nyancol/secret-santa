@@ -7,8 +7,10 @@ const SantaApp = (() => {
   /** Same-origin JSON fetch. Returns { status, ok, data }. */
   async function api(path, options = {}) {
     const init = { credentials: "include", method: "GET", ...options };
+    const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
     if (
       init.body !== undefined &&
+      !isFormData &&
       !init.headers?.["Content-Type"] &&
       !init.headers?.["content-type"]
     ) {
@@ -46,6 +48,8 @@ const SantaApp = (() => {
     already_drawn: "This event was already drawn. Refreshing…",
     event_locked: "This event is locked (already drawn). Refreshing…",
     not_drawn: "The draw has not happened yet — come back after the organiser draws.",
+    wishlist_locked: "Your wishlist is locked because you confirmed receipt of your gift.",
+    already_received: "You already confirmed receipt of your gift.",
     not_found: "Not found. It may have been removed.",
     forbidden: "You do not have access to this.",
     unauthorized: "Your session expired. Please log in again.",
@@ -74,6 +78,8 @@ const SantaApp = (() => {
     "already_drawn",
     "event_locked",
     "not_drawn",
+    "wishlist_locked",
+    "already_received",
     "not_found",
     "forbidden",
     "unauthorized",

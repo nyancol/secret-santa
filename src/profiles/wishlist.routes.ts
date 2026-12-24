@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { getEvent, requireMember } from "../events/authz.js";
 import { getSqlite, requireUserId } from "../db/access.js";
+import { isWishlistLocked } from "../gift-receipts/access.js";
 import { toItemJson, wishlistPatchSchema, wishlistPostSchema } from "./profile-helpers.js";
 import type { WishlistRow } from "./profile-helpers.js";
 
@@ -35,6 +36,9 @@ export function registerWishlistRoutes(app: FastifyInstance): void {
       if (!ev) return reply.code(404).send({ error: "not_found" });
       const check = requireMember(sqlite, id, userId);
       if (!check.ok) return reply.code(check.status).send({ error: check.error });
+      if (isWishlistLocked(sqlite, id, userId)) {
+        return reply.code(409).send({ error: "wishlist_locked" });
+      }
       const b = req.body as { label: string; url?: string; position?: number };
       const now = Date.now();
       const itemId = randomUUID();
@@ -84,6 +88,9 @@ export function registerWishlistRoutes(app: FastifyInstance): void {
         .get(itemId, id) as (WishlistRow & { user_id: string; position: number }) | undefined;
       if (!row) return reply.code(404).send({ error: "not_found" });
       if (row.user_id !== userId) return reply.code(403).send({ error: "forbidden" });
+      if (isWishlistLocked(sqlite, id, userId)) {
+        return reply.code(409).send({ error: "wishlist_locked" });
+      }
       const b = (req.body ?? {}) as Record<string, unknown>;
       if (typeof b.position === "number" && b.position !== row.position) {
         const items = sqlite
@@ -137,6 +144,9 @@ export function registerWishlistRoutes(app: FastifyInstance): void {
       .get(itemId, id) as { user_id: string } | undefined;
     if (!row) return reply.code(404).send({ error: "not_found" });
     if (row.user_id !== userId) return reply.code(403).send({ error: "forbidden" });
+    if (isWishlistLocked(sqlite, id, userId)) {
+      return reply.code(409).send({ error: "wishlist_locked" });
+    }
     sqlite.prepare(`DELETE FROM wishlist_items WHERE id = ?`).run(itemId);
     // Compact sibling positions.
     const sibs = sqlite

@@ -24,7 +24,6 @@ const SKELETON = `<ul id="directory-list">
         <div><h3 id="dir-own-name" class="dir-name"></h3></div>
         <span class="badge badge-drawn" data-i18n="directory.you">You</span>
       </div>
-      <span id="dir-own-organiser" class="badge-organiser-outline" hidden>organiser</span>
     </div>
   </li>
 </ul>`;
@@ -63,7 +62,6 @@ describe("directory own participant sub-card", () => {
     // Own card is live (unhidden, head filled) and carries no duplicate.
     expect((cards[1] as HTMLElement).hidden).toBe(false);
     expect(cards[1].querySelector("#dir-own-name")?.textContent).toBe("Me Myself");
-    expect(document.getElementById("dir-own-organiser")?.hidden).toBe(false);
   });
 
   it("keeps the wired skeleton node across re-renders (no duplicates)", () => {

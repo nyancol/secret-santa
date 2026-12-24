@@ -689,6 +689,165 @@
         flex-direction: column;
         gap: 0.25rem;
       }
+      .dir-block[hidden],
+      .wish-add-wrap[hidden] {
+        display: none;
+      }
+      /* ---- gift receipt (message, photos) ---- */
+      .receipt-message-editor,
+      .receipt-photos-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-top: 0.35rem;
+      }
+      .receipt-field-label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .receipt-message-editor textarea {
+        width: 100%;
+        resize: vertical;
+        font: inherit;
+        padding: 0.5rem;
+        border: 1px solid var(--outline-variant);
+        border-radius: 0.5rem;
+        background: var(--surface);
+        color: var(--text);
+      }
+      .receipt-contacts,
+      .receipt-counter,
+      .receipt-photo-count {
+        font-size: 0.8rem;
+      }
+      .receipt-gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .receipt-photo {
+        margin: 0;
+        position: relative;
+        display: inline-block;
+        line-height: 0;
+      }
+      .receipt-photo img {
+        width: 6rem;
+        height: 6rem;
+        object-fit: cover;
+        border-radius: 0.5rem;
+        border: 1px solid var(--outline-variant);
+        display: block;
+      }
+      .receipt-photo-remove {
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+        z-index: 1;
+      }
+      .receipt-photo-remove:hover,
+      .receipt-photo-remove:focus-visible {
+        background: rgba(0, 0, 0, 0.85);
+      }
+      .receipt-text {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .receipt-message-display {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        align-items: flex-start;
+      }
+      .receipt-message-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .receipt-save-message {
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--primary);
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .receipt-save-message:hover,
+      .receipt-save-message:focus-visible {
+        filter: brightness(1.08);
+      }
+      .receipt-save-message:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      /* Full-width pill actions matching the wishlist "Add item" button. */
+      .btn-receipt {
+        display: block;
+        width: 100%;
+        color: #fff;
+        border-radius: 999px;
+        padding: 0.5rem 1rem;
+        font-size: 14px;
+        line-height: 20px;
+        letter-spacing: 0.1px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+      }
+      .btn-receipt-confirm {
+        background: var(--primary);
+        border: 1px solid var(--primary);
+      }
+      .btn-receipt-revert {
+        background: var(--error);
+        border: 1px solid var(--error);
+      }
+      .btn-receipt:hover {
+        filter: brightness(0.95);
+      }
+      .btn-receipt:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .receipt-photo-input {
+        align-self: flex-start;
+        max-width: 100%;
+      }
+      .wishlist-locked-note {
+        font-weight: 600;
+      }
+      .wishlist-locked #wishlist-list .wish-item {
+        opacity: 0.55;
+        filter: grayscale(1);
+      }
+      .wishlist-locked .wish-item .wish-actions a {
+        opacity: 0.75;
+      }
       .dir-section-label {
         font-size: 12px;
         line-height: 16px;
@@ -1059,14 +1218,8 @@
                     </div>
                     <span class="badge badge-drawn" data-i18n="directory.you">You</span>
                   </div>
-                  <span
-                    id="dir-own-organiser"
-                    class="badge-organiser-outline"
-                    hidden
-                    data-i18n="directory.organiser"
-                    >organiser</span
-                  >
                 </div>
+                <div class="dir-block" id="dir-own-receipt" hidden></div>
                 <div class="dir-block">
                   <span class="dir-section-label" data-i18n="directory.shipping"
                     >Shipping profile</span
@@ -1187,6 +1340,14 @@
                   <section id="wishlist-section">
                     <p class="hint" data-i18n="wishlist.hint">
                       Your own gift ideas. Visible to all participants in the directory.
+                    </p>
+                    <p
+                      id="wishlist-locked-note"
+                      class="hint wishlist-locked-note"
+                      data-i18n="wishlist.lockedNote"
+                      hidden
+                    >
+                      Your gift is marked as received — your wishlist is now read-only.
                     </p>
                     <ol id="wishlist-list"></ol>
                     <div class="wish-add-wrap">

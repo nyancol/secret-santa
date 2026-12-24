@@ -1,12 +1,33 @@
 /* My wishlist: list + inline edit + draft-row add + delete. */
 import { state } from "./state.js";
 import { wishlistUrlLink, t } from "./shared.js";
+import { isOwnReceiptConfirmed } from "./receipt.js";
 
 export function renderWishlist(refresh, focusEdit = false) {
   const list = document.getElementById("wishlist-list");
+  const locked = isOwnReceiptConfirmed();
+  if (locked) {
+    state.wishlistAdding = false;
+    state.wishlistEditingId = null;
+  }
+  const section = document.getElementById("wishlist-section");
+  if (section) section.classList.toggle("wishlist-locked", locked);
+  const note = document.getElementById("wishlist-locked-note");
+  if (note) {
+    note.hidden = !locked;
+    if (locked) {
+      note.textContent = t(
+        "wishlist.lockedNote",
+        null,
+        "Your gift is marked as received — your wishlist is now read-only.",
+      );
+    }
+  }
   SantaApp.clear(list);
   const addBtn = document.getElementById("wishlist-add-btn");
-  if (addBtn) addBtn.hidden = state.wishlistAdding;
+  if (addBtn) addBtn.hidden = locked || state.wishlistAdding;
+  const addWrap = section ? section.querySelector(".wish-add-wrap") : null;
+  if (addWrap) addWrap.hidden = locked;
   if (state.wishlist.length === 0 && !state.wishlistAdding) {
     list.appendChild(
       SantaApp.el("li", t("wishlist.empty", null, "No wishes yet — add your first idea above."), {
@@ -15,7 +36,7 @@ export function renderWishlist(refresh, focusEdit = false) {
     );
   } else {
     state.wishlist.forEach((item) => {
-      const editing = state.wishlistEditingId === item.id;
+      const editing = !locked && state.wishlistEditingId === item.id;
       const li = SantaApp.el("li", null, { class: editing ? "wish-item editing" : "wish-item" });
       const main = SantaApp.el("div", null, { class: "wish-main" });
       const labelWrap = SantaApp.el("div", null, { class: "wish-label" });
@@ -27,22 +48,24 @@ export function renderWishlist(refresh, focusEdit = false) {
       const actions = SantaApp.el("div", null, { class: "wish-actions" });
       const link = wishlistUrlLink(item.url, item.label);
       if (link) actions.appendChild(link);
-      const editBtn = SantaApp.el("button", t("wishlist.edit", null, "Edit"), {
-        type: "button",
-        class: editing ? "wish-btn active" : "wish-btn",
-      });
-      editBtn.addEventListener("click", () => {
-        state.wishlistEditingId = editing ? null : item.id;
-        // Focus the edit form only when opening it (see renderWishlist focusEdit).
-        renderWishlist(refresh, !editing);
-      });
-      const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
-        type: "button",
-        class: "wish-delete",
-      });
-      delBtn.addEventListener("click", () => onWishlistDelete(item, refresh));
-      actions.appendChild(editBtn);
-      actions.appendChild(delBtn);
+      if (!locked) {
+        const editBtn = SantaApp.el("button", t("wishlist.edit", null, "Edit"), {
+          type: "button",
+          class: editing ? "wish-btn active" : "wish-btn",
+        });
+        editBtn.addEventListener("click", () => {
+          state.wishlistEditingId = editing ? null : item.id;
+          // Focus the edit form only when opening it (see renderWishlist focusEdit).
+          renderWishlist(refresh, !editing);
+        });
+        const delBtn = SantaApp.el("button", t("wishlist.delete", null, "Delete"), {
+          type: "button",
+          class: "wish-delete",
+        });
+        delBtn.addEventListener("click", () => onWishlistDelete(item, refresh));
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+      }
       main.appendChild(actions);
       li.appendChild(main);
 
@@ -80,7 +103,7 @@ export function renderSponsoredCard(refresh) {
   const existing = document.getElementById("sponsored-pick-card");
   if (existing) existing.remove();
   const pick = state.sponsoredPick;
-  if (!pick) return;
+  if (!pick || isOwnReceiptConfirmed()) return;
   const addWrap = section.querySelector(".wish-add-wrap");
   const card = SantaApp.el("div", null, { id: "sponsored-pick-card", class: "sponsored-card" });
   const info = SantaApp.el("div", null, { class: "sponsored-info" });
@@ -193,7 +216,7 @@ function buildWishlistEditForm(item, refresh) {
 }
 
 export function onWishlistAddClick(refresh) {
-  if (state.wishlistAdding) return;
+  if (state.wishlistAdding || isOwnReceiptConfirmed()) return;
   SantaApp.setAlert(document.getElementById("wishlist-error"), null);
   state.wishlistAdding = true;
   renderWishlist(refresh);

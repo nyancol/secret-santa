@@ -113,5 +113,5 @@ async function refresh() {
   await renderGiftee();
   renderProfile();
   renderWishlist(refresh);
-  renderDirectory();
+  renderDirectory(refresh);
 }

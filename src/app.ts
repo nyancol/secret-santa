@@ -12,6 +12,7 @@ import { dbHealth, openDb, runMigrations } from "./db/index.js";
 import { registerEventRoutes } from "./events/routes.js";
 import { registerAddressRoutes } from "./addresses/routes.js";
 import { registerProfileRoutes } from "./profiles/routes.js";
+import { registerGiftReceiptRoutes } from "./gift-receipts/routes.js";
 import { registerChristmasRoutes } from "./christmas/routes.js";
 import { registerFeedbackRoutes } from "./feedback/routes.js";
 import { registerBackupRoutes, SNAPSHOT_ROUTE } from "./backup/routes.js";
@@ -144,6 +145,7 @@ export async function buildApp(
   registerEventRoutes(app, { config });
   registerAddressRoutes(app);
   registerProfileRoutes(app);
+  registerGiftReceiptRoutes(app, config);
   registerChristmasRoutes(app, { config });
   registerFeedbackRoutes(app, { config });
   // Pre-backup snapshot hook (zerobyte webhook): registers only when

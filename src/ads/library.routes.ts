@@ -35,8 +35,10 @@ function toItemJson(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function registerLibraryRoutes(app: FastifyInstance, config: AppConfig): void {
+  // Shared multipart limit must accommodate both ads (config.adsMaxMediaMb)
+  // and gift-receipt photos (5 MB); each route enforces its own max manually.
   void app.register(multipart, {
-    limits: { fileSize: config.adsMaxMediaMb * 1024 * 1024, files: 1 },
+    limits: { fileSize: Math.max(config.adsMaxMediaMb * 1024 * 1024, 5 * 1024 * 1024), files: 1 },
   });
 
   // ── Serve stored banner files (public, immutable) ──

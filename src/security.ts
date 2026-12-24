@@ -64,6 +64,10 @@ export async function registerSecurity(app: FastifyInstance, config: AppConfig):
         baseUri: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
+        // Dev is served over plain HTTP (e.g. Tailscale MagicDNS hostname);
+        // helmet's default upgrade-insecure-requests would rewrite every
+        // subresource to https:// and break partial loading. Prod keeps it.
+        upgradeInsecureRequests: isProd ? [] : null,
       },
     },
     // Cross-Origin-Opener/Resource policies break nothing for same-origin SPA.
