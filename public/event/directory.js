@@ -39,9 +39,6 @@ function renderOwnHead(selfIdx) {
   const nameEl = ownCard.querySelector("#dir-own-name");
   SantaApp.clear(nameEl);
   nameEl.appendChild(document.createTextNode(name));
-  ownCard.querySelector("#dir-own-organiser").hidden = !(
-    state.event && state.event.organiserId === state.me?.id
-  );
   const badge = ownCard.querySelector("#dir-own-receipt-badge");
   if (badge) {
     badge.hidden = !me?.receipt;
@@ -89,13 +86,6 @@ export function renderDirectory(refresh = () => {}) {
     const p = m.profile || {};
     idWrap.appendChild(nameWrap);
     head.appendChild(idWrap);
-    if (state.event && state.event.organiserId === m.userId) {
-      head.appendChild(
-        SantaApp.el("span", t("directory.organiser", null, "organiser"), {
-          class: "badge-organiser-outline",
-        }),
-      );
-    }
     if (m.receipt) {
       head.appendChild(
         SantaApp.el("span", t("receipt.receivedBadge", null, "J'ai reçu mon cadeau !"), {

@@ -213,7 +213,7 @@ const SantaI18n = (() => {
       "receipt.receivedBadge": "I received my gift!",
       "receipt.notReceivedHint": "Once your gift arrives, let everyone know you received it.",
       "receipt.messageLabel": "Appreciation message",
-      "receipt.messagePlaceholder": "Say thank you (optional)",
+      "receipt.messagePlaceholder": "Leave a thank-you message (optional)",
       "receipt.saveMessage": "Save message",
       "receipt.photosLabel": "Photos",
       "receipt.photoAlt": "Gift photo",
@@ -221,7 +221,7 @@ const SantaI18n = (() => {
       "receipt.removePhoto": "Remove",
       "receipt.photosCount": "{n}/{max} photos",
       "receipt.photoTooLarge": "Photo must be at most 5 MB.",
-      "receipt.revertButton": "Revert: I did not receive my gift",
+      "receipt.revertButton": "Cancel",
       "receipt.revertWarning":
         "Revert receipt? Your appreciation message and all photos will be deleted.",
       "wishlist.lockedNote": "Your gift is marked as received — your wishlist is now read-only.",
@@ -584,7 +584,7 @@ const SantaI18n = (() => {
       "receipt.notReceivedHint":
         "Une fois votre cadeau reçu, faites-le savoir aux autres participants.",
       "receipt.messageLabel": "Message de remerciement",
-      "receipt.messagePlaceholder": "Dites merci (facultatif)",
+      "receipt.messagePlaceholder": "Laisser un message de remerciement (facultatif)",
       "receipt.saveMessage": "Enregistrer le message",
       "receipt.photosLabel": "Photos",
       "receipt.photoAlt": "Photo du cadeau",
@@ -592,7 +592,7 @@ const SantaI18n = (() => {
       "receipt.removePhoto": "Retirer",
       "receipt.photosCount": "{n}/{max} photos",
       "receipt.photoTooLarge": "La photo doit faire au maximum 5 Mo.",
-      "receipt.revertButton": "Annuler : je n'ai pas reçu mon cadeau",
+      "receipt.revertButton": "Annuler",
       "receipt.revertWarning":
         "Annuler la confirmation ? Votre message de remerciement et toutes les photos seront supprimés.",
       "wishlist.lockedNote":
@@ -959,7 +959,7 @@ const SantaI18n = (() => {
       "receipt.notReceivedHint":
         "Nuair a thagann do bhronntanas, cuir in iúl do gach duine go bhfuair tú é.",
       "receipt.messageLabel": "Teachtaireacht bhuíochais",
-      "receipt.messagePlaceholder": "Abair go raibh maith agat (roghnach)",
+      "receipt.messagePlaceholder": "Fág teachtaireacht bhuíochais (roghnach)",
       "receipt.saveMessage": "Sábháil an teachtaireacht",
       "receipt.photosLabel": "Grianghraif",
       "receipt.photoAlt": "Grianghraf bronntanais",
@@ -967,7 +967,7 @@ const SantaI18n = (() => {
       "receipt.removePhoto": "Bain",
       "receipt.photosCount": "{n}/{max} grianghraf",
       "receipt.photoTooLarge": "Ní cheadaítear ach 5 MB ar a mhéad don ghrianghraf.",
-      "receipt.revertButton": "Cealaigh: ní bhfuair mé mo bhronntanas",
+      "receipt.revertButton": "Cealaigh",
       "receipt.revertWarning":
         "Cealaigh an t-admháil? Scriosfar do theachtaireacht bhuíochais agus do ghrianghraif go léir.",
       "wishlist.lockedNote":

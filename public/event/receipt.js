@@ -162,7 +162,7 @@ export function renderOwnReceipt(container, refresh) {
     name: "message",
     rows: "3",
     maxlength: String(MAX_MESSAGE),
-    placeholder: t("receipt.messagePlaceholder", null, "Say thank you (optional)"),
+    placeholder: t("receipt.messagePlaceholder", null, "Leave a thank-you message (optional)"),
   });
   textarea.value = receipt.message || "";
   msgLabel.appendChild(textarea);
@@ -243,11 +243,10 @@ export function renderOwnReceipt(container, refresh) {
   container.appendChild(photoWrap);
 
   // Revert confirmation (deletes message + photos)
-  const revertBtn = SantaApp.el(
-    "button",
-    t("receipt.revertButton", null, "Revert: I did not receive my gift"),
-    { type: "button", class: "btn-secondary receipt-revert-btn" },
-  );
+  const revertBtn = SantaApp.el("button", t("receipt.revertButton", null, "Cancel"), {
+    type: "button",
+    class: "btn-secondary receipt-revert-btn",
+  });
   revertBtn.addEventListener("click", async () => {
     const warning = t(
       "receipt.revertWarning",

@@ -18,7 +18,6 @@ const SKELETON = `<ul id="directory-list">
         <span class="badge badge-drawn">You</span>
         <span id="dir-own-receipt-badge" hidden></span>
       </div>
-      <span id="dir-own-organiser" hidden></span>
     </div>
     <div class="dir-block" id="dir-own-receipt" hidden></div>
     <div class="dir-block">
