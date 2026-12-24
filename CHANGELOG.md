@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+### Added
+
+- App-consistent SQLite snapshot endpoint for backups: `POST /api/v1/backup/snapshot` authenticated with a scoped hook token (`SNAPSHOT_HOOK_TOKEN`, delivered from OpenBao `secret/santa/prod/backup:hook_secret` via the optional entrypoint mapping — disabled/404 when unset, never logged) takes an online `db.backup()` snapshot to `/data/app-backup.db` through a temp file + fsync + atomic rename, runs `PRAGMA integrity_check` on the finished file and returns non-2xx on any failure so a pre-backup webhook fails closed (#66).
+- Gift receipt confirmation: once an event is drawn, a recipient can confirm receipt of their own gift — locking their wishlist read-only (enforced server-side on all wishlist mutation paths) and showing a received badge to all members; optional appreciation message (editable/removable) and photos (jpg/png/webp, server-enforced count/size limits, member-gated serving; stored under a separate `GIFT_MEDIA_DIR`) visible to all event members, with revert that deletes message + photos and unlocks the wishlist. New migration `gift_receipts`/`gift_receipt_photos`, cleanup on event deletion, UI in the unified participant card with en/fr/ga strings (#67).
+- `.agents/skills/ops-data` rewritten to match reality: no live backup exists yet (planned nightly 03:40 Europe/Paris, keepLast 10, marked planned-not-current), the webhook contract, playlist as an accepted out-of-scope exposure, and the quarantine-based restore runbook (stop, quarantine `app.db` + WAL/SHM, restore snapshot, integrity_check before start, verify `/api/health`) (#66).
+
+### Fixed
+
+- Dev: skip the `upgrade-insecure-requests` CSP directive over plain HTTP (#67).
+
 ## [0.15.0] - 2026-12-11
 
 ### Added
