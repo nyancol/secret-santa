@@ -4,8 +4,10 @@
 #   git push origin main --tags
 # Pushing a `v*` tag runs this workflow: verifies package.json version ==
 # tag, CHANGELOG has an entry, then builds (server+docker), generates
-# SBOM (anchore/sbom-action), and publishes a GitHub Release with the
-# SBOM + CHANGELOG excerpt. No deploys — Arcane pulls main separately.
+# SBOM (anchore/sbom-action), publishes a GitHub Release with the
+# SBOM + CHANGELOG excerpt, and promotes the release commit to the
+# `production` branch, which Arcane syncs and redeploys to production.
+# Main merges do not deploy prod.
 name: Release
 
 on:
@@ -83,3 +85,16 @@ jobs:
         with:
           body_path: /tmp/notes.md
           files: sbom-${{ github.ref_name }}.spdx.json
+
+      - name: Verify release commit is an ancestor of main
+        run: |
+          git fetch origin main
+          RELEASE_SHA="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$RELEASE_SHA" origin/main; then
+            echo "::error::release commit $RELEASE_SHA is not an ancestor of origin/main — refusing to promote"
+            exit 1
+          fi
+
+      - name: Promote release to production (fast-forward)
+        run: |
+          git push origin HEAD:refs/heads/production

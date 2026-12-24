@@ -32,7 +32,9 @@ PRs to `main` with the `preview` label auto-deploy via `.github/workflows/prepro
 
 ## Prod
 
-Arcane GitOps owns prod (polls `main`, builds, restarts). Agents never touch prod.
+Arcane GitOps owns prod (syncs the `production` branch every 5 min, builds, restarts).
+The release workflow advances `production` from `v*` tags; main merges do not deploy prod.
+Agents never touch prod.
 Contract: `compose.yaml` + `compose.preprod.yaml` (+ `.env` per environment). Caddy `:8095 → santa:3000`, preprod `:8094 → santa-staging:3000`.
 
 Prod secrets come from OpenBao at boot, not from env files:
