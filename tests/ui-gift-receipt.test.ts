@@ -113,6 +113,8 @@ describe("gift receipt directory UI", () => {
     const btn = document.getElementById("receipt-confirm-btn") as HTMLButtonElement;
     expect(btn).not.toBeNull();
     expect(btn.textContent).toBe("J'ai reçu mon cadeau !");
+    expect(btn.classList.contains("btn-block")).toBe(true);
+    expect(btn.classList.contains("btn-receipt-confirm")).toBe(true);
     expect((document.getElementById("dir-own-receipt") as HTMLElement).hidden).toBe(false);
     expect((document.getElementById("wishlist-add-btn") as HTMLElement).hidden).toBe(false);
     expect(document.querySelectorAll("#wishlist-list .wish-btn")).toHaveLength(1);
@@ -146,6 +148,9 @@ describe("gift receipt directory UI", () => {
     expect(document.getElementById("receipt-message")).toBeNull();
     expect(own.querySelector(".receipt-text")?.textContent).toBe("Merci !");
     expect(own.querySelector(".receipt-edit-message")).not.toBeNull();
+    const revertBtn = own.querySelector(".receipt-revert-btn") as HTMLButtonElement;
+    expect(revertBtn.classList.contains("btn-block")).toBe(true);
+    expect(revertBtn.classList.contains("btn-receipt-revert")).toBe(true);
     expect(own.querySelector("img")?.getAttribute("src")).toBe(PHOTO.url);
     expect(document.getElementById("receipt-photo-input")).not.toBeNull();
 
@@ -172,10 +177,14 @@ describe("gift receipt directory UI", () => {
   it("edit button turns saved message into a textarea with save button", async () => {
     seed({ receipt: { receivedAt: 1, message: "Merci !", photos: [] } });
     const refresh = render();
-    (document.querySelector(".receipt-edit-message") as HTMLButtonElement).click();
+    const editBtn = document.querySelector(".receipt-edit-message") as HTMLButtonElement;
+    expect(editBtn.textContent).toBe("Edit");
+    editBtn.click();
     const textarea = document.getElementById("receipt-message") as HTMLTextAreaElement;
     expect(textarea.value).toBe("Merci !");
-    expect(document.querySelector(".receipt-save-message")).not.toBeNull();
+    const saveBtn = document.querySelector(".receipt-save-message") as HTMLButtonElement;
+    expect(saveBtn.textContent).toBe("✓");
+    expect(saveBtn.getAttribute("aria-label")).toBe("Save message");
     textarea.value = "Merci beaucoup !";
     textarea.dispatchEvent(new Event("input"));
     expect(document.querySelector(".receipt-counter")?.textContent).toBe("16/500");
@@ -219,7 +228,10 @@ describe("gift receipt directory UI", () => {
     seed({ receipt: { receivedAt: 1, message: "", photos: [PHOTO] } });
     const refresh = render();
     const { calls } = mockFetch(() => ({ status: 200, data: { removed: true } }));
-    (document.querySelector(".receipt-photo-remove") as HTMLButtonElement).click();
+    const rm = document.querySelector(".receipt-photo-remove") as HTMLButtonElement;
+    expect(rm.textContent).toBe("×");
+    expect(rm.getAttribute("aria-label")).toBe("Remove photo");
+    rm.click();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(calls[0].url).toBe("/api/v1/events/ev/receipt/photos/p1");
     expect(calls[0].init.method).toBe("DELETE");

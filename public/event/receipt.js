@@ -55,9 +55,12 @@ function buildPhotoFigure(photo, removeHandler) {
   link.appendChild(img);
   fig.appendChild(link);
   if (removeHandler) {
-    const rm = SantaApp.el("button", t("receipt.removePhoto", null, "Remove"), {
+    const removeLabel = t("receipt.removePhoto", null, "Remove photo");
+    const rm = SantaApp.el("button", "×", {
       type: "button",
       class: "receipt-photo-remove",
+      "aria-label": removeLabel,
+      title: removeLabel,
     });
     rm.addEventListener("click", () => removeHandler(rm));
     fig.appendChild(rm);
@@ -128,7 +131,7 @@ export function renderOwnReceipt(container, refresh) {
     const btn = SantaApp.el("button", t("receipt.confirmButton", null, "J'ai reçu mon cadeau !"), {
       type: "button",
       id: "receipt-confirm-btn",
-      class: "btn-primary receipt-confirm-btn",
+      class: "btn-receipt btn-receipt-confirm btn-block receipt-confirm-btn",
     });
     btn.addEventListener("click", async () => {
       btn.disabled = true;
@@ -162,7 +165,7 @@ export function renderOwnReceipt(container, refresh) {
     display.appendChild(
       SantaApp.el("p", receipt.message, { class: "receipt-text receipt-message-display" }),
     );
-    const editBtn = SantaApp.el("button", t("receipt.editMessage", null, "Edit message"), {
+    const editBtn = SantaApp.el("button", t("receipt.editMessage", null, "Edit"), {
       type: "button",
       class: "btn-secondary receipt-edit-message",
     });
@@ -189,9 +192,12 @@ export function renderOwnReceipt(container, refresh) {
     textarea.addEventListener("input", () => {
       counter.textContent = `${textarea.value.length}/${MAX_MESSAGE}`;
     });
-    const saveMsg = SantaApp.el("button", t("receipt.saveMessage", null, "Save message"), {
+    const saveLabel = t("receipt.saveMessage", null, "Save message");
+    const saveMsg = SantaApp.el("button", "✓", {
       type: "button",
-      class: "btn-secondary receipt-save-message",
+      class: "receipt-save-message",
+      "aria-label": saveLabel,
+      title: saveLabel,
     });
     saveMsg.addEventListener("click", async () => {
       saveMsg.disabled = true;
@@ -207,8 +213,10 @@ export function renderOwnReceipt(container, refresh) {
       state.receiptEditingMessage = false;
       await refresh();
     });
-    msgWrap.appendChild(counter);
-    msgWrap.appendChild(saveMsg);
+    const actions = SantaApp.el("div", null, { class: "receipt-message-actions" });
+    actions.appendChild(counter);
+    actions.appendChild(saveMsg);
+    msgWrap.appendChild(actions);
   }
   container.appendChild(msgWrap);
 
@@ -263,7 +271,7 @@ export function renderOwnReceipt(container, refresh) {
   // Revert confirmation (deletes message + photos)
   const revertBtn = SantaApp.el("button", t("receipt.revertButton", null, "Cancel"), {
     type: "button",
-    class: "btn-secondary receipt-revert-btn",
+    class: "btn-receipt btn-receipt-revert btn-block receipt-revert-btn",
   });
   revertBtn.addEventListener("click", async () => {
     const warning = t(
