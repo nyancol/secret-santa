@@ -126,7 +126,8 @@ curl -sS https://santa.patates.club/api/health  # want 200 {"status":"ok","db":"
 Migrations are additive-only (`src/db/index.ts`, `__migrations` table):
 `CREATE TABLE`, `ALTER TABLE ... ADD COLUMN`, `CREATE INDEX` replay safely.
 Any `DROP`, `RENAME`, or table-rebuild migration blocks automatic revert —
-restore `/data` from backup first, then revert, then redeploy.
+restore `/data` from backup first, then revert on main and cut the patch
+release that promotes it to `production` (see `ops-incident`).
 
 ### What NOT to do
 

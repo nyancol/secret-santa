@@ -194,7 +194,7 @@ jobs:
           rm -f "$SLOT_FILE"
           REASON="closed"
           if [ "$TRIGGER_ACTION" = "closed" ] && [ "$IS_MERGED" = "true" ]; then
-            REASON="merged — promoted to prod via main"
+            REASON="merged — prod deploy waits for the next release tag"
           fi
           gh pr comment "$PR_NUMBER" --body \
             "[PREVIEW] torn down ($REASON). Slot is free."

@@ -17,7 +17,8 @@ against the locked spec, or the issue scope on the trivial fast-path). Orca hard
 merge, never claim preprod (the `preview` label evicts the single slot —
 human decides), never push `v*` tags. Exception: `ops-incident` rollback
 (`git revert` + push to `main`) and `ops-data` zerobyte restore run ONLY on
-explicit human order. Arcane owns deploys; prod follows `main`.
+explicit human order. Arcane syncs the `production` branch, advanced only by
+the release workflow; main merges do not deploy prod.
 
 Sources of truth mirrored by this family: `compose.yaml`, `compose.preprod.yaml`
 (plus `.env` per environment), `.github/` (workflows + dependabot.yml), `Dockerfile`.
@@ -46,7 +47,8 @@ These rules live here once; the leaf skills point back to them. Load this
 router whenever you act under an ops-* skill and it is not already loaded.
 
 * **Deploy ownership:** the agent verifies and prepares — Arcane owns
-deploys. Never build, restart, or `exec` into prod; never touch prod
+deploys by syncing the `production` branch, advanced only by the release
+workflow; main merges do not deploy prod. Never build, restart, or `exec` into prod; never touch prod
 `/data` directly. Sole exception: the `ops-data` zerobyte restore path
 (`docker stop` / restore into `secret-santa_secret-santa-data` / `docker start` +
 integrity check), which runs ONLY on explicit order.

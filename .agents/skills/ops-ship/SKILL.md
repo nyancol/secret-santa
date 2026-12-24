@@ -8,12 +8,14 @@ disable-model-invocation: true
 
 > Orca guardrail: **Secret-Santa Builder** uses this skill prep-only. Prepare the
 > release branch/PR and the post-merge `git tag vX.Y.Z && git push` commands;
-> never push a `v*` tag, never merge the release PR. The human merges and
+> never push a `v*` tag, never merge the release PR, never move tags. The release
+> workflow (not an agent) writes the `production` branch. The human merges and
 > pushes tags. See `.agents/SPEC_GATED_WORKFLOW.md` + router `ops` skill.
 
 Monthly patching inspection (read-only) and version cuts (release PR +
-tag). Patching never merges, rebuilds, or deploys; releases never bundle
-feature code with the version bump and never move a pushed tag.
+tag). Patching never merges, rebuilds, or deploys; main merges do not deploy
+prod, the next release promotes them. Releases never bundle feature code with
+the version bump and never move a pushed tag.
 
 Sources of truth: `.github/dependabot.yml`, `.github/workflows/sast.yml`
 (`sast.yml` run on main).
@@ -44,8 +46,9 @@ PRs are informational, never a red by themselves; a SAST failure on
 - Never merge a Dependabot PR without the full drill: `npm audit` +
   review, base-image rebuild (`node:26-slim`), `npm test` + `typecheck`
   + SAST green, preprod drill (`preprod-deploy` + `preprod-verify` —
-  see `ops-preview` skill), then prod via `main`. Critical CVEs skip the
-  queue — same drill, expedited.
+  see `ops-preview` skill), then the next release promotes to prod (see
+  Part 2). Main merges do not deploy prod. Critical CVEs skip the queue —
+  same drill, expedited.
 - Never read "zero open PRs" as "nothing to do" without checking the
   SAST line and the `dependabot.yml present` line (a missing config
   looks calm but is blind).
@@ -57,8 +60,10 @@ PRs are informational, never a red by themselves; a SAST failure on
 Cut a release as a **release PR off `main`, then a tag push after merge**.
 `release.yml` fires only on a `v*` tag push: it checks out the tag, fails
 unless tag == `package.json` version and `CHANGELOG.md` has a
-`## [<version>]` entry, then builds, attaches an SPDX SBOM, and publishes
-the GitHub Release. No deploys — Arcane pulls `main` separately.
+`## [<version>]` entry, then builds, attaches an SPDX SBOM, publishes the
+GitHub Release, verifies the release commit is an ancestor of `main`, and
+fast-forwards the `production` branch to the release commit. Arcane syncs
+`production` every 5 min and redeploys prod. Main merges do not deploy prod.
 
 ### Branch off main
 
@@ -116,10 +121,22 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 Pushing the tag fires `release.yml`. Watch the run to green and confirm
 the GitHub Release carries the CHANGELOG excerpt + `sbom-vX.Y.Z.spdx.json`.
 
+### Post-release verification (after the tag run is green)
+
+- The `release.yml` run is green end to end, including the main-ancestor
+  check and the fast-forward promotion step.
+- The `production` branch HEAD equals the release SHA (the merged release
+  commit, i.e. the tag's commit): check `git ls-remote origin
+  refs/heads/production` and compare with the release SHA.
+- After the Arcane sync (5 min) + build grace window (10 min), Arcane's
+  runtime `lastSyncCommit` equals the release SHA and prod health is green
+  per `ops-incident`.
+
 ### What NOT to do
 
 - Never push the tag from the release branch or before the merge — the
-  workflow would build pre-merge code while Arcane deploys post-merge `main`.
+  workflow would build pre-merge code, and the main-ancestor check rejects
+  promoting it to `production`.
 - Never `npm version` without `--no-git-tag-version` on a branch; if a
   stray local tag exists, delete it (`git tag -d vX.Y.Z`) before tagging.
 - Never retag or move a pushed tag. If the release is wrong, cut `X.Y.Z+1`.
