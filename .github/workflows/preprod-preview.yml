@@ -155,6 +155,7 @@ jobs:
     environment: preprod
     permissions:
       contents: read
+      pull-requests: write # teardown comment on PR
       id-token: write
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
