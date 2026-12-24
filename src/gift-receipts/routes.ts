@@ -295,6 +295,8 @@ export function registerGiftReceiptRoutes(app: FastifyInstance, config: AppConfi
     reply.header("Cache-Control", "private, max-age=3600");
     reply.header("X-Content-Type-Options", "nosniff");
     reply.header("Content-Disposition", "inline");
-    return reply.send(fs.createReadStream(full));
+    // Binary image bytes with an explicit image/* Content-Type; the path is
+    // server-resolved from a DB filename inside the receipt media dir.
+    return reply.send(fs.createReadStream(full)); // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
   });
 }
