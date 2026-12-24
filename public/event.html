@@ -693,20 +693,7 @@
       .wish-add-wrap[hidden] {
         display: none;
       }
-      /* ---- gift receipt (received state, message, photos) ---- */
-      .receipt-badge {
-        background: var(--primary-container);
-        border-color: var(--primary);
-        color: var(--on-primary-container);
-        border-radius: 999px;
-        padding: 0.15rem 0.6rem;
-        font-size: 0.8rem;
-        font-weight: 700;
-        white-space: nowrap;
-      }
-      .receipt-status {
-        align-self: flex-start;
-      }
+      /* ---- gift receipt (message, photos) ---- */
       .receipt-message-editor,
       .receipt-photos-editor {
         display: flex;
@@ -769,6 +756,12 @@
         margin: 0;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+      }
+      .receipt-message-display {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        align-items: flex-start;
       }
       .receipt-confirm-btn,
       .receipt-revert-btn,
@@ -1158,13 +1151,6 @@
                       <h3 id="dir-own-name" class="dir-name"></h3>
                     </div>
                     <span class="badge badge-drawn" data-i18n="directory.you">You</span>
-                    <span
-                      id="dir-own-receipt-badge"
-                      class="badge receipt-badge"
-                      hidden
-                      data-i18n="receipt.receivedBadge"
-                      >J'ai reçu mon cadeau !</span
-                    >
                   </div>
                 </div>
                 <div class="dir-block" id="dir-own-receipt" hidden></div>

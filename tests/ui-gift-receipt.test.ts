@@ -103,6 +103,7 @@ beforeEach(() => {
   state.me = null;
   state.wishlistAdding = false;
   state.wishlistEditingId = null;
+  state.receiptEditingMessage = false;
 });
 
 describe("gift receipt directory UI", () => {
@@ -130,7 +131,7 @@ describe("gift receipt directory UI", () => {
     expect(calls[0].init.method).toBe("POST");
   });
 
-  it("shows receipt status, message editor, gallery, and locks wishlist", () => {
+  it("shows message as read-only text with edit button, gallery, and locks wishlist", () => {
     seed({
       receipt: { receivedAt: 1, message: "Merci !", photos: [PHOTO] },
       withOther: true,
@@ -138,9 +139,13 @@ describe("gift receipt directory UI", () => {
     render();
     expect(document.getElementById("receipt-confirm-btn")).toBeNull();
     const own = document.getElementById("dir-own-receipt") as HTMLElement;
-    expect(own.textContent).toContain("J'ai reçu mon cadeau !");
-    const textarea = document.getElementById("receipt-message") as HTMLTextAreaElement;
-    expect(textarea.value).toBe("Merci !");
+    // No "J'ai reçu mon cadeau !" pill anywhere
+    expect(own.textContent).not.toContain("J'ai reçu mon cadeau !");
+    expect(document.querySelector(".receipt-badge")).toBeNull();
+    // Saved message renders as non-editable display text + Edit button
+    expect(document.getElementById("receipt-message")).toBeNull();
+    expect(own.querySelector(".receipt-text")?.textContent).toBe("Merci !");
+    expect(own.querySelector(".receipt-edit-message")).not.toBeNull();
     expect(own.querySelector("img")?.getAttribute("src")).toBe(PHOTO.url);
     expect(document.getElementById("receipt-photo-input")).not.toBeNull();
 
@@ -152,18 +157,34 @@ describe("gift receipt directory UI", () => {
     expect(document.querySelectorAll("#wishlist-list .wish-btn")).toHaveLength(0);
     expect(document.querySelectorAll("#wishlist-list .wish-delete")).toHaveLength(0);
     expect(document.getElementById("sponsored-pick-card")).toBeNull();
-    // Own receipt badge in head
-    expect((document.getElementById("dir-own-receipt-badge") as HTMLElement).hidden).toBe(false);
 
-    // Other member sees badge, message and gallery
+    // Other member sees message and gallery (no pill)
     const cards = document.querySelectorAll("#directory-list > li");
     expect(cards).toHaveLength(2);
     const bob = cards[1] as HTMLElement;
-    expect(bob.textContent).toContain("J'ai reçu mon cadeau !");
+    expect(bob.textContent).not.toContain("J'ai reçu mon cadeau !");
     expect(bob.textContent).toContain("Merci Bob !");
     expect(bob.querySelector("img")?.getAttribute("src")).toBe(
       "/api/v1/events/ev/receipts/u-bob/photos/p2",
     );
+  });
+
+  it("edit button turns saved message into a textarea with save button", async () => {
+    seed({ receipt: { receivedAt: 1, message: "Merci !", photos: [] } });
+    const refresh = render();
+    (document.querySelector(".receipt-edit-message") as HTMLButtonElement).click();
+    const textarea = document.getElementById("receipt-message") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("Merci !");
+    expect(document.querySelector(".receipt-save-message")).not.toBeNull();
+    textarea.value = "Merci beaucoup !";
+    textarea.dispatchEvent(new Event("input"));
+    expect(document.querySelector(".receipt-counter")?.textContent).toBe("16/500");
+    const { calls } = mockFetch(() => ({ status: 200, data: {} }));
+    (document.querySelector(".receipt-save-message") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(calls[0].init.method).toBe("PATCH");
+    expect(JSON.parse(calls[0].init.body)).toEqual({ message: "Merci beaucoup !" });
+    expect(state.receiptEditingMessage).toBe(false);
   });
 
   it("saves appreciation message via PATCH and shows error on failure", async () => {
@@ -296,6 +317,7 @@ describe("i18n key parity for receipt strings", () => {
     for (const key of [
       "receipt.confirmButton",
       "receipt.receivedBadge",
+      "receipt.editMessage",
       "wishlist.lockedNote",
       "error.wishlist_locked",
       "error.already_received",

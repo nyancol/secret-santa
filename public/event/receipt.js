@@ -113,6 +113,7 @@ export function renderOwnReceipt(container, refresh) {
   );
 
   if (!receipt) {
+    state.receiptEditingMessage = false;
     container.appendChild(
       SantaApp.el(
         "p",
@@ -139,6 +140,7 @@ export function renderOwnReceipt(container, refresh) {
         btn.disabled = false;
         return;
       }
+      state.receiptEditingMessage = false;
       await refresh();
     });
     container.appendChild(btn);
@@ -146,52 +148,68 @@ export function renderOwnReceipt(container, refresh) {
     return;
   }
 
-  container.appendChild(
-    SantaApp.el("span", t("receipt.receivedBadge", null, "J'ai reçu mon cadeau !"), {
-      class: "badge receipt-badge receipt-status",
+  // Appreciation message: display as read-only text once saved; Edit switches
+  // to a textarea + Save. With no saved message yet, show the editor directly.
+  const msgWrap = SantaApp.el("div", null, { class: "receipt-message-editor" });
+  msgWrap.appendChild(
+    SantaApp.el("span", t("receipt.messageLabel", null, "Appreciation message"), {
+      class: "receipt-field-label",
     }),
   );
-
-  // Appreciation message (optional, editable later)
-  const msgWrap = SantaApp.el("div", null, { class: "receipt-message-editor" });
-  const msgLabel = SantaApp.el("label", t("receipt.messageLabel", null, "Appreciation message"), {
-    class: "receipt-field-label",
-  });
-  const textarea = SantaApp.el("textarea", null, {
-    id: "receipt-message",
-    name: "message",
-    rows: "3",
-    maxlength: String(MAX_MESSAGE),
-    placeholder: t("receipt.messagePlaceholder", null, "Leave a thank-you message (optional)"),
-  });
-  textarea.value = receipt.message || "";
-  msgLabel.appendChild(textarea);
-  msgWrap.appendChild(msgLabel);
-  const counter = SantaApp.el("span", `${textarea.value.length}/${MAX_MESSAGE}`, {
-    class: "hint receipt-counter",
-  });
-  textarea.addEventListener("input", () => {
-    counter.textContent = `${textarea.value.length}/${MAX_MESSAGE}`;
-  });
-  const saveMsg = SantaApp.el("button", t("receipt.saveMessage", null, "Save message"), {
-    type: "button",
-    class: "btn-secondary receipt-save-message",
-  });
-  saveMsg.addEventListener("click", async () => {
-    saveMsg.disabled = true;
-    const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(eventId)}/receipt`, {
-      method: "PATCH",
-      body: JSON.stringify({ message: textarea.value }),
+  const editingMessage = !receipt.message || state.receiptEditingMessage;
+  if (!editingMessage) {
+    const display = SantaApp.el("div", null, { class: "receipt-message-display" });
+    display.appendChild(
+      SantaApp.el("p", receipt.message, { class: "receipt-text receipt-message-display" }),
+    );
+    const editBtn = SantaApp.el("button", t("receipt.editMessage", null, "Edit message"), {
+      type: "button",
+      class: "btn-secondary receipt-edit-message",
     });
-    if (!res.ok) {
-      SantaApp.setAlert(err, apiErrorMessage(res));
-      saveMsg.disabled = false;
-      return;
-    }
-    await refresh();
-  });
-  msgWrap.appendChild(counter);
-  msgWrap.appendChild(saveMsg);
+    editBtn.addEventListener("click", () => {
+      state.receiptEditingMessage = true;
+      renderOwnReceipt(container, refresh);
+    });
+    display.appendChild(editBtn);
+    msgWrap.appendChild(display);
+  } else {
+    const textarea = SantaApp.el("textarea", null, {
+      id: "receipt-message",
+      name: "message",
+      rows: "3",
+      maxlength: String(MAX_MESSAGE),
+      placeholder: t("receipt.messagePlaceholder", null, "Leave a thank-you message (optional)"),
+      "aria-label": t("receipt.messageLabel", null, "Appreciation message"),
+    });
+    textarea.value = receipt.message || "";
+    msgWrap.appendChild(textarea);
+    const counter = SantaApp.el("span", `${textarea.value.length}/${MAX_MESSAGE}`, {
+      class: "hint receipt-counter",
+    });
+    textarea.addEventListener("input", () => {
+      counter.textContent = `${textarea.value.length}/${MAX_MESSAGE}`;
+    });
+    const saveMsg = SantaApp.el("button", t("receipt.saveMessage", null, "Save message"), {
+      type: "button",
+      class: "btn-secondary receipt-save-message",
+    });
+    saveMsg.addEventListener("click", async () => {
+      saveMsg.disabled = true;
+      const res = await SantaApp.api(`/api/v1/events/${encodeURIComponent(eventId)}/receipt`, {
+        method: "PATCH",
+        body: JSON.stringify({ message: textarea.value }),
+      });
+      if (!res.ok) {
+        SantaApp.setAlert(err, apiErrorMessage(res));
+        saveMsg.disabled = false;
+        return;
+      }
+      state.receiptEditingMessage = false;
+      await refresh();
+    });
+    msgWrap.appendChild(counter);
+    msgWrap.appendChild(saveMsg);
+  }
   container.appendChild(msgWrap);
 
   // Photos (optional, add/remove later)
@@ -263,6 +281,7 @@ export function renderOwnReceipt(container, refresh) {
       revertBtn.disabled = false;
       return;
     }
+    state.receiptEditingMessage = false;
     await refresh();
   });
   container.appendChild(revertBtn);
