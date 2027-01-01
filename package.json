@@ -36,7 +36,7 @@
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.6.1",
+    "fastify": "^5.12.10",
     "jose": "^6.0.12",
     "openid-client": "^6.9.0",
     "pino": "^10.4.0"
